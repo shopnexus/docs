@@ -240,7 +240,7 @@ hurl --test --continue-on-error --variable domain=dev.example.com infra/smoke.hu
 hurl --test --continue-on-error --variable domain=example.com infra/smoke.hurl
 ```
 
-It checks `https://<domain>/`, `https://api.<domain>/healthz` and `/readyz`, `https://docs.<domain>/`, `https://console.<domain>/` and `https://media.<domain>/health` for a 200, and `http://api.<domain>/healthz` for a redirect to HTTPS (301 from Traefik, 308 from Caddy). `--continue-on-error` runs all seven requests even after one fails, so the report lists every failing host.
+It checks `https://<domain>/`, `https://api.<domain>/healthz` and `/readyz`, `https://docs.<domain>/`, `https://console.<domain>/` and `https://media.<domain>/healthz` for a 200, and `http://api.<domain>/healthz` for a redirect to HTTPS (301 from Traefik, 308 from Caddy). `--continue-on-error` runs all seven requests even after one fails, so the report lists every failing host.
 
 You should see the file reported as a success and an exit status of 0.
 </Step>

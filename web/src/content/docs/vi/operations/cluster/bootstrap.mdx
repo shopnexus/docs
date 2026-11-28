@@ -240,7 +240,7 @@ hurl --test --continue-on-error --variable domain=dev.example.com infra/smoke.hu
 hurl --test --continue-on-error --variable domain=example.com infra/smoke.hurl
 ```
 
-File kiểm tra `https://<domain>/`, `https://api.<domain>/healthz` và `/readyz`, `https://docs.<domain>/`, `https://console.<domain>/` và `https://media.<domain>/health` trả 200, và `http://api.<domain>/healthz` trả về chuyển hướng sang HTTPS (301 từ Traefik, 308 từ Caddy). `--continue-on-error` chạy đủ bảy request kể cả khi một request thất bại, nên báo cáo liệt kê mọi host lỗi.
+File kiểm tra `https://<domain>/`, `https://api.<domain>/healthz` và `/readyz`, `https://docs.<domain>/`, `https://console.<domain>/` và `https://media.<domain>/healthz` trả 200, và `http://api.<domain>/healthz` trả về chuyển hướng sang HTTPS (301 từ Traefik, 308 từ Caddy). `--continue-on-error` chạy đủ bảy request kể cả khi một request thất bại, nên báo cáo liệt kê mọi host lỗi.
 
 Bạn sẽ thấy file được báo là thành công và mã thoát 0.
 </Step>
