@@ -128,6 +128,14 @@ Cluster có một node server và ba agent, với ánh xạ cổng của chế �
 2. `infra/cluster/argocd.yaml`, một `HelmChart` của k3s cài chart `argo-cd`, phiên bản 10.11.7, vào namespace `argocd`. Phần values của nó thêm kiểm tra health cho Application; thiếu nó, `root` sẽ không chờ platform healthy rồi mới khởi động các stack.
 3. `infra/argocd/root.yaml`. k3s thử lại file này cho đến khi các CRD của Argo CD tồn tại. Từ đó Argo CD quản lý luôn file đó.
 
+Sau đó ghim mỗi node vào IP nó đang có:
+
+```bash title="Terminal"
+infra/cluster/pin-ips.sh shopnexus
+```
+
+`subnet: auto` trong file cấu hình cho cluster một subnet riêng, và k3d chỉ ghim IP của node server trong đó. Các agent và load balancer nhận IP từ Docker theo thứ tự khởi động, nên sau khi máy khởi động lại, một agent có thể lên với IP khác; k3s của nó giữ node IP cũ và dừng. Script gắn lại từng node vào mạng ở đúng IP hiện tại rồi khởi động lại nó một lần. Bạn sẽ thấy mỗi node một dòng, kết thúc bằng `pinned` hoặc `pinned already`.
+
 Khi node server khởi động lại, k3s áp dụng lại bản `root.yaml` mà nó nhận lúc tạo cluster. Nếu file trong git đã đổi từ đó, cơ chế self-heal của Argo CD đưa bản trong git trở lại trong vòng vài phút.
 
 Bạn sẽ thấy `root` trong danh sách khi Argo CD đã lên:

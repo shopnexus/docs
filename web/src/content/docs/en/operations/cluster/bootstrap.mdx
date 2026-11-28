@@ -128,6 +128,14 @@ The cluster has one server node and three agents, with the port mapping of the e
 2. `infra/cluster/argocd.yaml`, a k3s `HelmChart` that installs the `argo-cd` chart, version 10.11.7, into the namespace `argocd`. Its values add a health check for Applications, without which `root` would not wait for the platform to be healthy before starting the stacks.
 3. `infra/argocd/root.yaml`. k3s retries it until Argo CD's CRDs exist. From then on Argo CD manages that file too.
 
+Then pin every node at the IP it has now:
+
+```bash title="Terminal"
+infra/cluster/pin-ips.sh shopnexus
+```
+
+The config's `subnet: auto` gives the cluster a subnet of its own, and k3d pins only the server's IP in it. The agents and the load balancer get theirs from Docker in start order, so after a reboot of the machine an agent can come back on another IP; its k3s keeps the old node IP and stops. The script reattaches each of them to the network at its current IP and restarts it once. You should see one line per node ending in `pinned` or `pinned already`.
+
 When the server node restarts, k3s applies the copy of `root.yaml` it got at cluster creation again. If the file in git has changed since, Argo CD's self-heal puts the git version back within minutes.
 
 You should see `root` in the list once Argo CD is up:
