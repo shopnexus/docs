@@ -61,7 +61,7 @@ A subscriber reads the current state through the source module's service. Order,
 
 ## Delivery
 
-The bus runs in the server. It wakes on a Postgres notification at each commit, and also once a second. Each round takes up to 100 pending rows and hands each one to Restate with the event ID as the idempotency key. Restate then starts one invocation per subscriber and retries each alone until it succeeds. A failing subscriber holds up no other subscriber and no other event.
+The bus runs in the server. It wakes on a Postgres notification at each commit, and also once a second. Each round claims up to 100 pending rows for a minute, hands each one to Restate with the event ID as the idempotency key, then marks what Restate took. No transaction stays open while it sends, so a slow Restate holds no row lock and no database connection; a bus that dies mid-round leaves its claim to expire, and another bus sends those rows again. Restate then starts one invocation per subscriber and retries each alone until it succeeds. A failing subscriber holds up no other subscriber and no other event.
 
 - Delivery to the bus's Restate service is at least once, and Restate drops a repeated event ID for 24 hours.
 - Every event is sent, with or without a subscriber. Restate runs the delivery on the newest server version, which alone knows the subscribers, so an old version still draining after a deploy never drops a kind it does not know.
