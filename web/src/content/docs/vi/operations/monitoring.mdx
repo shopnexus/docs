@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations/local-stack", "/vi/operations/cluster/llm-gateway", "/vi/architecture/console", "/vi/api/errors"]
 ---
 
@@ -138,7 +138,7 @@ Cluster thêm các luật từ Prometheus riêng của nó: một host public ng
 
 ## Mở các dashboard vận hành
 
-Grafana, giao diện của Restate, giao diện của Bifrost, console của RustFS, pgweb trên database của stack và, ở stack prod, Argo CD mỗi thứ nằm trên một host riêng: `grafana.`, `restate.`, `bifrost.`, `s3.`, `db.` và `argocd.` dưới tên miền của stack. Không ai đăng nhập thẳng vào chúng. Nhân viên mở chúng từ trang điều hành, và Traefik hỏi server trước mỗi request.
+Grafana, giao diện của Restate, giao diện của Bifrost, giao diện web của Garage, pgweb trên database của stack và, ở stack prod, Argo CD mỗi thứ nằm trên một host riêng: `grafana.`, `restate.`, `bifrost.`, `s3.`, `db.` và `argocd.` dưới tên miền của stack. Không ai đăng nhập thẳng vào chúng. Nhân viên mở chúng từ trang điều hành, và Traefik hỏi server trước mỗi request.
 
 Mỗi ứng dụng có một mức sàn, là vai trò thấp nhất trên trang điều hành được mở nó. Grafana bắt đầu từ điều phối viên, các ứng dụng khác từ quản trị viên. Quản trị viên đổi mức sàn trong phần cài đặt của trang điều hành, và mỗi lần đổi là một thao tác `dashboard.floor` trên trang điều hành. Thanh bên của trang điều hành chỉ hiện các dashboard mà vai trò của nhân viên đó với tới.
 

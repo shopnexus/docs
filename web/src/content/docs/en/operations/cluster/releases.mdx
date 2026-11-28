@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [developers, admins]
 type: how-to
 readingTime: 10
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/data", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -54,7 +54,7 @@ Every image prod has run carries an `X.Y.Z` tag, so cleanup does not remove it. 
 |---|---|---|---|
 | `stack-dev` | the `:main` tag of the five images above | `digest` | `images.<component>.repository`, `images.<component>.tag` |
 
-It moves when the digest behind `:main` changes and writes the tag as `main@sha256:…`. The other images in `values.yaml` (Postgres, Restate, RustFS, Bifrost, imgproxy, Grafana and the rest) are pinned there and change only by a commit.
+It moves when the digest behind `:main` changes and writes the tag as `main@sha256:…`. The other images in `values.yaml` (Postgres, Restate, Garage and its web UI, Bifrost, imgproxy, Grafana and the rest) are pinned there and change only by a commit.
 
 ## Parameters and the root Application
 
@@ -84,7 +84,7 @@ syncPolicy:
 | Lua health check for `argoproj.io/Application` | `infra/cluster/argocd.yaml` | wave 1 of `root` waits for the platform Applications to be Healthy |
 | Lua health check for `RestateDeployment` | `infra/cluster/argocd.yaml` | a stack's wave 3 waits for the new server version's pods to be ready |
 
-The `ImageUpdater` carries `SkipDryRunOnMissingResource=true`, because its CRD arrives with the `image-updater` Application in the same sync. Inside a stack, each sync runs the waves of the chart again, including the Sync hook Jobs `migrate`, `objectstore-init` and `objectstore-init-snapshots` (wave 1). A new server image therefore runs its migrations before the new server pods start; the table of every wave is in [Postgres, Restate and RustFS](/en/operations/cluster/data#sync-waves-and-jobs).
+The `ImageUpdater` carries `SkipDryRunOnMissingResource=true`, because its CRD arrives with the `image-updater` Application in the same sync. Inside a stack, each sync runs the waves of the chart again, including the Sync hook Jobs `migrate`, `objectstore-init` and `objectstore-init-snapshots` (wave 1). A new server image therefore runs its migrations before the new server pods start; the table of every wave is in [Postgres, Restate and Garage](/en/operations/cluster/data#sync-waves-and-jobs).
 
 ## Ship to dev
 

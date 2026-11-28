@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 5
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations/local-stack", "/vi/architecture/durable-flows", "/vi/architecture/data"]
 ---
 
@@ -19,13 +19,13 @@ Server không có fake trong bộ nhớ. Thứ gì đụng tới store đều đ
 
 ## Stack test
 
-Test chạy trên Postgres (ParadeDB), Restate và RustFS riêng, tách khỏi stack dev, nên một lần chạy test không bao giờ đụng tới dữ liệu dev. Postgres và RustFS giữ dữ liệu trên tmpfs, nên tắt stack là dữ liệu mất. Test chỉ nhận database test, `server_test` ở cổng 56433, và từ chối clone hay xóa bất cứ thứ gì ở nơi khác.
+Test chạy trên Postgres (ParadeDB), Restate và Garage riêng, tách khỏi stack dev, nên một lần chạy test không bao giờ đụng tới dữ liệu dev. Postgres và Garage giữ dữ liệu trên tmpfs, nên tắt stack là dữ liệu mất. Test chỉ nhận database test, `server_test` ở cổng 56433, và từ chối clone hay xóa bất cứ thứ gì ở nơi khác.
 
 | Container | Cổng |
 |---|---|
 | Postgres | 56433 |
 | Restate | ingress 56581, admin 56571 |
-| RustFS | 56491 |
+| Garage | S3 56491, admin 56493 |
 
 Restate ký mọi request tới một endpoint test bằng identity key của stack, và test đọc nửa public của khóa đó, giống server ở production. Các package test dùng chung một server Restate, nên mỗi test đăng ký service của nó dưới một tiền tố tên mới và gỡ chúng khi kết thúc.
 

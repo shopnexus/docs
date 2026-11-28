@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations", "/vi/operations/cluster/bootstrap", "/vi/operations/cluster/networking", "/vi/operations/cluster/data", "/vi/operations/cluster/releases", "/vi/operations/cluster/secrets"]
 ---
 
@@ -20,8 +20,8 @@ Cả hai file cấu hình k3d, `infra/cluster/k3d-direct.yaml` và `infra/cluste
 | Node | Nhãn | Ưu tiên chạy |
 |---|---|---|
 | `server-0` | control plane | Traefik (cả hai cấu hình biên ghim nó ở đây bằng `nodeSelector`) |
-| `agent-0` | `role=stateful` | `rustfs`, `lgtm` |
-| `agent-1` | `role=app` | `server`, `server-ai`, `agent`, `website`, `docs`, `console`, `bifrost`, `imgproxy`, `pgweb` |
+| `agent-0` | `role=stateful` | `garage`, `lgtm` |
+| `agent-1` | `role=app` | `server`, `server-ai`, `agent`, `website`, `docs`, `console`, `bifrost`, `imgproxy`, `pgweb`, `garage-webui` |
 | `agent-2` | `role=app` | giống `agent-1` |
 
 ```mermaid title="Pod ưu tiên chạy ở đâu"
@@ -30,7 +30,7 @@ flowchart TB
     traefik[Traefik]
   end
   subgraph a0["agent-0, role=stateful"]
-    rustfs["rustfs, lgtm"]
+    stateful["garage, lgtm"]
   end
   subgraph a1["agent-1, role=app"]
     app1["server, server-ai, agent, website,<br/>docs, console, bifrost, imgproxy"]
@@ -43,7 +43,7 @@ flowchart TB
   spread -.-> a2
   traefik --> app1
   traefik --> app2
-  traefik --> rustfs
+  traefik --> stateful
 ```
 
 Mọi quy tắc xếp chỗ đều là ưu tiên. Node affinity theo `role` và pod anti-affinity của `server`, `website`, `docs`, `console` dùng `preferredDuringSchedulingIgnoredDuringExecution`. CloudNativePG dùng `podAntiAffinityType: preferred`, còn `RestateCluster` rải pod bằng `topologySpreadConstraints` với `whenUnsatisfiable: ScheduleAnyway`. Vì vậy pod vẫn được xếp lịch khi một agent bị dừng.
@@ -83,7 +83,8 @@ Mỗi dòng là một workload mà chart trong `infra/stack` render vào namespa
 | `console` | `Deployment` | 80 | 1 | 2 |
 | `postgres` | `Cluster` của CloudNativePG | 5432 | 1 instance, 5Gi | 2 instance, 10Gi |
 | `restate-<stack>` | `RestateCluster` | 8080 ingress, 9070 admin | 1 node, 2 GiB | 3 node, 4 GiB |
-| `rustfs` | `StatefulSet` | 9000 S3, 9001 web console | 1, 10Gi | 1, 10Gi |
+| `garage` | `StatefulSet` | 3900 S3, 3902 web, 3903 admin | 1, 10Gi | 1, 10Gi |
+| `garage-webui` | `Deployment` | 3909 | 1 | 1 |
 | `bifrost` | `Deployment` | 8080 | 1 | 1 |
 | `imgproxy`, `imgproxy-cache` | `Deployment` | 8080, 80 | mỗi cái 1 | mỗi cái 1 |
 | `lgtm` | `Deployment` | 3000 Grafana, 4318 OTLP | 1, 5Gi | 1, 5Gi |
@@ -92,7 +93,8 @@ Mỗi dòng là một workload mà chart trong `infra/stack` render vào namespa
 - `server` chạy với `SERVER_ROLE=api`. Giọng nói, vector ảnh và khung hình video chạy trong `server-ai`, cùng image đó với `SERVER_ROLE=ai`, mà các pod khác gọi qua Restate. File mô hình của nó nằm trên volume `models`.
 - `agent` là agent của trang điều hành, build từ repository agent thành `ghcr.io/shopnexus/agent`. Nó không có host: chỉ server gọi tới nó, và nó chỉ gọi cổng MCP của server.
 - `bifrost` là cổng của stack tới các mô hình ở xa ([Cổng Bifrost](/vi/operations/cluster/llm-gateway)).
-- `imgproxy` đổi kích thước ảnh từ RustFS, và `imgproxy-cache` (nginx) giữ lại mỗi câu trả lời. Host của website gửi `/_img` tới cache.
+- `imgproxy` đổi kích thước ảnh từ Garage, và `imgproxy-cache` (nginx) giữ lại mỗi câu trả lời. Host của website gửi `/_img` tới cache. Host media cũng đi tới nginx đó, nginx chuyển bucket sang Garage.
+- `garage-webui` là giao diện web của Garage, ở `s3.<domain>` sau bước đăng nhập của trang điều hành.
 - `lgtm` là Grafana cùng Loki, Tempo và Prometheus, nhận telemetry của server. `pgweb` đọc database của stack. Cả hai nằm sau bước đăng nhập của trang điều hành ([Giám sát](/vi/operations/monitoring)).
 
 Restate nhân bản mỗi partition ra `min(2, replicas)` node, tức 1 bản ở dev và 2 bản ở prod. Postgres chạy image `paradedb/paradedb:0.26.4-pg18`; Bifrost có database riêng `bifrost` trên cùng cluster CloudNativePG. Các Service `server-api` (8080) và `server-mcp` (9090) chỉ chọn phiên bản server hiện tại, còn restate-operator tạo cho mỗi phiên bản server một Service ở cổng 9080.
@@ -102,10 +104,10 @@ Ba Job chạy dưới dạng Sync hook của Argo CD ở wave 1:
 | Job | Việc làm |
 |---|---|
 | `migrate` | chạy migration của server |
-| `objectstore-init` | tạo bucket `shopnexus` và user RustFS riêng của server cho bucket đó |
-| `objectstore-init-snapshots` | tạo bucket `restate-snapshots` và user của Restate cho bucket đó |
+| `objectstore-init` | tạo bucket `shopnexus` và key Garage riêng của server cho bucket đó |
+| `objectstore-init-snapshots` | tạo bucket `restate-snapshots` và key của Restate cho bucket đó |
 
-Argo CD áp dụng một stack theo các sync wave từ -1 tới 3. Bảng ghi mỗi wave gồm những gì, cùng các workload có trạng thái, nằm ở trang [Postgres, Restate và RustFS](/vi/operations/cluster/data#sync-wave-và-job).
+Argo CD áp dụng một stack theo các sync wave từ -1 tới 3. Bảng ghi mỗi wave gồm những gì, cùng các workload có trạng thái, nằm ở trang [Postgres, Restate và Garage](/vi/operations/cluster/data#sync-wave-và-job).
 
 ## App-of-apps
 
@@ -180,6 +182,6 @@ Một bản fork, theo trang [Dựng một cluster](/vi/operations/cluster/boots
 
 ## Giới hạn
 
-- Không có gì sao lưu Postgres, RustFS hay Restate. Khóa của controller Sealed Secrets và các file lệnh seal ghi ra phải được lưu bằng tay.
+- Không có gì sao lưu Postgres, Garage hay Restate. Khóa của controller Sealed Secrets và các file lệnh seal ghi ra phải được lưu bằng tay.
 - Các agent là container trên cùng một host và dùng chung ổ đĩa của nó, nên hỏng ổ đĩa là mất mọi node.
 - Bộ nhớ là tài nguyên eo hẹp nhất. `server-ai` giữ SigLIP 2 ở prod (xin 6Gi); bản ở dev không nạp SigLIP 2 và không có vector ảnh. Vector chữ lấy từ OpenRouter qua Bifrost. Phương án dự phòng là scale dev về 0 khi không dùng, hoặc giảm cluster xuống hai agent.

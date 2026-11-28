@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: overview
 readingTime: 3
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/architecture/modules", "/vi/architecture/durable-flows", "/vi/architecture/events", "/vi/architecture/data"]
 ---
 
@@ -20,11 +20,11 @@ flowchart LR
   app[Ứng dụng Android] -->|HTTP API, live socket| server
   web[Website<br/>trang render phía server] -->|HTTP API| server
   console[Trang điều hành<br/>web app] -->|HTTP API| server
-  app & web -->|tải ảnh lên| rustfs[(RustFS)]
-  web -->|ảnh| img[imgproxy + cache] --> rustfs
+  app & web -->|tải ảnh lên| garage[(Garage)]
+  web -->|ảnh| img[imgproxy + cache] --> garage
   server[Server Go<br/>các module] --> pg[(Postgres<br/>ParadeDB)]
   server <-->|durable flow, event| restate[Restate]
-  server --> rustfs
+  server --> garage
   server -->|mọi lời gọi mô hình| bifrost[Bifrost gateway]
   agent[Trợ lý AI của trang điều hành] -->|đọc qua MCP| server
   server -->|chạy| agent
@@ -35,7 +35,7 @@ flowchart LR
 
 ## Các kho dữ liệu
 
-Postgres bản ParadeDB chứa mọi bảng, index full-text mà tìm kiếm dùng, và vector của tin đăng và ảnh. Restate chạy các use case buộc phải chạy xong dù server có sập giữa chừng, và chuyển event từ module này sang các module khác. RustFS lưu ảnh qua S3 API. Client tải ảnh thẳng lên bằng URL presigned, rồi server biến mỗi lần tải lên thành một ảnh công khai và một ảnh thu nhỏ. Website phục vụ ảnh ở các cỡ khác qua imgproxy, dịch vụ này đổi cỡ ảnh từ RustFS và đặt sau một lớp cache.
+Postgres bản ParadeDB chứa mọi bảng, index full-text mà tìm kiếm dùng, và vector của tin đăng và ảnh. Restate chạy các use case buộc phải chạy xong dù server có sập giữa chừng, và chuyển event từ module này sang các module khác. Garage lưu ảnh qua S3 API. Client tải ảnh thẳng lên bằng URL presigned, rồi server biến mỗi lần tải lên thành một ảnh công khai và một ảnh thu nhỏ. Website phục vụ ảnh ở các cỡ khác qua imgproxy, dịch vụ này đổi cỡ ảnh từ Garage và đặt sau một lớp cache.
 
 ## Dịch vụ bên ngoài
 

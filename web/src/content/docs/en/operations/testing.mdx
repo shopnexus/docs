@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 5
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/operations/local-stack", "/en/architecture/durable-flows", "/en/architecture/data"]
 ---
 
@@ -19,13 +19,13 @@ The server has no in-memory fakes. Anything that touches a store is tested on Po
 
 ## The test stack
 
-The tests run against their own Postgres (ParadeDB), Restate and RustFS, apart from the development stack, so a test run never touches development data. Postgres and RustFS keep their data in tmpfs, so stopping the stack empties it. The tests accept only the test database, `server_test` on port 56433, and refuse to clone or drop anything elsewhere.
+The tests run against their own Postgres (ParadeDB), Restate and Garage, apart from the development stack, so a test run never touches development data. Postgres and Garage keep their data in tmpfs, so stopping the stack empties it. The tests accept only the test database, `server_test` on port 56433, and refuse to clone or drop anything elsewhere.
 
 | Container | Port |
 |---|---|
 | Postgres | 56433 |
 | Restate | ingress 56581, admin 56571 |
-| RustFS | 56491 |
+| Garage | S3 56491, admin 56493 |
 
 Restate signs every request to a test endpoint with the stack's identity key, and the tests read its public half, as the server does in production. Test packages share one Restate server, so each test registers its services under a fresh name prefix and removes them when it ends.
 

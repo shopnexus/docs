@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/operations/local-stack", "/en/operations/cluster/llm-gateway", "/en/architecture/console", "/en/api/errors"]
 ---
 
@@ -142,7 +142,7 @@ The console agent answers questions about the system's health from the same Prom
 
 ## Opening the ops dashboards
 
-Grafana, Restate's UI, Bifrost's UI, RustFS's console, pgweb on the stack's database and, in the prod stack, Argo CD each sit on a host of their own: `grafana.`, `restate.`, `bifrost.`, `s3.`, `db.` and `argocd.` under the stack's domain. Nobody signs in to them directly. Staff open them from the console, and Traefik asks the server before every request.
+Grafana, Restate's UI, Bifrost's UI, Garage's web UI, pgweb on the stack's database and, in the prod stack, Argo CD each sit on a host of their own: `grafana.`, `restate.`, `bifrost.`, `s3.`, `db.` and `argocd.` under the stack's domain. Nobody signs in to them directly. Staff open them from the console, and Traefik asks the server before every request.
 
 Each app has a floor, the lowest console role that may open it. Grafana starts at moderator and the others at admin. An admin changes the floors in the console's settings, and every change is a `dashboard.floor` console action. The console's sidebar shows only the dashboards the member's role reaches.
 

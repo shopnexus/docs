@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: overview
 readingTime: 3
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/architecture/modules", "/en/architecture/durable-flows", "/en/architecture/events", "/en/architecture/data"]
 ---
 
@@ -20,11 +20,11 @@ flowchart LR
   app[Android app] -->|HTTP API, live socket| server
   web[Website<br/>server-rendered pages] -->|HTTP API| server
   console[Console<br/>web app] -->|HTTP API| server
-  app & web -->|photo upload| rustfs[(RustFS)]
-  web -->|photos| img[imgproxy + cache] --> rustfs
+  app & web -->|photo upload| garage[(Garage)]
+  web -->|photos| img[imgproxy + cache] --> garage
   server[Go server<br/>modules] --> pg[(Postgres<br/>ParadeDB)]
   server <-->|durable flows, events| restate[Restate]
-  server --> rustfs
+  server --> garage
   server -->|every model call| bifrost[Bifrost gateway]
   agent[Console agent] -->|calls the console API| server
   server -->|runs| agent
@@ -35,7 +35,7 @@ flowchart LR
 
 ## The stores
 
-Postgres with ParadeDB holds every table, the full-text index search runs on, and the vectors of listings and photos. Restate runs the use cases that must finish after a crash and delivers events from one module to the others. RustFS stores photos behind an S3 API. Clients upload straight to it with a presigned URL, and the server turns each upload into a public photo and a thumbnail. The website serves photos at other sizes through imgproxy, which resizes from RustFS behind a cache.
+Postgres with ParadeDB holds every table, the full-text index search runs on, and the vectors of listings and photos. Restate runs the use cases that must finish after a crash and delivers events from one module to the others. Garage stores photos behind an S3 API. Clients upload straight to it with a presigned URL, and the server turns each upload into a public photo and a thumbnail. The website serves photos at other sizes through imgproxy, which resizes from Garage behind a cache.
 
 ## Outside services
 

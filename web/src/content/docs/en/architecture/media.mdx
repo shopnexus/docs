@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/architecture/catalog", "/en/architecture/listings-lifecycle", "/en/architecture/assist", "/en/operations/configuration"]
 ---
 
@@ -15,10 +15,10 @@ The media module owns uploads: listing, message and review photos, avatars, the 
 
 ## Object store
 
-Files live in RustFS through its S3 API, in one bucket:
+Files live in Garage through its S3 API, in one bucket:
 
 - `uploads/<id>` is private, written only through presigned PUTs. Originals keep their EXIF and GPS here.
-- `media/` is public-read: processed photos and thumbnails.
+- `media/` is public-read through the media host, which serves it from Garage's web endpoint: processed photos and thumbnails.
 
 URLs are signed for the address phones reach, and the signature covers the host. The bucket's CORS lets the website upload from the browser.
 

@@ -7,11 +7,11 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 7
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/get-started/quick-start", "/vi/operations/testing", "/vi/operations/configuration", "/vi/operations/monitoring"]
 ---
 
-`docker-compose.yml` của repo umbrella chạy cả hệ thống trên một máy, và `Makefile` của nó điều khiển việc này. File chứa ba stack dưới dạng profile Compose: `dev`, `prod` và `test`. Mỗi stack có network, Postgres, Restate, RustFS và volume riêng, nên các stack không bao giờ dùng chung dữ liệu và chạy cùng lúc được. Hệ thống thật sự chạy trên cluster trong `infra/`; file này dựng lại nó ở local.
+`docker-compose.yml` của repo umbrella chạy cả hệ thống trên một máy, và `Makefile` của nó điều khiển việc này. File chứa ba stack dưới dạng profile Compose: `dev`, `prod` và `test`. Mỗi stack có network, Postgres, Restate, Garage và volume riêng, nên các stack không bao giờ dùng chung dữ liệu và chạy cùng lúc được. Hệ thống thật sự chạy trên cluster trong `infra/`; file này dựng lại nó ở local.
 
 | Lệnh | Làm gì |
 |---|---|
@@ -36,7 +36,7 @@ Stack dev và prod mỗi stack nằm sau một Caddy định tuyến theo host, 
 | `grafana.shopnexus.localhost` | Grafana, đăng nhập sẵn với quyền admin |
 | `restate.shopnexus.localhost` | Giao diện admin của Restate |
 | `db.shopnexus.localhost` | pgweb trên database của stack |
-| `s3.shopnexus.localhost` | Console của RustFS |
+| `s3.shopnexus.localhost` | Giao diện web của Garage |
 
 Dev trả lời ở cổng 56481 và prod ở 56480, ví dụ `http://api.shopnexus.localhost:56481`. Bifrost và agent của trang điều hành không có host, vì chỉ server và agent gọi tới chúng.
 
@@ -46,8 +46,8 @@ Dev trả lời ở cổng 56481 và prod ở 56480, ví dụ `http://api.shopne
 |---|---|
 | Postgres | ParadeDB trên Postgres 18. Nó cũng chứa database riêng của Bifrost. |
 | Restate | Server durable execution. Nó ký mọi lần gọi tới server bằng identity key của stack. |
-| RustFS | Object store tương thích S3 để chứa ảnh và video. |
-| imgproxy | Đổi kích thước ảnh từ RustFS cho website, đứng sau một cache nginx giữ lại mỗi câu trả lời. |
+| Garage | Object store tương thích S3 để chứa ảnh và video. |
+| imgproxy | Đổi kích thước ảnh từ Garage cho website, đứng sau một cache nginx giữ lại mỗi câu trả lời. |
 | Bifrost | Gateway mà mọi lần gọi mô hình của server và agent đều đi qua. |
 | Grafana | Image otel-lgtm: log, trace và metric từ server, cùng các dashboard và luật cảnh báo của cluster. Ở đây cảnh báo không gửi cho ai. |
 | Server | Một process chứa mọi module, kể cả module ai và các mô hình của nó. |
@@ -74,7 +74,7 @@ Bifrost cần khóa của các mô hình upstream, `LLM_UPSTREAM_API_KEY` và `O
 
 ### Test
 
-`make test` chạy `go test -race ./...` trong một container dùng chung network Restate của stack test, với Postgres, Restate và RustFS trên tmpfs. Stack test vẫn chạy để dùng cho lần sau, và `docker compose --profile test down` làm trống nó. Trang [Test](/vi/operations/testing) nói về chính các test.
+`make test` chạy `go test -race ./...` trong một container dùng chung network Restate của stack test, với Postgres, Restate và Garage trên tmpfs. Stack test vẫn chạy để dùng cho lần sau, và `docker compose --profile test down` làm trống nó. Trang [Test](/vi/operations/testing) nói về chính các test.
 
 ## Chạy riêng server
 
@@ -85,7 +85,7 @@ make models   # một lần: file mô hình của module ai vào tmp/models
 make run      # các container riêng của server, migration, rồi server
 ```
 
-`make run` ghi `.env` từ `.env.example` ở lần chạy đầu và thêm các khóa được sinh ra. Nó bật file Compose riêng của repo server: Postgres ở 56432, Restate ở 56580 (ingress) và 56570 (admin), RustFS ở 56490, và Grafana ở 56300 dưới profile `obs`, mà `.env.example` đã bật. Restate chạy trên network của host và bind 127.0.0.1, để gọi được server trên host. Sau đó server áp dụng migration, chuẩn bị bucket và khởi động ở cổng 8080.
+`make run` ghi `.env` từ `.env.example` ở lần chạy đầu và thêm các khóa được sinh ra. Nó bật file Compose riêng của repo server: Postgres ở 56432, Restate ở 56580 (ingress) và 56570 (admin), Garage ở 56490 (S3) và 56492 (admin), và Grafana ở 56300 dưới profile `obs`, mà `.env.example` đã bật. Restate chạy trên network của host và bind 127.0.0.1, để gọi được server trên host. Sau đó server áp dụng migration, chuẩn bị bucket và khởi động ở cổng 8080.
 
 Server chạy riêng vẫn cần một gateway. Nó gọi Bifrost của stack dev, mà `make dev` mở ở `127.0.0.1:56482`. Chép mật khẩu admin của Bifrost, từ repo umbrella, vào `server/.env` dưới tên `GATEWAY_ADMIN_PASSWORD`:
 

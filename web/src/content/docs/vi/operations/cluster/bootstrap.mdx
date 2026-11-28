@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: tutorial
 readingTime: 12
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations/cluster", "/vi/operations/cluster/networking", "/vi/operations/cluster/secrets", "/vi/operations/cluster/runbook"]
 ---
 
@@ -35,7 +35,7 @@ flowchart TD
   w0 --> w1["Wave 1: stack-dev, stack-prod,<br/>ImageUpdater shopnexus"]
   w1 -->|"ComparisonError:<br/>chưa có sealed secret"| seal["cmd/seal dev, cmd/seal prod<br/>commit và push"]
   seal --> sm1["Wave -1 của stack<br/>Namespace restate-#lt;stack#gt;"]
-  sm1 --> s0["Wave 0 của stack<br/>postgres, rustfs, lgtm, SealedSecret"]
+  sm1 --> s0["Wave 0 của stack<br/>postgres, garage, lgtm, SealedSecret"]
   s0 --> s1["Wave 1 của stack<br/>migrate, objectstore-init,<br/>RestateCluster, database bifrost"]
   s1 --> s2["Wave 2 của stack<br/>server, server-ai, agent, bifrost,<br/>docs, imgproxy, pgweb, Ingress"]
   s2 --> s3["Wave 3 của stack<br/>website, console,<br/>server-api, server-mcp"]
@@ -164,7 +164,7 @@ Chạy lệnh seal một lần cho mỗi stack, từ thư mục gốc của umbr
 go -C infra run ./cmd/seal dev
 ```
 
-Lần chạy đầu chép `infra/stack/secrets/example.env` thành `infra/stack/secrets/dev.env` với quyền 600 và sinh mọi khóa stack cần, điền thẳng vào dòng `KEY=` còn trống hoặc thêm một dòng mới: khóa JWT, khóa của trang điều hành, khóa OTP và khóa token của hãng vận chuyển, hai token của agent và khóa ký của Restate (từ `/envgen` trong image server), khóa root của RustFS cùng user của server và của Restate, và mật khẩu admin, khóa mã hóa cùng mật khẩu database của Bifrost. Khóa riêng của Restate nằm ở `dev.restate.pem` bên cạnh. Rồi lệnh dừng:
+Lần chạy đầu chép `infra/stack/secrets/example.env` thành `infra/stack/secrets/dev.env` với quyền 600 và sinh mọi khóa stack cần, điền thẳng vào dòng `KEY=` còn trống hoặc thêm một dòng mới: khóa JWT, khóa của trang điều hành, khóa OTP và khóa token của hãng vận chuyển, hai token của agent và khóa ký của Restate (từ `/envgen` trong image server), RPC secret và admin token của Garage cùng khóa Garage của server, của Restate và của agent runtime, và mật khẩu admin, khóa mã hóa cùng mật khẩu database của Bifrost. Khóa riêng của Restate nằm ở `dev.restate.pem` bên cạnh. Rồi lệnh dừng:
 
 ```text
 seal: .../infra/stack/secrets/dev.env: set OPENROUTER_API_KEY
@@ -190,7 +190,7 @@ go -C infra run ./cmd/seal prod     # tạo prod.env rồi dừng
 go -C infra run ./cmd/seal prod     # sau khi điền prod.env
 ```
 
-Lần chạy thứ hai giữ các khóa đã có trong `<stack>.env`, nên niêm phong đúng những giá trị đó. Mỗi lần chạy thành công ghi sáu SealedSecret vào `infra/stack/secrets/<stack>/`: `server-secrets.yaml`, `agent-secrets.yaml`, `restate-secrets.yaml`, `rustfs-secrets.yaml`, `bifrost-secrets.yaml` và `bifrost-db.yaml`. Stack có `lgtm.telegram: true` cần thêm `grafana-secrets.yaml`, chứa `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID`, mà bạn tự niêm phong bằng `kubeseal`. Commit và push chúng:
+Lần chạy thứ hai giữ các khóa đã có trong `<stack>.env`, nên niêm phong đúng những giá trị đó. Mỗi lần chạy thành công ghi sáu SealedSecret vào `infra/stack/secrets/<stack>/`: `server-secrets.yaml`, `agent-secrets.yaml`, `restate-secrets.yaml`, `garage-secrets.yaml`, `bifrost-secrets.yaml` và `bifrost-db.yaml`. Stack có `lgtm.telegram: true` cần thêm `grafana-secrets.yaml`, chứa `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID`, mà bạn tự niêm phong bằng `kubeseal`. Commit và push chúng:
 
 ```bash title="Terminal"
 git add infra/stack/secrets/dev infra/stack/secrets/prod
@@ -221,7 +221,7 @@ kubectl -n argocd annotate application stack-dev argocd.argoproj.io/refresh=norm
 kubectl -n argocd annotate application stack-prod argocd.argoproj.io/refresh=normal
 ```
 
-Sau đó mỗi stack đồng bộ theo các wave từ -1 tới 3, như sơ đồ ở trên. Argo CD chờ một wave healthy rồi mới bắt đầu wave sau. Trang [Postgres, Restate và RustFS](/vi/operations/cluster/data#sync-wave-và-job) liệt kê mọi resource của từng wave.
+Sau đó mỗi stack đồng bộ theo các wave từ -1 tới 3, như sơ đồ ở trên. Argo CD chờ một wave healthy rồi mới bắt đầu wave sau. Trang [Postgres, Restate và Garage](/vi/operations/cluster/data#sync-wave-và-job) liệt kê mọi resource của từng wave.
 
 ```bash title="Terminal"
 kubectl -n argocd get applications -w

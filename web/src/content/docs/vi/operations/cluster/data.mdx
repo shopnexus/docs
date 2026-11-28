@@ -1,5 +1,5 @@
 ---
-title: Postgres, Restate và RustFS
+title: Postgres, Restate và Garage
 description: Ba dịch vụ có trạng thái của một stack, các operator chạy chúng, thứ tự Argo CD khởi động chúng, và những gì bảo vệ hay không bảo vệ dữ liệu của chúng.
 group: Cụm máy chủ
 order: 4
@@ -7,11 +7,11 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 10
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations/cluster", "/vi/operations/cluster/bootstrap", "/vi/operations/cluster/releases", "/vi/operations/cluster/secrets", "/vi/operations/cluster/runbook"]
 ---
 
-Mỗi stack (`shopnexus-dev` và `shopnexus-prod`) có Postgres riêng, cluster Restate riêng và RustFS riêng. Hai stack dùng chung các operator và không dùng chung dữ liệu. Chart khai báo chúng là `infra/stack/`; các template là `postgres.yaml`, `restate.yaml`, `rustfs.yaml`, `server.yaml` và `jobs.yaml`.
+Mỗi stack (`shopnexus-dev` và `shopnexus-prod`) có Postgres riêng, cluster Restate riêng và Garage riêng. Hai stack dùng chung các operator và không dùng chung dữ liệu. Chart khai báo chúng là `infra/stack/`; các template là `postgres.yaml`, `restate.yaml`, `garage.yaml`, `server.yaml` và `jobs.yaml`.
 
 ```mermaid title="Trạng thái của server nằm ở đâu"
 flowchart TB
@@ -20,18 +20,19 @@ flowchart TB
     rw["Service postgres-rw"]
     primary[("postgres primary")]
     replica[("postgres replica (prod)")]
-    rustfs[("rustfs :9000")]
+    garage[("garage :3900 S3, :3902 web")]
+    cache["imgproxy-cache"]
   end
   subgraph rns["namespace restate-#lt;stack#gt;"]
     restate["RestateCluster restate-#lt;stack#gt;"]
   end
-  browser["trình duyệt hoặc app"] -- "PUT presigned, GET media" --> media["media.#lt;domain#gt;"] --> rustfs
+  browser["trình duyệt hoặc app"] -- "PUT presigned, GET media" --> media["media.#lt;domain#gt;"] --> cache --> garage
   server -- "DATABASE_URL" --> rw --> primary
   primary -. "streaming replication" .-> replica
   server -- "RESTATE_INGRESS_URL :8080" --> restate
   restate -- "gọi Service theo phiên bản :9080" --> server
-  restate -- "snapshot vào restate-snapshots" --> rustfs
-  server -- "OBJECT_STORE_ENDPOINT" --> rustfs
+  restate -- "snapshot vào restate-snapshots" --> garage
+  server -- "OBJECT_STORE_ENDPOINT" --> garage
 ```
 
 | | dev | prod |
@@ -41,8 +42,8 @@ flowchart TB
 | Số node Restate | 1 | 3 |
 | `default-replication` của Restate | 1 | 2 |
 | Dung lượng mỗi node Restate | 2 GiB | 4 GiB |
-| Số replica RustFS | 1 | 1 |
-| Dung lượng RustFS | 10Gi | 10Gi |
+| Số replica Garage | 1 | 1 |
+| Dung lượng Garage | 10Gi | 10Gi |
 | Số replica server | 1 | 3 |
 
 Các giá trị lấy từ `infra/stack/values.yaml`, được `values-prod.yaml` ghi đè.
@@ -119,15 +120,15 @@ restate-operator 3.2.0 chạy hai resource cho mỗi stack: một `RestateCluste
 | Partition | `default-num-partitions = 24` |
 | Replication | `default-replication` = số nhỏ hơn giữa 2 và số node: dev 1, prod 2 |
 | Provision | `spec.cluster.autoProvision: true`: operator gọi ProvisionCluster khi các pod đã chạy; các node có `auto-provision = false` |
-| Snapshot | `s3://restate-snapshots/<stack>` trên `http://rustfs.shopnexus-<stack>:9000`, cứ 10000 record một lần |
+| Snapshot | `s3://restate-snapshots/<stack>` trên `http://garage.shopnexus-<stack>:3900`, cứ 10000 record một lần |
 | Ký request | `requestSigningPrivateKey` phiên bản `v1`, key `private.pem` của `restate-secrets` |
 | Phân tán | `topologySpreadConstraints`, `maxSkew: 1` theo `kubernetes.io/hostname`, `ScheduleAnyway` |
 
-Snapshot được ghi vào RustFS của stack bằng access key lưu trong `restate-secrets` dưới tên `AWS_ACCESS_KEY_ID` và `AWS_SECRET_ACCESS_KEY`. Cặp key này thuộc một user RustFS riêng, chỉ được dùng bucket `restate-snapshots`. README của operator khuyên không chạy cluster phân tán mà thiếu snapshot, vì node bị tụt lại sẽ bắt kịp từ snapshot.
+Snapshot được ghi vào Garage của stack bằng access key lưu trong `restate-secrets` dưới tên `AWS_ACCESS_KEY_ID` và `AWS_SECRET_ACCESS_KEY`. Cặp key này là một khóa Garage riêng, chỉ được dùng bucket `restate-snapshots`. README của operator khuyên không chạy cluster phân tán mà thiếu snapshot, vì node bị tụt lại sẽ bắt kịp từ snapshot.
 
 Restate ký mọi request gửi tới server bằng `private.pem`. Server giữ public key trong `RESTATE_IDENTITY_KEY` và từ chối request không có chữ ký. Lệnh seal giữ private key trong `infra/stack/secrets/<stack>.restate.pem` và dừng lại nếu file này mất trong khi `.env` vẫn còn public key; xem [Secret](/vi/operations/cluster/secrets).
 
-`spec.security.networkPeers` chỉ cho traffic vào cổng ingress từ các pod server của stack, vào cổng admin từ server, `server-ai` và Traefik (cho giao diện admin ở `restate.<domain>`), và vào cổng node từ Prometheus của cluster. Ở chiều ngược lại, Restate chỉ được tới các pod mang nhãn `allow.restate.dev/restate-<stack>: "true"`, nhãn mà chart gắn cho pod server, `server-ai` và RustFS.
+`spec.security.networkPeers` chỉ cho traffic vào cổng ingress từ các pod server của stack, vào cổng admin từ server, `server-ai` và Traefik (cho giao diện admin ở `restate.<domain>`), và vào cổng node từ Prometheus của cluster. Ở chiều ngược lại, Restate chỉ được tới các pod mang nhãn `allow.restate.dev/restate-<stack>: "true"`, nhãn mà chart gắn cho pod server, `server-ai` và Garage.
 
 Ràng buộc phân tán `ScheduleAnyway` đặt ba node của prod lên ba agent và vẫn xếp lịch được khi một agent dừng. Với `default-replication = 2`, prod được thiết kế để vẫn nhận invocation khi mất một node, và bài diễn tập agent kiểm tra điều đó.
 
@@ -149,7 +150,7 @@ Operator chỉ tạo phiên bản mới khi pod template đổi. Tag image mới
 | `checksum/env` | dữ liệu đã render của ConfigMap `server-env` (sha256, 16 ký tự đầu) |
 | `checksum/secrets` | mọi file trong `infra/stack/secrets/<stack>/` |
 
-StatefulSet của RustFS mang cùng `checksum/secrets`, nên niêm phong lại access key sẽ khởi động lại RustFS với key mới.
+StatefulSet của Garage mang cùng `checksum/secrets`, nên niêm phong lại RPC secret hay admin token sẽ khởi động lại Garage với giá trị mới.
 
 ```mermaid title="Một lần phát hành server dưới restate-operator"
 stateDiagram-v2
@@ -174,28 +175,37 @@ kubectl -n shopnexus-dev get replicasets
 
 Trang [Phát hành](/vi/operations/cluster/releases) mô tả cách một image mới tới được stack.
 
-## RustFS
+## Garage
 
-RustFS là object store tương thích S3. Mỗi stack chạy một StatefulSet `rustfs` với một replica (`rustfs/rustfs:1.0.4`), một volume 10Gi gắn ở `/data`, và một Service `rustfs` ở cổng 9000 cho S3 và 9001 cho web console của nó, mà `s3.<domain>` phục vụ sau bước đăng nhập của trang điều hành. Pod ưu tiên node có nhãn `role=stateful`, tức `agent-0`. Nó chạy với khóa root của `rustfs-secrets`, mà chỉ nó và các job `objectstore-init` đọc.
+Garage là object store tương thích S3. Mỗi stack chạy một StatefulSet `garage` với một replica (`dxflrs/garage:v2.6.0`, khởi động bằng `garage server --single-node`), một volume 10Gi gắn ở `/var/lib/garage`, và một Service `garage` ở cổng 3900 cho S3 API, 3902 cho web endpoint và 3903 cho admin API. Cấu hình của nó là `infra/stack/garage/garage.toml`, file mà `docker-compose.yml` cũng đọc. Pod ưu tiên node có nhãn `role=stateful`, tức `agent-0`. Nó đọc RPC secret và admin token từ `garage-secrets`. Garage gần như không tốn CPU khi rảnh; RustFS, thứ các stack chạy trước đây, tốn 0,2 tới 0,4 core ngay cả khi rảnh.
+
+Giao diện web của Garage chạy bên cạnh dưới dạng Deployment `garage-webui` (`khairul169/garage-webui:1.1.0`, cổng 3909). Nó làm việc bằng admin token và là dashboard ở `s3.<domain>`, sau bước đăng nhập của trang điều hành.
 
 | Bucket | Dùng cho | Quyền truy cập |
 |---|---|---|
-| `shopnexus` | user riêng của server (`OBJECT_STORE_ACCESS_KEY`) | key dưới `media/` ai cũng đọc được |
-| `restate-snapshots` | user của Restate, snapshot dưới prefix `<stack>/` | quy tắc đọc `media/` cũng có ở đây; prefix đó không chứa gì |
+| `shopnexus` | khóa riêng của server (`OBJECT_STORE_ACCESS_KEY`) | bật web access: host media phục vụ `media/` không cần credential; `uploads/` cần URL presigned |
+| `restate-snapshots` | khóa của Restate, snapshot dưới prefix `<stack>/` | chỉ qua khóa |
+| `agent-workspaces` | khóa của agent runtime | chỉ qua khóa; một object hết hạn 7 ngày sau lần ghi cuối |
 
 ### Tạo bucket
 
-Image server có sẵn `/objectstore-init`. Với khóa root của RustFS, lệnh này tạo `OBJECT_STORE_BUCKET` nếu bucket chưa có, đặt policy cho phép bất kỳ ai `s3:GetObject` trên `<bucket>/media/*`, và biến `OBJECT_STORE_ACCESS_KEY` thành một user chỉ được đọc và ghi bucket đó. Chart chạy nó hai lần ở wave 1: job `objectstore-init` với môi trường của server, chuẩn bị `shopnexus` và user của server, và job `objectstore-init-snapshots` với `OBJECT_STORE_BUCKET=restate-snapshots` và các khóa của Restate. Chạy lại thì chỉ đặt lại policy và user.
+Image server có sẵn `/objectstore-init`. Lệnh này làm việc qua admin API của Garage với `OBJECT_STORE_ADMIN_ENDPOINT=http://garage:3903` và `OBJECT_STORE_ADMIN_TOKEN`, tức admin token. Nó tạo `OBJECT_STORE_BUCKET` và import `OBJECT_STORE_ACCESS_KEY` cùng secret của nó nếu chưa có, rồi cho khóa đó đọc và ghi đúng bucket đó. Sau đó nó đặt quy tắc CORS của bucket cho các origin của website (`WEBSITE_ORIGINS`), thời hạn lifecycle từ `OBJECT_STORE_EXPIRE_DAYS` nếu có, và web access khi `OBJECT_STORE_WEBSITE=true`. Garage không có bucket policy, nên web access là cách để `media/` thành công khai.
+
+Chart chạy nó ở wave 1 thành ba job: `objectstore-init` với môi trường của server và bật web access, cho `shopnexus`; `objectstore-init-snapshots` với `OBJECT_STORE_BUCKET=restate-snapshots` và các khóa của Restate; và, khi agent chạy, `objectstore-init-agent-workspaces` với bucket `agent-workspaces`, các khóa của agent runtime và thời hạn `WORKSPACE_EXPIRE_DAYS` từ `env/agent.env`. Chạy lại thì đặt lại đúng trạng thái đó.
+
+ID khóa của Garage là `GK` và 24 chữ số hex, và Garage không bao giờ dùng lại một ID. Job nhận một ID khóa đã có với secret khác sẽ lỗi, nên secret mới cần ID khóa mới.
 
 ### Upload
 
-Trình duyệt và ứng dụng upload thẳng vào RustFS bằng URL PUT presigned. Server ký URL cho `OBJECT_STORE_PUBLIC_ENDPOINT=https://media.<domain>` và nói chuyện với RustFS trong cluster qua `OBJECT_STORE_ENDPOINT=http://rustfs:9000`. Một PUT presigned cố định `Content-Type` và `Content-Length`. File công khai được đọc từ `MEDIA_PUBLIC_URL=https://media.<domain>/shopnexus`. Ingress chỉ chuyển `media.<domain>/shopnexus/` tới `rustfs:9000`, nên admin API của RustFS không public; ảnh đã đổi kích thước đến từ `imgproxy` qua đường dẫn `/_img` của website.
+Trình duyệt và ứng dụng upload thẳng vào Garage bằng URL PUT presigned. Server ký URL cho `OBJECT_STORE_PUBLIC_ENDPOINT=https://media.<domain>` và nói chuyện với Garage trong cluster qua `OBJECT_STORE_ENDPOINT=http://garage:3900`. Một PUT presigned cố định `Content-Type` và `Content-Length`. File công khai được đọc từ `MEDIA_PUBLIC_URL=https://media.<domain>/shopnexus`.
+
+Ingress chỉ chuyển `media.<domain>/shopnexus/` (và `/robots.txt`) tới `imgproxy-cache`. Nginx của nó gửi `GET /shopnexus/media/*` tới web endpoint của Garage, với tên bucket `shopnexus` làm header `Host`, còn mọi thứ khác dưới `/shopnexus/` tới S3 API và giữ nguyên host của client cho chữ ký. Vì thế `uploads/` vẫn riêng tư, còn các bucket khác và admin API không ra được internet. imgproxy đọc ảnh từ `http://imgproxy-cache/shopnexus/media/`; ảnh đã đổi kích thước đến từ `imgproxy` qua đường dẫn `/_img` của website.
 
 <Callout type="warning" title="Header Host">
 Chữ ký bao gồm host `media.<domain>`. Một proxy đứng trước Traefik mà viết lại header `Host` sẽ làm mọi lần upload hỏng với lỗi chữ ký. Trên server của tác giả, Caddy dùng chung phải chuyển `Host` nguyên vẹn; xem [Biên và mạng](/vi/operations/cluster/networking).
 </Callout>
 
-Bất kỳ dịch vụ S3 nào cũng thay được RustFS bằng cách đổi các giá trị `OBJECT_STORE_*`.
+Bản thân server chỉ nói S3, qua các giá trị `OBJECT_STORE_*`. `/objectstore-init` và việc host media dùng web endpoint là riêng của Garage, nên một dịch vụ S3 khác sẽ cần thay cả hai.
 
 ## Sync wave và job
 
@@ -204,14 +214,14 @@ Argo CD áp một stack theo từng wave. Nó chỉ bắt đầu một wave khi 
 | Wave | Resource |
 |---|---|
 | -1 | Namespace `restate-<stack>` |
-| 0 | `ImageCatalog` và `Cluster` `postgres`, StatefulSet `rustfs`, Deployment `lgtm`, các SealedSecret; resource không có annotation wave (ConfigMap, phần lớn Service, NetworkPolicy) |
-| 1 | `RestateCluster`, `Database` `bifrost`, các middleware của Traefik, các job Sync hook `migrate`, `objectstore-init`, `objectstore-init-snapshots` |
-| 2 | `RestateDeployment` `server` và `server-ai` cùng volume `models`, Deployment `agent`, `bifrost`, `docs`, `imgproxy`, `imgproxy-cache`, `pgweb`, các Ingress và route của các dashboard |
+| 0 | `ImageCatalog` và `Cluster` `postgres`, StatefulSet `garage`, Deployment `lgtm`, các SealedSecret; resource không có annotation wave (ConfigMap, phần lớn Service, NetworkPolicy) |
+| 1 | `RestateCluster`, `Database` `bifrost`, các middleware của Traefik, các job Sync hook `migrate`, `objectstore-init`, `objectstore-init-snapshots`, và `objectstore-init-agent-workspaces` khi agent chạy |
+| 2 | `RestateDeployment` `server` và `server-ai` cùng volume `models`, Deployment `agent`, `bifrost`, `docs`, `garage-webui`, `imgproxy`, `imgproxy-cache`, `pgweb`, các Ingress và route của các dashboard |
 | 3 | Deployment `website` và `console`, Service `server-api` và `server-mcp` |
 
 Bifrost cần database của nó từ wave 1. Wave 3 chờ phiên bản mới của server Healthy, nên website và các Service của API chỉ chuyển sang nó khi các pod của nó đã sẵn sàng.
 
-Ba job ở wave 1 chạy image server với đầy đủ môi trường của server. Mỗi job có `backoffLimit: 6`, `restartPolicy: OnFailure` và `hook-delete-policy: BeforeHookCreation`, nên mỗi lần sync sẽ xoá lần chạy trước và chạy lại job.
+Các job ở wave 1 chạy image server với đầy đủ môi trường của server. Mỗi job có `backoffLimit: 6`, `restartPolicy: OnFailure` và `hook-delete-policy: BeforeHookCreation`, nên mỗi lần sync sẽ xoá lần chạy trước và chạy lại job.
 
 `migrate` phải xong trước wave 2. Khi khởi động, server so database với các migration nhúng sẵn và từ chối chạy nếu còn migration chưa áp, với thông báo `migrations pending: <names>; …`. Server khởi động trước `migrate` sẽ crash-loop cho tới khi job xong.
 
@@ -225,22 +235,22 @@ Ba job ở wave 1 chạy image server với đầy đủ môi trường của se
 ## Bảo vệ dữ liệu
 
 <Callout type="danger" title="Chưa có backup">
-Không có gì trong `infra/` backup Postgres, Restate hay RustFS. CNPG chưa cấu hình backup hay lưu trữ WAL, và RustFS giữ đúng một bản của mỗi object. Trên k3d mọi volume là một thư mục trên ổ đĩa duy nhất của host, nên instance Postgres thứ hai và ba node Restate của prod chỉ bảo vệ trước việc mất một pod hay dừng một agent. Ổ đĩa hỏng hay đầy thì mất mọi bản cùng lúc. Mất host là mất dữ liệu của cả hai stack.
+Không có gì trong `infra/` backup Postgres, Restate hay Garage. CNPG chưa cấu hình backup hay lưu trữ WAL, và Garage chạy một node, giữ đúng một bản của mỗi object. Trên k3d mọi volume là một thư mục trên ổ đĩa duy nhất của host, nên instance Postgres thứ hai và ba node Restate của prod chỉ bảo vệ trước việc mất một pod hay dừng một agent. Ổ đĩa hỏng hay đầy thì mất mọi bản cùng lúc. Mất host là mất dữ liệu của cả hai stack.
 </Callout>
 
 Những gì được bảo vệ:
 
 - Pod primary Postgres của prod bị xoá: CNPG promote replica.
 - Một agent của prod dừng: Restate giữ hai bản dữ liệu (`default-replication = 2`) và tiếp tục chạy trên các node còn lại.
-- Pod RustFS hay Restate bị crash: StatefulSet tạo lại pod trên cùng volume.
+- Pod Garage hay Restate bị crash: StatefulSet tạo lại pod trên cùng volume.
 
 Những gì không được bảo vệ:
 
 - Ổ đĩa của host. Mọi volume dùng storage class mặc định của k3s, `local-path`, đặt volume trên filesystem của một node, và mọi node là một container trên cùng host.
-- Node dừng, với các pod có volume nằm trên node đó. Volume `local-path` gắn pod vào node của nó, nên RustFS trên `agent-0` phải chờ `agent-0` chạy lại.
+- Node dừng, với các pod có volume nằm trên node đó. Volume `local-path` gắn pod vào node của nó, nên Garage trên `agent-0` phải chờ `agent-0` chạy lại.
 - Dòng dữ liệu bị xoá hay hỏng trong Postgres. Replica chép lại lần ghi sai gần như ngay lập tức.
 - Postgres và Restate của dev, mỗi thứ chạy một instance.
-- RustFS ở mọi stack: một replica, một volume.
+- Garage ở mọi stack: một replica, một volume.
 - Key của controller SealedSecrets và các file mà lệnh seal giữ. Trang [Secret](/vi/operations/cluster/secrets#các-file-cần-sao-lưu) liệt kê chúng; hãy sao lưu chúng bằng tay.
 
 <AccordionGroup>

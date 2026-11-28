@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [developers, admins]
 type: how-to
 readingTime: 10
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations/cluster", "/vi/operations/cluster/bootstrap", "/vi/operations/cluster/data", "/vi/operations/cluster/secrets", "/vi/operations/cluster/runbook"]
 ---
 
@@ -54,7 +54,7 @@ Mọi image prod từng chạy đều mang một tag `X.Y.Z`, nên cleanup khôn
 |---|---|---|---|
 | `stack-dev` | tag `:main` của năm image ở trên | `digest` | `images.<thành phần>.repository`, `images.<thành phần>.tag` |
 
-Nó đổi khi digest đằng sau `:main` thay đổi và ghi tag dưới dạng `main@sha256:…`. Các image khác trong `values.yaml` (Postgres, Restate, RustFS, Bifrost, imgproxy, Grafana và các image còn lại) được ghim ở đó và chỉ đổi qua commit.
+Nó đổi khi digest đằng sau `:main` thay đổi và ghi tag dưới dạng `main@sha256:…`. Các image khác trong `values.yaml` (Postgres, Restate, Garage cùng giao diện web của nó, Bifrost, imgproxy, Grafana và các image còn lại) được ghim ở đó và chỉ đổi qua commit.
 
 ## Parameter và Application root
 
@@ -84,7 +84,7 @@ syncPolicy:
 | health check Lua cho `argoproj.io/Application` | `infra/cluster/argocd.yaml` | wave 1 của `root` chờ các Application platform Healthy |
 | health check Lua cho `RestateDeployment` | `infra/cluster/argocd.yaml` | wave 3 của một stack chờ các pod của phiên bản server mới sẵn sàng |
 
-`ImageUpdater` mang `SkipDryRunOnMissingResource=true`, vì CRD của nó đến cùng Application `image-updater` trong cùng lần sync. Bên trong một stack, mỗi lần sync chạy lại các wave của chart, kể cả các Job Sync hook `migrate`, `objectstore-init` và `objectstore-init-snapshots` (wave 1). Vì thế một image server mới chạy migration của nó trước khi các pod server mới khởi động; bảng đầy đủ các wave nằm ở trang [Postgres, Restate và RustFS](/vi/operations/cluster/data#sync-wave-và-job).
+`ImageUpdater` mang `SkipDryRunOnMissingResource=true`, vì CRD của nó đến cùng Application `image-updater` trong cùng lần sync. Bên trong một stack, mỗi lần sync chạy lại các wave của chart, kể cả các Job Sync hook `migrate`, `objectstore-init` và `objectstore-init-snapshots` (wave 1). Vì thế một image server mới chạy migration của nó trước khi các pod server mới khởi động; bảng đầy đủ các wave nằm ở trang [Postgres, Restate và Garage](/vi/operations/cluster/data#sync-wave-và-job).
 
 ## Đưa lên dev
 

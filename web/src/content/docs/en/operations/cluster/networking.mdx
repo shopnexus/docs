@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/data", "/en/operations/cluster/runbook"]
 ---
 
@@ -79,13 +79,13 @@ The helper `sn.host` builds every host from `domain`: an empty prefix gives the 
 |---|---|---|---|---|
 | `<domain>` | `website`; `/_img` to `imgproxy-cache` | 3000 | `shopnexus.id.vn` | `dev.shopnexus.id.vn` |
 | `api.<domain>` | `server-api` | 8080 | `api.shopnexus.id.vn` | `api.dev.shopnexus.id.vn` |
-| `media.<domain>` | `rustfs`, only `/shopnexus/` | 9000 | `media.shopnexus.id.vn` | `media.dev.shopnexus.id.vn` |
+| `media.<domain>` | `imgproxy-cache`, only `/shopnexus/` | 80 | `media.shopnexus.id.vn` | `media.dev.shopnexus.id.vn` |
 | `docs.<domain>` | `docs` | 80 | `docs.shopnexus.id.vn` | `docs.dev.shopnexus.id.vn` |
 | `console.<domain>` | `console` | 80 | `console.shopnexus.id.vn` | `console.dev.shopnexus.id.vn` |
 
-The API and the console carry `X-Robots-Tag: noindex`, and every host does while the stack's `indexed` is false. The media host sends only the bucket's path to RustFS, so its admin API and other buckets stay off the internet.
+The API and the console carry `X-Robots-Tag: noindex`, and every host does while the stack's `indexed` is false. The media host sends only the bucket's path to `imgproxy-cache`. Its nginx sends `GET /shopnexus/media/*` to Garage's web endpoint and the rest of `/shopnexus/` to Garage's S3 API, which wants a presigned URL. Garage's admin API and other buckets stay off the internet.
 
-The dashboards sit on hosts of their own behind the console's sign-in: `grafana.`, `restate.`, `bifrost.`, `s3.` (RustFS's web console) and `db.` (pgweb), plus `argocd.` on the stack with `argocdDashboard: true`, which is prod. Traefik asks the server (`forwardAuth`) before each request. [Monitoring](/en/operations/monitoring) describes them.
+The dashboards sit on hosts of their own behind the console's sign-in: `grafana.`, `restate.`, `bifrost.`, `s3.` (Garage's web UI) and `db.` (pgweb), plus `argocd.` on the stack with `argocdDashboard: true`, which is prod. Traefik asks the server (`forwardAuth`) before each request. [Monitoring](/en/operations/monitoring) describes them.
 
 An alias domain in `aliasDomains` serves the website, API, media and docs again with `noindex`, and redirects its console and dashboard hosts to the main domain, since the server accepts one console origin. `infra/stack/tests/web_test.yaml` and `aliases_test.yaml`, which `infra/check.sh` runs, check the rendered hosts of both stacks.
 
@@ -113,9 +113,10 @@ Every in-cluster hop goes to a Kubernetes Service, which balances connections at
 flowchart TB
   T["Traefik"] --> W["website :3000"]
   T --> SA["server-api :8080"]
-  T --> RF["rustfs :9000"]
   T --> IC["imgproxy-cache :80"]
-  IC --> IP["imgproxy :8080"] --> RF
+  IC -->|"media/ :3902, presigned :3900"| RF["garage"]
+  IC --> IP["imgproxy :8080"]
+  IP -->|"photos, /shopnexus/media/"| IC
   W -->|"API_URL"| SA
   SA --> S1["server pods<br/>current version"]
   S1 -->|"AGENT_URL"| AG["agent :8080"]
@@ -123,7 +124,7 @@ flowchart TB
   AG --> PP["package-proxy :8080"]
   S1 -->|"OTLP :4318, queries :9090 :3100"| LG["lgtm"]
   S1 -->|"DATABASE_URL"| PG["postgres-rw"]
-  S1 -->|"http://rustfs:9000"| RF
+  S1 -->|"http://garage:3900"| RF
   S1 -->|"http://bifrost:8080/v1"| LL["bifrost"]
   LL -->|"upstream, OpenRouter"| EXT["model providers"]
   S1 -->|"restate.restate-#lt;stack#gt;:8080, :9070"| R["Restate"]
@@ -146,8 +147,8 @@ flowchart TB
 | Policy | Pods it selects | Admits traffic from |
 |---|---|---|
 | `default-deny-ingress` | every pod | nothing |
-| `from-stack` | every pod but `server`, `server-ai`, `agent`, `package-proxy`, `pgweb`, `imgproxy`, `lgtm` and `bifrost` | any pod in the same namespace |
-| `from-traefik` | `website`, `docs`, `console`, `rustfs`, `lgtm`, `bifrost`, `pgweb`, `imgproxy-cache` | pods `app.kubernetes.io/name: traefik` in `kube-system` |
+| `from-stack` | every pod but `server`, `server-ai`, `agent`, `package-proxy`, `pgweb`, `imgproxy`, `lgtm`, `bifrost`, `garage` and `garage-webui` | any pod in the same namespace |
+| `from-traefik` | `website`, `docs`, `console`, `lgtm`, `bifrost`, `pgweb`, `garage-webui`, `imgproxy-cache` | pods `app.kubernetes.io/name: traefik` in `kube-system` |
 | `to-server` | `server` | 8080 from the stack and Traefik; 9080 from the stack and `restate-<stack>` |
 | `to-server-ai` | `server-ai` | 9080 from the stack and `restate-<stack>` |
 | `to-agent` | `agent` | 8080 from `server` only |
@@ -155,11 +156,11 @@ flowchart TB
 | `to-lgtm` | `lgtm` | OTLP on 4318 from the stack, and Prometheus on 9090 and Loki on 3100 from `server` for the console's monitoring; Grafana only through Traefik |
 | `to-imgproxy` | `imgproxy` | 8080 from `imgproxy-cache` only |
 | `from-cnpg` | `cnpg.io/cluster: postgres` | the namespace `cnpg-system` (the CloudNativePG operator) |
-| `from-restate` | `rustfs` | the namespace `restate-<stack>`, for snapshots |
+| `to-garage` | `garage` | the S3 API on 3900 from the stack and `restate-<stack>` (snapshots); the web endpoint on 3902 from `imgproxy-cache` only; the admin API on 3903 from the `objectstore-init` jobs and `garage-webui` only |
 | `from-monitoring` | the Postgres pods | the cluster's Prometheus, on the exporter port 9187 |
 | `to-bifrost` | `bifrost` | the server, the agent and the cluster's Prometheus, on 8080 |
 | `bifrost-egress` | `bifrost` (egress) | DNS, Postgres, the upstream's port, and 443 to public addresses |
-| `agent-egress` | `agent` (egress) | DNS, 8080 of `server`, `bifrost` and `package-proxy`, and 9000 of `rustfs`. The sandbox has no network of its own; this keeps a turn that got out of it into the runtime away from Postgres, Restate, the dashboards and the Kubernetes API |
+| `agent-egress` | `agent` (egress) | DNS, 8080 of `server`, `bifrost` and `package-proxy`, and 3900 of `garage`. The sandbox has no network of its own; this keeps a turn that got out of it into the runtime away from Postgres, Restate, the dashboards and the Kubernetes API |
 
 ```mermaid title="Allowed flows into shopnexus-prod"
 flowchart TB
@@ -175,7 +176,8 @@ flowchart TB
   subgraph sp["shopnexus-prod"]
     WEB["website, docs, console"]
     SRV["server"]
-    RFS["rustfs"]
+    RFS["garage"]
+    IMC["imgproxy-cache"]
     PG["postgres"]
     LLM["bifrost"]
   end
@@ -184,10 +186,11 @@ flowchart TB
   end
   TR -->|"from-traefik"| WEB
   TR -->|"to-server"| SRV
-  TR -->|"from-traefik"| RFS
+  TR -->|"from-traefik"| IMC
+  IMC -->|"to-garage"| RFS
   OP -->|"from-cnpg"| PG
   RS -->|"to-server"| SRV
-  RS -->|"from-restate"| RFS
+  RS -->|"to-garage"| RFS
   SRV -->|"from-stack"| PG
   SRV -->|"to-bifrost"| LLM
   WEB -->|"from-stack"| SRV
@@ -198,12 +201,12 @@ flowchart TB
 The restate-operator writes the policies for the Restate namespace from the `RestateCluster`:
 
 - `spec.security.networkPeers.ingress` admits traffic to Restate's ingress port only from the stack's server pods; `.admin` admits the server, `server-ai` and Traefik, for the admin UI at `restate.<domain>`; `.node` admits the cluster's Prometheus.
-- Restate pods may connect to pods that carry the label `allow.restate.dev/restate-<stack>: "true"`. The server, `server-ai` and `rustfs` carry it, for invocations and snapshots.
+- Restate pods may connect to pods that carry the label `allow.restate.dev/restate-<stack>: "true"`. The server, `server-ai` and `garage` carry it, for invocations and snapshots.
 
 <KeyRules>
 - `from-stack` has no `namespaceSelector`, so it admits pods of its own namespace only.
 - No policy admits traffic from `shopnexus-dev` into `shopnexus-prod` or the reverse, and each stack's policies name only its own `restate-<stack>` namespace.
-- Grafana and pgweb trust the console's gate, so only Traefik reaches them.
+- Grafana, pgweb and Garage's web UI trust the console's gate, so only Traefik reaches them.
 - Egress is open but for Bifrost. The server calls Firebase and FCM outside the cluster; Bifrost reaches only the upstream and public addresses on 443 ([Bifrost gateway](/en/operations/cluster/llm-gateway#network)).
 - `from-stack` leaves Bifrost out. Only the server and the agent reach it, and every model call carries a virtual key.
 </KeyRules>

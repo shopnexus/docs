@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: tutorial
 readingTime: 12
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/operations/cluster", "/en/operations/cluster/networking", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -35,7 +35,7 @@ flowchart TD
   w0 --> w1["Wave 1: stack-dev, stack-prod,<br/>ImageUpdater shopnexus"]
   w1 -->|"ComparisonError:<br/>no sealed secrets"| seal["cmd/seal dev, cmd/seal prod<br/>commit and push"]
   seal --> sm1["Stack wave -1<br/>Namespace restate-#lt;stack#gt;"]
-  sm1 --> s0["Stack wave 0<br/>postgres, rustfs, lgtm, SealedSecrets"]
+  sm1 --> s0["Stack wave 0<br/>postgres, garage, lgtm, SealedSecrets"]
   s0 --> s1["Stack wave 1<br/>migrate, objectstore-init,<br/>RestateCluster, database bifrost"]
   s1 --> s2["Stack wave 2<br/>server, server-ai, agent, bifrost,<br/>docs, imgproxy, pgweb, Ingresses"]
   s2 --> s3["Stack wave 3<br/>website, console,<br/>server-api, server-mcp"]
@@ -164,7 +164,7 @@ Run the seal command once per stack, from the umbrella root. It needs Docker, Go
 go -C infra run ./cmd/seal dev
 ```
 
-The first run copies `infra/stack/secrets/example.env` to `infra/stack/secrets/dev.env` with mode 600 and generates every key the stack needs, filling an empty `KEY=` line in place or adding a line: the JWT, console, OTP and carrier token keys, the two agent tokens and the Restate signing key (from the server image's `/envgen`), RustFS's root keys and the users of the server and of Restate, and Bifrost's admin password, encryption key and database password. The Restate private key goes to `dev.restate.pem` beside it. Then it stops:
+The first run copies `infra/stack/secrets/example.env` to `infra/stack/secrets/dev.env` with mode 600 and generates every key the stack needs, filling an empty `KEY=` line in place or adding a line: the JWT, console, OTP and carrier token keys, the two agent tokens and the Restate signing key (from the server image's `/envgen`), Garage's RPC secret and admin token and the Garage keys of the server, Restate and the agent runtime, and Bifrost's admin password, encryption key and database password. The Restate private key goes to `dev.restate.pem` beside it. Then it stops:
 
 ```text
 seal: .../infra/stack/secrets/dev.env: set OPENROUTER_API_KEY
@@ -190,7 +190,7 @@ go -C infra run ./cmd/seal prod     # creates prod.env and stops
 go -C infra run ./cmd/seal prod     # after filling prod.env
 ```
 
-A second run keeps the keys already in `<stack>.env`, so it seals the same values. Each successful run writes six SealedSecrets to `infra/stack/secrets/<stack>/`: `server-secrets.yaml`, `agent-secrets.yaml`, `restate-secrets.yaml`, `rustfs-secrets.yaml`, `bifrost-secrets.yaml` and `bifrost-db.yaml`. A stack with `lgtm.telegram: true` also needs `grafana-secrets.yaml`, with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, which you seal by hand with `kubeseal`. Commit and push them:
+A second run keeps the keys already in `<stack>.env`, so it seals the same values. Each successful run writes six SealedSecrets to `infra/stack/secrets/<stack>/`: `server-secrets.yaml`, `agent-secrets.yaml`, `restate-secrets.yaml`, `garage-secrets.yaml`, `bifrost-secrets.yaml` and `bifrost-db.yaml`. A stack with `lgtm.telegram: true` also needs `grafana-secrets.yaml`, with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, which you seal by hand with `kubeseal`. Commit and push them:
 
 ```bash title="Terminal"
 git add infra/stack/secrets/dev infra/stack/secrets/prod
@@ -221,7 +221,7 @@ kubectl -n argocd annotate application stack-dev argocd.argoproj.io/refresh=norm
 kubectl -n argocd annotate application stack-prod argocd.argoproj.io/refresh=normal
 ```
 
-Each stack then syncs in waves -1 to 3, as in the diagram above. Argo CD waits for one wave to be healthy before it starts the next. [Postgres, Restate and RustFS](/en/operations/cluster/data#sync-waves-and-jobs) lists every resource of each wave.
+Each stack then syncs in waves -1 to 3, as in the diagram above. Argo CD waits for one wave to be healthy before it starts the next. [Postgres, Restate and Garage](/en/operations/cluster/data#sync-waves-and-jobs) lists every resource of each wave.
 
 ```bash title="Terminal"
 kubectl -n argocd get applications -w

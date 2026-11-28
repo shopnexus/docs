@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: reference
 readingTime: 9
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/operations/cluster/bootstrap", "/en/operations/cluster/networking", "/en/operations/cluster/data", "/en/operations/cluster/secrets", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -34,7 +34,7 @@ flowchart LR
     server --> gw["bifrost"]
     gw --> pg
     server --> ai["server-ai"]
-    server --> rustfs["rustfs"]
+    server --> garage["garage"]
   end
   subgraph rdev["namespace restate-dev"]
     restate["restate-dev"]
@@ -85,7 +85,7 @@ The server logs JSON. CNPG names the Postgres pods `postgres-1`, `postgres-2`; t
 
 ## Dashboards and port-forwards
 
-Grafana, Restate's admin UI, Bifrost, RustFS's web console and pgweb have hosts of their own in each stack (`grafana.`, `restate.`, `bifrost.`, `s3.` and `db.<domain>`), and Argo CD has `argocd.<prod domain>`. All sit behind the console's sign-in ([Monitoring](/en/operations/monitoring)). When the console or the server is down, forward a port instead. Each command holds the terminal; open the address in a browser or with `curl` from a second one.
+Grafana, Restate's admin UI, Bifrost, Garage's web UI and pgweb have hosts of their own in each stack (`grafana.`, `restate.`, `bifrost.`, `s3.` and `db.<domain>`), and Argo CD has `argocd.<prod domain>`. All sit behind the console's sign-in ([Monitoring](/en/operations/monitoring)). When the console or the server is down, forward a port instead. Each command holds the terminal; open the address in a browser or with `curl` from a second one.
 
 <Tabs labels={["Argo CD", "Restate admin", "Bifrost"]}>
 <Tab>
@@ -215,7 +215,7 @@ curl -fsS https://media.dev.shopnexus.id.vn/shopnexus/media/smoke.txt
 rm tmp/s3.env
 ```
 
-Run it in bash: `<(...)` is bash process substitution. Expected: the upload succeeds, which shows the signature over `media.dev.shopnexus.id.vn` survives Caddy and Traefik, and `curl` prints `smoke`, because the `media/` prefix is public-read.
+Run it in bash: `<(...)` is bash process substitution. Expected: the upload succeeds, which shows the signature over `media.dev.shopnexus.id.vn` survives Caddy, Traefik and the media host's nginx, and `curl` prints `smoke`, because the `media/` prefix is public-read through Garage's web endpoint.
 </Step>
 <Step title="Memory">
 ```bash

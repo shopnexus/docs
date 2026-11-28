@@ -7,11 +7,11 @@ groupOrder: 1
 audience: [developers, admins]
 type: overview
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/releases", "/en/operations/configuration", "/en/operations/local-stack"]
 ---
 
-The server, the website, the docs, the console and the console agent run on one k3d cluster in two stacks, dev and prod. Each stack has its own namespace and its own Postgres, Restate, RustFS and Bifrost, the gateway to the remote models. Everything the cluster needs is in `infra/` in the umbrella repo. The Android app is built with Gradle and is not part of the cluster; its live flavor calls the dev API.
+The server, the website, the docs, the console and the console agent run on one k3d cluster in two stacks, dev and prod. Each stack has its own namespace and its own Postgres, Restate, Garage and Bifrost, the gateway to the remote models. Everything the cluster needs is in `infra/` in the umbrella repo. The Android app is built with Gradle and is not part of the cluster; its live flavor calls the dev API.
 
 | Stack | Domain | Namespace | Follows |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Argo CD Image Updater watches GHCR for dev. It follows the digest of `:main`, wr
   <Card title="Cluster overview" href="/en/operations/cluster" icon="ri:node-tree">Nodes, the two stacks, every component and its replica count.</Card>
   <Card title="Bring up a cluster" href="/en/operations/cluster/bootstrap" icon="ri:rocket-line">Fork, set the domains, create the cluster with k3d, seal the secrets, push.</Card>
   <Card title="Edge and network" href="/en/operations/cluster/networking" icon="ri:global-line">The two edge modes, TLS, hosts and NetworkPolicy.</Card>
-  <Card title="Postgres, Restate and RustFS" href="/en/operations/cluster/data" icon="ri:database-2-line">The stateful workloads, their operators and their storage.</Card>
+  <Card title="Postgres, Restate and Garage" href="/en/operations/cluster/data" icon="ri:database-2-line">The stateful workloads, their operators and their storage.</Card>
   <Card title="Releases" href="/en/operations/cluster/releases" icon="ri:price-tag-3-line">How dev follows main and prod runs a release of the umbrella.</Card>
   <Card title="Secrets" href="/en/operations/cluster/secrets" icon="ri:key-2-line">Sealed Secrets, the seal command and the key to back up.</Card>
   <Card title="Bifrost gateway" href="/en/operations/cluster/llm-gateway" icon="ri:robot-2-line">Bifrost in each stack: providers, agents, keys and monthly budgets.</Card>

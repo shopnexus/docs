@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: reference
 readingTime: 9
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations/cluster/bootstrap", "/vi/operations/cluster/networking", "/vi/operations/cluster/data", "/vi/operations/cluster/secrets", "/vi/operations/cluster/llm-gateway"]
 ---
 
@@ -34,7 +34,7 @@ flowchart LR
     server --> gw["bifrost"]
     gw --> pg
     server --> ai["server-ai"]
-    server --> rustfs["rustfs"]
+    server --> garage["garage"]
   end
   subgraph rdev["namespace restate-dev"]
     restate["restate-dev"]
@@ -85,7 +85,7 @@ Server ghi log dạng JSON. CNPG đặt tên pod Postgres là `postgres-1`, `pos
 
 ## Dashboard và port-forward
 
-Grafana, giao diện admin của Restate, Bifrost, web console của RustFS và pgweb có host riêng trong mỗi stack (`grafana.`, `restate.`, `bifrost.`, `s3.` và `db.<domain>`), còn Argo CD có `argocd.<tên miền prod>`. Tất cả nằm sau bước đăng nhập của trang điều hành ([Giám sát](/vi/operations/monitoring)). Khi trang điều hành hoặc server ngừng chạy, hãy forward một cổng thay vào đó. Mỗi lệnh chiếm terminal; mở địa chỉ bằng trình duyệt hoặc bằng `curl` từ một terminal khác.
+Grafana, giao diện admin của Restate, Bifrost, giao diện web của Garage và pgweb có host riêng trong mỗi stack (`grafana.`, `restate.`, `bifrost.`, `s3.` và `db.<domain>`), còn Argo CD có `argocd.<tên miền prod>`. Tất cả nằm sau bước đăng nhập của trang điều hành ([Giám sát](/vi/operations/monitoring)). Khi trang điều hành hoặc server ngừng chạy, hãy forward một cổng thay vào đó. Mỗi lệnh chiếm terminal; mở địa chỉ bằng trình duyệt hoặc bằng `curl` từ một terminal khác.
 
 <Tabs labels={["Argo CD", "Restate admin", "Bifrost"]}>
 <Tab>
@@ -215,7 +215,7 @@ curl -fsS https://media.dev.shopnexus.id.vn/shopnexus/media/smoke.txt
 rm tmp/s3.env
 ```
 
-Chạy bằng bash: `<(...)` là process substitution của bash. Mong đợi: upload thành công, tức là chữ ký trên `media.dev.shopnexus.id.vn` đi qua được Caddy và Traefik, và `curl` in ra `smoke` vì tiền tố `media/` cho đọc công khai.
+Chạy bằng bash: `<(...)` là process substitution của bash. Mong đợi: upload thành công, tức là chữ ký trên `media.dev.shopnexus.id.vn` đi qua được Caddy, Traefik và nginx của host media, và `curl` in ra `smoke` vì tiền tố `media/` cho đọc công khai qua web endpoint của Garage.
 </Step>
 <Step title="Bộ nhớ">
 ```bash

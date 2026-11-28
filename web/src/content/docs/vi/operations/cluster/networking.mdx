@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations/cluster", "/vi/operations/cluster/bootstrap", "/vi/operations/cluster/data", "/vi/operations/cluster/runbook"]
 ---
 
@@ -79,13 +79,13 @@ Helper `sn.host` dựng mọi host từ `domain`: tiền tố rỗng cho ra chí
 |---|---|---|---|---|
 | `<domain>` | `website`; `/_img` tới `imgproxy-cache` | 3000 | `shopnexus.id.vn` | `dev.shopnexus.id.vn` |
 | `api.<domain>` | `server-api` | 8080 | `api.shopnexus.id.vn` | `api.dev.shopnexus.id.vn` |
-| `media.<domain>` | `rustfs`, chỉ `/shopnexus/` | 9000 | `media.shopnexus.id.vn` | `media.dev.shopnexus.id.vn` |
+| `media.<domain>` | `imgproxy-cache`, chỉ `/shopnexus/` | 80 | `media.shopnexus.id.vn` | `media.dev.shopnexus.id.vn` |
 | `docs.<domain>` | `docs` | 80 | `docs.shopnexus.id.vn` | `docs.dev.shopnexus.id.vn` |
 | `console.<domain>` | `console` | 80 | `console.shopnexus.id.vn` | `console.dev.shopnexus.id.vn` |
 
-API và trang điều hành mang `X-Robots-Tag: noindex`, và mọi host đều mang nó khi `indexed` của stack là false. Host media chỉ gửi đường dẫn của bucket tới RustFS, nên admin API và các bucket khác của nó không ra internet.
+API và trang điều hành mang `X-Robots-Tag: noindex`, và mọi host đều mang nó khi `indexed` của stack là false. Host media chỉ gửi đường dẫn của bucket tới `imgproxy-cache`. Nginx của nó gửi `GET /shopnexus/media/*` tới web endpoint của Garage, còn phần còn lại của `/shopnexus/` tới S3 API của Garage, nơi cần URL presigned. Admin API và các bucket khác của Garage không ra internet.
 
-Các dashboard nằm trên host riêng, sau bước đăng nhập của trang điều hành: `grafana.`, `restate.`, `bifrost.`, `s3.` (web console của RustFS) và `db.` (pgweb), thêm `argocd.` trên stack có `argocdDashboard: true`, tức prod. Traefik hỏi server (`forwardAuth`) trước mỗi request. Trang [Giám sát](/vi/operations/monitoring) mô tả chúng.
+Các dashboard nằm trên host riêng, sau bước đăng nhập của trang điều hành: `grafana.`, `restate.`, `bifrost.`, `s3.` (giao diện web của Garage) và `db.` (pgweb), thêm `argocd.` trên stack có `argocdDashboard: true`, tức prod. Traefik hỏi server (`forwardAuth`) trước mỗi request. Trang [Giám sát](/vi/operations/monitoring) mô tả chúng.
 
 Một tên miền alias trong `aliasDomains` phục vụ lại website, API, media và tài liệu kèm `noindex`, và chuyển hướng host trang điều hành và host dashboard của nó về tên miền chính, vì server chỉ nhận một origin cho trang điều hành. `infra/stack/tests/web_test.yaml` và `aliases_test.yaml`, do `infra/check.sh` chạy, kiểm tra các host render ra của cả hai stack.
 
@@ -113,9 +113,10 @@ Mỗi chặng trong cluster đều đi tới một Service của Kubernetes, Ser
 flowchart TB
   T["Traefik"] --> W["website :3000"]
   T --> SA["server-api :8080"]
-  T --> RF["rustfs :9000"]
   T --> IC["imgproxy-cache :80"]
-  IC --> IP["imgproxy :8080"] --> RF
+  IC -->|"media/ :3902, presigned :3900"| RF["garage"]
+  IC --> IP["imgproxy :8080"]
+  IP -->|"ảnh, /shopnexus/media/"| IC
   W -->|"API_URL"| SA
   SA --> S1["pod server<br/>phiên bản hiện tại"]
   S1 -->|"AGENT_URL"| AG["agent :8080"]
@@ -123,7 +124,7 @@ flowchart TB
   AG --> PP["package-proxy :8080"]
   S1 -->|"OTLP :4318"| LG["lgtm"]
   S1 -->|"DATABASE_URL"| PG["postgres-rw"]
-  S1 -->|"http://rustfs:9000"| RF
+  S1 -->|"http://garage:3900"| RF
   S1 -->|"http://bifrost:8080/v1"| LL["bifrost"]
   LL -->|"upstream, OpenRouter"| EXT["model providers"]
   S1 -->|"restate.restate-#lt;stack#gt;:8080, :9070"| R["Restate"]
@@ -146,8 +147,8 @@ flowchart TB
 | Policy | Pod được chọn | Cho phép lưu lượng từ |
 |---|---|---|
 | `default-deny-ingress` | mọi pod | không gì cả |
-| `from-stack` | mọi pod trừ `server`, `server-ai`, `agent`, `package-proxy`, `pgweb`, `imgproxy`, `lgtm` và `bifrost` | mọi pod trong cùng namespace |
-| `from-traefik` | `website`, `docs`, `console`, `rustfs`, `lgtm`, `bifrost`, `pgweb`, `imgproxy-cache` | pod `app.kubernetes.io/name: traefik` trong `kube-system` |
+| `from-stack` | mọi pod trừ `server`, `server-ai`, `agent`, `package-proxy`, `pgweb`, `imgproxy`, `lgtm`, `bifrost`, `garage` và `garage-webui` | mọi pod trong cùng namespace |
+| `from-traefik` | `website`, `docs`, `console`, `lgtm`, `bifrost`, `pgweb`, `garage-webui`, `imgproxy-cache` | pod `app.kubernetes.io/name: traefik` trong `kube-system` |
 | `to-server` | `server` | 8080 từ stack và Traefik; 9080 từ stack và `restate-<stack>` |
 | `to-server-ai` | `server-ai` | 9080 từ stack và `restate-<stack>` |
 | `to-agent` | `agent` | 8080 chỉ từ `server` |
@@ -155,11 +156,11 @@ flowchart TB
 | `to-lgtm` | `lgtm` | OTLP ở 4318 từ stack; Grafana chỉ qua Traefik |
 | `to-imgproxy` | `imgproxy` | 8080 chỉ từ `imgproxy-cache` |
 | `from-cnpg` | `cnpg.io/cluster: postgres` | namespace `cnpg-system` (operator CloudNativePG) |
-| `from-restate` | `rustfs` | namespace `restate-<stack>`, cho snapshot |
+| `to-garage` | `garage` | S3 API ở 3900 từ stack và `restate-<stack>` (snapshot); web endpoint ở 3902 chỉ từ `imgproxy-cache`; admin API ở 3903 chỉ từ các job `objectstore-init` và `garage-webui` |
 | `from-monitoring` | các pod Postgres | Prometheus của cluster, ở cổng exporter 9187 |
 | `to-bifrost` | `bifrost` | server, agent và Prometheus của cluster, ở cổng 8080 |
 | `bifrost-egress` | `bifrost` (egress) | DNS, Postgres, cổng của upstream, và 443 tới địa chỉ công khai |
-| `agent-egress` | `agent` (egress) | DNS, cổng 8080 của `server`, `bifrost` và `package-proxy`, và cổng 9000 của `rustfs`. Sandbox vốn không có mạng; policy này giữ cho một lượt đã thoát khỏi sandbox vào runtime vẫn không tới được Postgres, Restate, các dashboard và Kubernetes API |
+| `agent-egress` | `agent` (egress) | DNS, cổng 8080 của `server`, `bifrost` và `package-proxy`, và cổng 3900 của `garage`. Sandbox vốn không có mạng; policy này giữ cho một lượt đã thoát khỏi sandbox vào runtime vẫn không tới được Postgres, Restate, các dashboard và Kubernetes API |
 
 ```mermaid title="Các luồng được phép vào shopnexus-prod"
 flowchart TB
@@ -175,7 +176,8 @@ flowchart TB
   subgraph sp["shopnexus-prod"]
     WEB["website, docs, console"]
     SRV["server"]
-    RFS["rustfs"]
+    RFS["garage"]
+    IMC["imgproxy-cache"]
     PG["postgres"]
     LLM["bifrost"]
   end
@@ -184,10 +186,11 @@ flowchart TB
   end
   TR -->|"from-traefik"| WEB
   TR -->|"to-server"| SRV
-  TR -->|"from-traefik"| RFS
+  TR -->|"from-traefik"| IMC
+  IMC -->|"to-garage"| RFS
   OP -->|"from-cnpg"| PG
   RS -->|"to-server"| SRV
-  RS -->|"from-restate"| RFS
+  RS -->|"to-garage"| RFS
   SRV -->|"from-stack"| PG
   SRV -->|"to-bifrost"| LLM
   WEB -->|"from-stack"| SRV
@@ -198,12 +201,12 @@ flowchart TB
 Restate-operator tự viết policy cho namespace của Restate dựa trên `RestateCluster`:
 
 - `spec.security.networkPeers.ingress` chỉ cho các pod server của stack vào cổng ingress của Restate; `.admin` cho server, `server-ai` và Traefik, phục vụ giao diện admin ở `restate.<domain>`; `.node` cho Prometheus của cluster.
-- Pod Restate được kết nối tới các pod mang nhãn `allow.restate.dev/restate-<stack>: "true"`. Server, `server-ai` và `rustfs` mang nhãn này, cho invocation và snapshot.
+- Pod Restate được kết nối tới các pod mang nhãn `allow.restate.dev/restate-<stack>: "true"`. Server, `server-ai` và `garage` mang nhãn này, cho invocation và snapshot.
 
 <KeyRules>
 - `from-stack` không có `namespaceSelector`, nên chỉ cho pod trong chính namespace của nó.
 - Không policy nào mở đường từ `shopnexus-dev` vào `shopnexus-prod` hay theo chiều ngược lại, và các policy của mỗi stack chỉ ghi namespace `restate-<stack>` của chính stack đó.
-- Grafana và pgweb tin cổng chặn của trang điều hành, nên chỉ Traefik tới được chúng.
+- Grafana, pgweb và giao diện web của Garage tin cổng chặn của trang điều hành, nên chỉ Traefik tới được chúng.
 - Egress để mở, trừ Bifrost. Server gọi Firebase và FCM ở ngoài cluster; Bifrost chỉ tới được upstream và các địa chỉ công khai ở cổng 443 ([Cổng Bifrost](/vi/operations/cluster/llm-gateway#mạng)).
 - `from-stack` không gồm Bifrost. Chỉ server và agent tới được nó, và mọi lời gọi mô hình đều mang virtual key.
 </KeyRules>

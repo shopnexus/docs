@@ -7,11 +7,11 @@ groupOrder: 1
 audience: [developers, admins]
 type: overview
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/operations/cluster", "/vi/operations/cluster/bootstrap", "/vi/operations/cluster/releases", "/vi/operations/configuration", "/vi/operations/local-stack"]
 ---
 
-Server, website, tài liệu, trang điều hành và agent của trang điều hành chạy trên một cluster k3d, chia thành hai stack là dev và prod. Mỗi stack có namespace riêng và có Postgres, Restate, RustFS và Bifrost, cổng tới các mô hình ở xa, của riêng nó. Mọi thứ cluster cần đều nằm trong `infra/` ở repo umbrella. Ứng dụng Android được build bằng Gradle và không thuộc cluster; flavor live của nó gọi API của dev.
+Server, website, tài liệu, trang điều hành và agent của trang điều hành chạy trên một cluster k3d, chia thành hai stack là dev và prod. Mỗi stack có namespace riêng và có Postgres, Restate, Garage và Bifrost, cổng tới các mô hình ở xa, của riêng nó. Mọi thứ cluster cần đều nằm trong `infra/` ở repo umbrella. Ứng dụng Android được build bằng Gradle và không thuộc cluster; flavor live của nó gọi API của dev.
 
 | Stack | Tên miền | Namespace | Theo dõi |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Argo CD Image Updater theo dõi GHCR cho dev. Nó theo digest của `:main`, ghi
   <Card title="Tổng quan cluster" href="/vi/operations/cluster" icon="ri:node-tree">Các node, hai stack, từng thành phần và số replica của nó.</Card>
   <Card title="Dựng một cluster" href="/vi/operations/cluster/bootstrap" icon="ri:rocket-line">Fork, đặt tên miền, tạo cluster bằng k3d, seal secret, push.</Card>
   <Card title="Biên và mạng" href="/vi/operations/cluster/networking" icon="ri:global-line">Hai chế độ biên, TLS, các host và NetworkPolicy.</Card>
-  <Card title="Postgres, Restate và RustFS" href="/vi/operations/cluster/data" icon="ri:database-2-line">Các workload có trạng thái, operator và storage của chúng.</Card>
+  <Card title="Postgres, Restate và Garage" href="/vi/operations/cluster/data" icon="ri:database-2-line">Các workload có trạng thái, operator và storage của chúng.</Card>
   <Card title="Phát hành" href="/vi/operations/cluster/releases" icon="ri:price-tag-3-line">dev theo main và prod chạy một bản phát hành của repo umbrella thế nào.</Card>
   <Card title="Secret" href="/vi/operations/cluster/secrets" icon="ri:key-2-line">Sealed Secrets, lệnh seal và khóa cần sao lưu.</Card>
   <Card title="Cổng Bifrost" href="/vi/operations/cluster/llm-gateway" icon="ri:robot-2-line">Bifrost trong mỗi stack: nhà cung cấp, agent, key và ngân sách theo tháng.</Card>

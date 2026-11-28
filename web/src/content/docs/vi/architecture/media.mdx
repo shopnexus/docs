@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/vi/architecture/catalog", "/vi/architecture/listings-lifecycle", "/vi/architecture/assist", "/vi/operations/configuration"]
 ---
 
@@ -15,10 +15,10 @@ Module media giữ các lượt upload: ảnh tin đăng, ảnh tin nhắn, ản
 
 ## Object store
 
-File nằm trên RustFS qua API S3, trong một bucket:
+File nằm trên Garage qua API S3, trong một bucket:
 
 - `uploads/<id>` là riêng tư, chỉ ghi được qua presigned PUT. Ảnh gốc giữ EXIF và GPS ở đây.
-- `media/` cho đọc công khai: ảnh đã xử lý và thumbnail.
+- `media/` cho đọc công khai qua host media, host này lấy nó từ web endpoint của Garage: ảnh đã xử lý và thumbnail.
 
 URL được ký theo địa chỉ mà điện thoại truy cập được, và chữ ký bao cả host. CORS của bucket cho website upload thẳng từ trình duyệt.
 

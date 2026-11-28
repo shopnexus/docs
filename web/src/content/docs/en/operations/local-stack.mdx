@@ -7,11 +7,11 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 7
-updated: 2026-11-27
+updated: 2026-11-28
 related: ["/en/get-started/quick-start", "/en/operations/testing", "/en/operations/configuration", "/en/operations/monitoring"]
 ---
 
-The umbrella repo's `docker-compose.yml` runs the whole system on one machine, and its `Makefile` drives it. The file holds three stacks as Compose profiles: `dev`, `prod` and `test`. Each has its own network, Postgres, Restate, RustFS and volumes, so the stacks never share data and can run at the same time. The cluster in `infra/` is where the system really runs; this file mirrors it locally.
+The umbrella repo's `docker-compose.yml` runs the whole system on one machine, and its `Makefile` drives it. The file holds three stacks as Compose profiles: `dev`, `prod` and `test`. Each has its own network, Postgres, Restate, Garage and volumes, so the stacks never share data and can run at the same time. The cluster in `infra/` is where the system really runs; this file mirrors it locally.
 
 | Command | What it does |
 |---|---|
@@ -36,7 +36,7 @@ The dev and prod stacks each sit behind one Caddy that routes by host, as the cl
 | `grafana.shopnexus.localhost` | Grafana, signed in as an admin |
 | `restate.shopnexus.localhost` | Restate's admin UI |
 | `db.shopnexus.localhost` | pgweb on the stack's database |
-| `s3.shopnexus.localhost` | RustFS's console |
+| `s3.shopnexus.localhost` | Garage's web UI |
 
 Dev answers on port 56481 and prod on 56480, for example `http://api.shopnexus.localhost:56481`. Bifrost and the console agent have no host, because only the server and the agent call them.
 
@@ -46,13 +46,13 @@ Dev answers on port 56481 and prod on 56480, for example `http://api.shopnexus.l
 |---|---|
 | Postgres | ParadeDB on Postgres 18. It also holds Bifrost's own database. |
 | Restate | The durable execution server. It signs every call to the server with the stack's identity key. |
-| RustFS | The S3-compatible store for photos and videos. |
-| imgproxy | Resizes photos for the website from RustFS, behind an nginx cache that keeps each answer. |
+| Garage | The S3-compatible store for photos and videos. |
+| imgproxy | Resizes photos for the website from Garage, behind an nginx cache that keeps each answer. |
 | Bifrost | The gateway every model call of the server and the agent goes through. |
 | Grafana | The otel-lgtm image: logs, traces and metrics from the server, with the cluster's dashboards and alert rules. Alerts here notify no one. |
 | Server | One process with every module, including module ai and its models. |
 | Website, console, docs | The three web apps. |
-| Console agent | The runtime the server hands console agent runs to (`agent-dev` or `agent-prod`), built from the agent's submodule. It keeps no state but each chat's workspace in RustFS, installs packages through `package-proxy-dev` or `package-proxy-prod`, and calls the server's API with each turn's token. |
+| Console agent | The runtime the server hands console agent runs to (`agent-dev` or `agent-prod`), built from the agent's submodule. It keeps no state but each chat's workspace in Garage, installs packages through `package-proxy-dev` or `package-proxy-prod`, and calls the server's API with each turn's token. |
 
 Before the server starts, one-off jobs prepare the stack:
 
@@ -74,7 +74,7 @@ Bifrost needs the upstream model keys, `LLM_UPSTREAM_API_KEY` and `OPENROUTER_AP
 
 ### Tests
 
-`make test` runs `go test -race ./...` in a container that shares the test stack's Restate network, against Postgres, Restate and RustFS on tmpfs. The test stack stays up for the next run, and `docker compose --profile test down` empties it. [Testing](/en/operations/testing) covers the tests themselves.
+`make test` runs `go test -race ./...` in a container that shares the test stack's Restate network, against Postgres, Restate and Garage on tmpfs. The test stack stays up for the next run, and `docker compose --profile test down` empties it. [Testing](/en/operations/testing) covers the tests themselves.
 
 ## The server alone
 
@@ -85,7 +85,7 @@ make models   # once: module ai's model files into tmp/models
 make run      # the server's own containers, migrations, then the server
 ```
 
-`make run` writes `.env` from `.env.example` on the first run and adds the generated keys. It starts the server repo's own Compose file: Postgres on 56432, Restate on 56580 (ingress) and 56570 (admin), RustFS on 56490, and Grafana on 56300 under the `obs` profile, which `.env.example` turns on. Restate runs on the host network and binds to 127.0.0.1, so it can reach the server on the host. The server then applies migrations, prepares the bucket and starts on port 8080.
+`make run` writes `.env` from `.env.example` on the first run and adds the generated keys. It starts the server repo's own Compose file: Postgres on 56432, Restate on 56580 (ingress) and 56570 (admin), Garage on 56490 (S3) and 56492 (admin), and Grafana on 56300 under the `obs` profile, which `.env.example` turns on. Restate runs on the host network and binds to 127.0.0.1, so it can reach the server on the host. The server then applies migrations, prepares the bucket and starts on port 8080.
 
 The server alone still needs a gateway. It calls the dev stack's Bifrost, which `make dev` publishes on `127.0.0.1:56482`. Copy its admin password, from the umbrella, into `server/.env` as `GATEWAY_ADMIN_PASSWORD`:
 
