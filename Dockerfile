@@ -6,6 +6,8 @@ RUN bun install --frozen-lockfile
 COPY web/ ./
 # The Requirements pages read ../registry at build time.
 COPY registry/ ../registry/
+# The registry pages fill quotes with scripts/trace's placeholder.
+COPY scripts/trace/ ../scripts/trace/
 ENV DOCS_BASE=/
 RUN bun run build
 
