@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-11-29
 related: ["/en/architecture/sessions", "/en/architecture/account", "/en/api/authentication", "/en/architecture/console"]
 ---
 
@@ -74,3 +74,12 @@ Adding an identity and mailing an add-email code need a sign-in within 15 minute
 ## What needs a phone
 
 Posting a listing, opening a deal and opening a chat need a phone identity, otherwise 403 `phone_required` <Req id="BR-ACC-03" />. Replying, requesting COD and everything else need none. A delivery address's phone is not an identity.
+
+## Quick accounts on dev stacks
+
+Outside `APP_ENV=prod` the server also serves `POST /v1/dev/quick-accounts`, and the website shows a guest a one-tap trial button on Home while `GET /v1/dev/quick-accounts` answers. Production mounts neither route.
+
+- The account gets a phone identity whose number derives from the request's `Idempotency-Key`, so it can post, buy and chat, and a retry of the key finds the account it made. No proof signs in to it again: it lives in the session the call starts. A real sign-in with a number a quick account holds is 409 `quick_account_number`.
+- One client address makes 3 an hour and 10 a day, and the stack 200 a day, counted in Postgres in the SignIn flow (429 `quick_account_limit` with `retry_after`).
+- The account row carries `quick`, and so do its access tokens. The guard refuses a quick account's token on every operation the spec marks `x-quick-account: refused` (403 `quick_account`): listing reads, price guides, Chợ Tốt, boosts and adding an email.
+- Sign-up writes `account.created`. Erasure answers it with a timer that erases the account 30 days later, the same way a deletion does, and tries again a day later while an order of it is open or it is suspended.
