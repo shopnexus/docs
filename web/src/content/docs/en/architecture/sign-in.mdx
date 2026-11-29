@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-11-29
+updated: 2026-11-30
 related: ["/en/architecture/sessions", "/en/architecture/account", "/en/api/authentication", "/en/architecture/console"]
 ---
 
@@ -77,9 +77,9 @@ Posting a listing, opening a deal and opening a chat need a phone identity, othe
 
 ## Quick accounts on dev stacks
 
-Outside `APP_ENV=prod` the server also serves `POST /v1/dev/quick-accounts`, and the website shows a guest a one-tap trial button on Home while `GET /v1/dev/quick-accounts` answers. Production mounts neither route.
+Outside `APP_ENV=prod` the server also serves `POST /v1/dev/quick-accounts`, and the website shows a guest a one-tap test account button on Home and Đăng nhập while `GET /v1/dev/quick-accounts` answers. Production mounts neither route.
 
-- The account gets a phone identity whose number derives from the request's `Idempotency-Key`, so it can post, buy and chat, and a retry of the key finds the account it made. No proof signs in to it again: it lives in the session the call starts. A real sign-in with a number a quick account holds is 409 `quick_account_number`.
-- One client address makes 3 an hour and 10 a day, and the stack 200 a day, counted in Postgres in the SignIn flow (429 `quick_account_limit` with `retry_after`).
+- The account gets a random Vietnamese display name and a phone identity, both derived from the request's `Idempotency-Key`, so it can post, buy and chat, and a retry of the key finds the account it made. No proof signs in to it again: it lives in the session the call starts. A real sign-in with a number a quick account holds is 409 `quick_account_number`.
+- One client address makes 20 in any 24 hours, and the stack 200 a day, counted in Postgres in the SignIn flow (429 `quick_account_limit` with `retry_after`).
 - The account row carries `quick`, and so do its access tokens. The guard refuses a quick account's token on every operation the spec marks `x-quick-account: refused` (403 `quick_account`): listing reads, price guides, Chợ Tốt, boosts and adding an email.
 - Sign-up writes `account.created`. Erasure answers it with a timer that erases the account 30 days later, the same way a deletion does, and tries again a day later while an order of it is open or it is suspended.
