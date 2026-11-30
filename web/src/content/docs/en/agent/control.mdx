@@ -34,7 +34,7 @@ stateDiagram-v2
 | Control | Endpoint | Effect |
 |---|---|---|
 | **Pause** | `POST …/turns/{id}/pause` | The runtime checks before each model call, so the commands running finish first and every command keeps its result. The turn ends `paused`. |
-| **Stop now** | `POST …/turns/{id}/stop` | At once: the model call in flight is cut and the commands running are killed. The model reads that a staff member stopped the turn. It ends `stopped`. |
+| **Stop now** | `POST …/turns/{id}/stop` | At once: the model call in flight is cut and the commands running are killed. The model reads that the user stopped the turn. It ends `stopped`. |
 | Typing while it runs | `POST …/turns/{id}/steer {text}` | The message joins the history before the next model call. |
 | **Resume** | `POST …/turns/{id}/resume` | Runs the chat's latest turn again from the history it left. |
 

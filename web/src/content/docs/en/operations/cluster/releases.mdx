@@ -11,7 +11,7 @@ updated: 2026-11-28
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/data", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
-The stack chart runs five images built by four repos: `server`, `docs`, the console agent's repo, and `clients`, which builds the website and the console. A push to `main` reaches dev: Argo CD Image Updater sees the new digest of `:main` and writes it on `stack-dev`. Prod runs one release of the umbrella repo. The Release workflow (`.github/workflows/release.yml` in `shopnexus/shopnexus`) finds the image CI built for each component at the commit the umbrella points at, tags it `X.Y.Z`, pins its digest in `infra/`, and tags the umbrella `vX.Y.Z`. The process, hotfixes and rollback are also in `infra/RELEASING.md`.
+The stack chart runs five images built by four repos: `server`, `docs`, the console agent's repo, and `clients`, which builds the website and the console. A push to `main` reaches dev: Argo CD Image Updater sees the new digest of `:main` and writes it on `stack-dev`. Prod runs one release of the umbrella repo. The Release workflow (`.github/workflows/release.yml` in `shopnexus/shopnexus`) finds the image CI built for each component at the commit the umbrella points at, tags it `X.Y.Z`, pins its digest in `infra/`, and tags the umbrella `vX.Y.Z`. The agent is den, an image from outside: dev follows its `:main`, and prod pins a den release in `values-prod.yaml` by hand, which the Release workflow leaves alone. The process, hotfixes and rollback are also in `infra/RELEASING.md`.
 
 ```mermaid title="From a commit to a pod"
 flowchart TB
@@ -34,7 +34,7 @@ flowchart TB
 |---|---|---|
 | `ghcr.io/shopnexus/server` | `build.yml` in `server` | every push to `main` |
 | `ghcr.io/shopnexus/docs` | `build.yml` in `docs` | every push to `main` |
-| `ghcr.io/shopnexus/agent` | `build.yml` in the console agent's repo | every push to `main` |
+| `ghcr.io/den-agent/harness` | `build.yml` in `den-agent/harness` (den) | every push to `main`; a den tag `vX.Y.Z` adds `X.Y.Z` |
 | `ghcr.io/shopnexus/clients/website` | `website.yml` in `clients` | a push to `main` that changes `website/` or `brand/web/` |
 | `ghcr.io/shopnexus/clients/console` | `console.yml` in `clients` | a push to `main` that changes `console/` |
 
@@ -134,7 +134,7 @@ git push origin main
 </Step>
 
 <Step title="Read the plan">
-`infra/release-plan.sh` prints, for each image, the commit prod runs and the commit the release would run. Server, docs and the agent are at their submodule's commit; website and console at the last `clients` commit that changed their folders.
+`infra/release-plan.sh` prints, for each image, the commit prod runs and the commit the release would run. Server and docs are at their submodule's commit; website and console at the last `clients` commit that changed their folders.
 
 ```text
 | image   | prod now | this release |                   |

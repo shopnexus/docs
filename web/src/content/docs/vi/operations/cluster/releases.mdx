@@ -11,7 +11,7 @@ updated: 2026-11-28
 related: ["/vi/operations/cluster", "/vi/operations/cluster/bootstrap", "/vi/operations/cluster/data", "/vi/operations/cluster/secrets", "/vi/operations/cluster/runbook"]
 ---
 
-Chart của stack chạy năm image do bốn repo build: `server`, `docs`, repo của agent trên trang điều hành, và `clients`, repo build website và trang điều hành. Một lần push lên `main` sẽ tới dev: Argo CD Image Updater thấy digest mới của `:main` và ghi nó lên `stack-dev`. Prod chạy một bản phát hành của repo umbrella. Workflow Release (`.github/workflows/release.yml` trong `shopnexus/shopnexus`) tìm image mà CI đã build cho từng thành phần ở commit repo umbrella trỏ tới, gắn tag `X.Y.Z` cho nó, ghim digest của nó trong `infra/`, rồi gắn tag `vX.Y.Z` cho repo umbrella. Quy trình, hotfix và rollback cũng nằm trong `infra/RELEASING.md`.
+Chart của stack chạy năm image do bốn repo build: `server`, `docs`, repo của agent trên trang điều hành, và `clients`, repo build website và trang điều hành. Một lần push lên `main` sẽ tới dev: Argo CD Image Updater thấy digest mới của `:main` và ghi nó lên `stack-dev`. Prod chạy một bản phát hành của repo umbrella. Workflow Release (`.github/workflows/release.yml` trong `shopnexus/shopnexus`) tìm image mà CI đã build cho từng thành phần ở commit repo umbrella trỏ tới, gắn tag `X.Y.Z` cho nó, ghim digest của nó trong `infra/`, rồi gắn tag `vX.Y.Z` cho repo umbrella. Agent là den, một image từ bên ngoài: dev theo `:main` của nó, còn prod ghim một bản phát hành của den trong `values-prod.yaml` bằng tay, và workflow Release không đụng tới. Quy trình, hotfix và rollback cũng nằm trong `infra/RELEASING.md`.
 
 ```mermaid title="Từ commit tới pod"
 flowchart TB
@@ -34,7 +34,7 @@ flowchart TB
 |---|---|---|
 | `ghcr.io/shopnexus/server` | `build.yml` trong `server` | mỗi lần push lên `main` |
 | `ghcr.io/shopnexus/docs` | `build.yml` trong `docs` | mỗi lần push lên `main` |
-| `ghcr.io/shopnexus/agent` | `build.yml` trong repo của agent trên trang điều hành | mỗi lần push lên `main` |
+| `ghcr.io/den-agent/harness` | `build.yml` trong `den-agent/harness` (den) | mỗi lần push lên `main`; tag `vX.Y.Z` của den thêm `X.Y.Z` |
 | `ghcr.io/shopnexus/clients/website` | `website.yml` trong `clients` | một lần push lên `main` có đổi `website/` hoặc `brand/web/` |
 | `ghcr.io/shopnexus/clients/console` | `console.yml` trong `clients` | một lần push lên `main` có đổi `console/` |
 
@@ -134,7 +134,7 @@ git push origin main
 </Step>
 
 <Step title="Đọc kế hoạch">
-`infra/release-plan.sh` in ra, với từng image, commit prod đang chạy và commit mà bản phát hành sẽ chạy. Server, tài liệu và agent ở commit của submodule tương ứng; website và trang điều hành ở commit `clients` gần nhất có đổi thư mục của chúng.
+`infra/release-plan.sh` in ra, với từng image, commit prod đang chạy và commit mà bản phát hành sẽ chạy. Server và tài liệu ở commit của submodule tương ứng; website và trang điều hành ở commit `clients` gần nhất có đổi thư mục của chúng.
 
 ```text
 | image   | prod now | this release |                   |

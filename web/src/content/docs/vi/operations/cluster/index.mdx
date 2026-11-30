@@ -91,7 +91,7 @@ Mỗi dòng là một workload mà chart trong `infra/stack` render vào namespa
 | `pgweb` | `Deployment` | 8081 | 1 | 1 |
 
 - `server` chạy với `SERVER_ROLE=api`. Giọng nói, vector ảnh và khung hình video chạy trong `server-ai`, cùng image đó với `SERVER_ROLE=ai`, mà các pod khác gọi qua Restate. File mô hình của nó nằm trên volume `models`.
-- `agent` là agent của trang điều hành, build từ repository agent thành `ghcr.io/shopnexus/agent`. Nó không có host: chỉ server gọi tới nó, và nó chỉ gọi cổng MCP của server.
+- `agent` là agent của trang điều hành (den), build từ `den-agent/harness` thành `ghcr.io/den-agent/harness`. Nó không có host: chỉ server gọi tới nó, và nó chỉ gọi cổng MCP của server.
 - `bifrost` là cổng của stack tới các mô hình ở xa ([Cổng Bifrost](/vi/operations/cluster/llm-gateway)).
 - `imgproxy` đổi kích thước ảnh từ Garage, và `imgproxy-cache` (nginx) giữ lại mỗi câu trả lời. Host của website gửi `/_img` tới cache. Host media cũng đi tới nginx đó, nginx chuyển bucket sang Garage.
 - `garage-webui` là giao diện web của Garage, ở `s3.<domain>` sau bước đăng nhập của trang điều hành.
