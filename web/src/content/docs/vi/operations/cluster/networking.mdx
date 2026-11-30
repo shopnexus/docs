@@ -87,7 +87,7 @@ API và trang điều hành mang `X-Robots-Tag: noindex`, và mọi host đều 
 
 Các dashboard nằm trên host riêng, sau bước đăng nhập của trang điều hành: `grafana.`, `restate.`, `bifrost.`, `s3.` (giao diện web của Garage) và `db.` (pgweb), thêm `argocd.` trên stack có `argocdDashboard: true`, tức prod. Traefik hỏi server (`forwardAuth`) trước mỗi request. Trang [Giám sát](/vi/operations/monitoring) mô tả chúng.
 
-Một tên miền alias trong `aliasDomains` phục vụ lại website, API, media và tài liệu kèm `noindex`, và chuyển hướng host trang điều hành và host dashboard của nó về tên miền chính, vì server chỉ nhận một origin cho trang điều hành. `infra/stack/tests/web_test.yaml` và `aliases_test.yaml`, do `infra/check.sh` chạy, kiểm tra các host render ra của cả hai stack.
+Một tên miền alias trong `aliasDomains` phục vụ lại website, API, media và tài liệu kèm `noindex`. Middleware `noindex` còn gửi `X-Noindex` tới website, nên robots.txt của website chặn mọi đường dẫn và trình thu thập bỏ qua alias. Alias chuyển hướng host trang điều hành và host dashboard của nó về tên miền chính, vì server chỉ nhận một origin cho trang điều hành. `infra/stack/tests/web_test.yaml` và `aliases_test.yaml`, do `infra/check.sh` chạy, kiểm tra các host render ra của cả hai stack.
 
 ## Chart Traefik 41
 

@@ -87,7 +87,7 @@ The API and the console carry `X-Robots-Tag: noindex`, and every host does while
 
 The dashboards sit on hosts of their own behind the console's sign-in: `grafana.`, `restate.`, `bifrost.`, `s3.` (Garage's web UI) and `db.` (pgweb), plus `argocd.` on the stack with `argocdDashboard: true`, which is prod. Traefik asks the server (`forwardAuth`) before each request. [Monitoring](/en/operations/monitoring) describes them.
 
-An alias domain in `aliasDomains` serves the website, API, media and docs again with `noindex`, and redirects its console and dashboard hosts to the main domain, since the server accepts one console origin. `infra/stack/tests/web_test.yaml` and `aliases_test.yaml`, which `infra/check.sh` runs, check the rendered hosts of both stacks.
+An alias domain in `aliasDomains` serves the website, API, media and docs again with `noindex`. The `noindex` middleware also sends `X-Noindex` to the website, whose robots.txt then disallows everything, so crawlers skip the alias. An alias redirects its console and dashboard hosts to the main domain, since the server accepts one console origin. `infra/stack/tests/web_test.yaml` and `aliases_test.yaml`, which `infra/check.sh` runs, check the rendered hosts of both stacks.
 
 ## Traefik chart 41
 
