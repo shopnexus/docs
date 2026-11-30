@@ -19,7 +19,7 @@ sequenceDiagram
   participant S as Server
   participant C as Console
   participant M as Member
-  R->>S: shopnexus suspendAccount id=… --body …
+  R->>S: shopnexus suspendAccount id=… reason=…
   S->>S: capability, spec, the member's role
   S-->>R: 202 {approval_id, status: pending}
   S-->>C: approval event: a card in the chat

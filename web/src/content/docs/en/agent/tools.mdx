@@ -7,7 +7,7 @@ order: 1
 audience: [developers, admins]
 type: reference
 readingTime: 6
-updated: 2026-11-27
+updated: 2026-11-30
 related: ["/en/agent/approvals", "/en/agent/runtime", "/en/agent/setup", "/en/api/playground"]
 ---
 
@@ -15,30 +15,31 @@ The model has three tools, all inside its sandbox: `bash` runs a command, `write
 
 ## The shopnexus command
 
-Each command is a console operation, named by its `operationId` without "Console": `listConsoleTickets` is `shopnexus listTickets`.
+Each tool of the `shopnexus` command is a console operation, named by its `operationId` without "Console": `listConsoleTickets` is `shopnexus listTickets`. A tool takes one input object: the operation's path and query parameters, then its body's fields. The model never says which is which; the runtime splits them when it makes the call.
 
 ```bash
-shopnexus listFeedback kind=bug limit=10          # parameters are name=value
-shopnexus getAccount id=0193e…                    # path parameters too
-shopnexus replyTicket id=0193e… --body '{"body":"…"}'
-shopnexus help listFeedback                       # the values and fields
+shopnexus listFeedback kind=bug limit=10          # top-level fields as name=value
+shopnexus getAccount '{"id": "0193e…"}'           # or the input as one JSON object
+shopnexus replyTicket id=0193e… body="…"          # a body field is a field like any other
+jq -n '{id: "0193e…", body: "…"}' | shopnexus replyTicket   # the input on stdin
+shopnexus help listFeedback                       # the description and both schemas
 shopnexus listTickets status=open | jq '.items | length'
 ```
 
-A parameter is always `name=value`, never a `--flag`. `--body` takes JSON, or `@file` for a file in the workspace. A command prints the answer's JSON body, so the model can pipe it through `jq` or `rg`. An error answer goes to stderr with its status and the server's error body, and the command exits 1. A parameter the command lacks, or a required one left out, is refused before any call.
+A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or the whole input is one JSON object; a list or an object goes in JSON. Never a `--flag`. The runtime checks the input against the tool's schema before any call and words a problem as a native tool call's is worded (`invalid input for listOrders: field "limit": got string, want integer`). A tool prints its answer's JSON, so the model can pipe it through `jq` or `rg`. The answer must match the operation's answer schema; one that does not is refused as a fault in the tool. An error goes to stderr with its status and the server's error body, and the command exits 1.
 
-The command asks the server for the operations its turn may call, so a change to the API needs no new build of it. It holds no token: it talks to a socket the runtime serves, which adds the turn's token ([The runtime and its sandbox](/en/agent/runtime#ways-out)).
+`shopnexus` is one tool source of the runtime, the console's operations ([The runtime and its sandbox](/en/agent/runtime#ways-out)). The runtime lists them with the turn's token from `GET /v1/console/agent/operations` when the turn starts, so a change to the API needs no new build. The command holds no token: it talks to a socket the runtime serves, and the runtime makes the call with the turn's token.
 
-## The command list
+## The tool list
 
-The system prompt lists every command the turn may call, so the model needs no call to learn them. Each line has the command, its parameters (`?` marks an optional one), `--body` when it takes a body, `[approval]` when it is a change, and the operation's summary:
+The system prompt lists every tool the turn may call, so the model needs no call to learn them. The runtime writes the list after its harness. Each line has the tool, its fields (`?` marks an optional one), the shape of its answer after `→`, `[approval]` when it is a change, and the operation's summary:
 
 ```text
-listTickets status kind? cursor? limit?: The ticket queue, newest activity first.
-suspendAccount id --body: [approval] Suspend a customer account.
+listTickets status kind? cursor? limit? → {items[], next_cursor?}: The ticket queue, newest activity first.
+suspendAccount id reason until? → {approval_id, status}: [approval] Suspend a customer account.
 ```
 
-A parameter's allowed values and a body's fields stay behind `shopnexus help`. The list follows the agent's capabilities and the member's role, so it reads the same on every turn of the same agent for the same role, which keeps it in the prompt cache.
+A field's allowed values and the answer's full schema stay behind `shopnexus help`. The list follows the agent's capabilities and the member's role, so it reads the same on every turn of the same agent for the same role, which keeps it in the prompt cache.
 
 ## Capabilities
 
@@ -70,7 +71,7 @@ An admin picks an agent's capabilities in the AI settings ([Agents and settings]
 
 ## Roles
 
-A turn runs as the member who asked, so what the member's role may not do, their turn may not either. The spec marks the operations only an admin may use with `x-role: admin`: today the audit log and monitoring. A moderator's turn leaves them out. They are not in its command list, `shopnexus` does not offer them, and the gate refuses them. The route's own role check would refuse them anyway, so the filter keeps the model from offering what the console would refuse.
+A turn runs as the member who asked, so what the member's role may not do, their turn may not either. The spec marks the operations only an admin may use with `x-role: admin`: today the audit log and monitoring. A moderator's turn leaves them out. They are not in its tool list, `shopnexus` does not offer them, and the gate refuses them. The route's own role check would refuse them anyway, so the filter keeps the model from offering what the console would refuse.
 
 A turn keeps the role its member had when its run started. A resume by the same member takes their role as it is then; a resume by another member keeps the turn member's role, since the turn still works for them.
 

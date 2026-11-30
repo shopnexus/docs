@@ -50,7 +50,7 @@ The question joins the history with a context the model reads in front of it: th
 </Step>
 
 <Step title="The server starts the run">
-The server sends the runtime the chat's id, the turn's id, the system prompt, the whole history, the token, the model, the key and the deadline. The system prompt is the agent's instructions, the console's conventions and the list of commands the turn may call ([Commands and capabilities](/en/agent/tools#the-command-list)).
+The server sends the runtime the chat's id, the turn's id, the system prompt, the whole history, the token, the model, the key and the deadline. The system prompt is the agent's instructions, the console's conventions and what the shopnexus tools are for; the runtime adds its harness and the list of tools the turn may call, which it reads from the server with the turn's token ([Commands and capabilities](/en/agent/tools#the-tool-list)).
 
 If the runtime refuses the run or cannot be reached, the server deletes the turn and the console gets `503 agent_unavailable`. Once the runtime takes it, the question is stored and the console gets `202 {conversation_id, turn_id}`.
 </Step>
