@@ -7,13 +7,13 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 7
-updated: 2026-11-27
+updated: 2026-12-01
 related: ["/en/agent/tools", "/en/agent/a-question", "/en/operations/cluster/networking", "/en/operations/cluster/llm-gateway"]
 ---
 
 The agent runtime is a service of its own, den, built from the `den-agent/harness` repo. The server calls it once per turn, on the internal network, with a key of its own; nothing else may reach it. The runtime runs the model loop, calls the model through Bifrost and runs the model's commands in a sandbox. It has no database. Between turns it keeps only the conversation's workspace.
 
-One runtime runs several turns at once, up to a fixed number of slots, and at most one per conversation. A conversation that already has a turn running answers 409, which the server reports as `agent_turn_in_progress`; a runtime with every slot busy answers 503, which the server reports as `agent_unavailable`.
+One runtime runs several turns at once, up to a fixed number of slots, and at most one per conversation. The server sends everything to one `POST /invocations`, as den's API has it: a turn, a control, or a command's result. The runtime refuses with status 200 and a code. A conversation that already has a turn running is refused as `busy`, which the server reports as `agent_turn_in_progress`; a runtime with every slot busy is refused as `unavailable`, which the server reports as `agent_unavailable`.
 
 ## A turn on the runtime
 

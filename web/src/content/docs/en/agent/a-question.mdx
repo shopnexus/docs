@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-11-27
+updated: 2026-12-01
 related: ["/en/agent/control", "/en/agent/runtime", "/en/agent/limits", "/en/api/live-updates"]
 ---
 
@@ -21,7 +21,7 @@ sequenceDiagram
   participant B as Bifrost
   C->>S: POST …/conversations/{id}/turns
   S->>S: check, open the turn running, mint its token
-  S->>R: POST /v1/turns (instructions, history, token, model, key, deadline)
+  S->>R: POST /invocations (instructions, history, token, model, key, deadline)
   S-->>C: 202 {conversation_id, turn_id}
   C->>S: GET …/turns/{id}/events
   loop until the model answers
