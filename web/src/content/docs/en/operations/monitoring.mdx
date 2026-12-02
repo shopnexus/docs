@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-11-28
+updated: 2026-12-02
 related: ["/en/operations/local-stack", "/en/operations/cluster/llm-gateway", "/en/architecture/console", "/en/api/errors"]
 ---
 
@@ -32,6 +32,7 @@ If `OTEL_EXPORTER_OTLP_ENDPOINT` is empty, nothing leaves the process. Spans sti
 - Each call the server makes to another service opens a client span named by method and host, and sends `traceparent` on. That includes the calls to Restate's ingress, so a durable flow's handler joins the trace of the request that started it.
 - Each Restate handler attempt opens a server span named `Service/Handler`. A retried or suspended handler shows one span per attempt.
 - The app's own timing of a call becomes the root span of that call's trace; see [client events](#client-events).
+- The agent runtime sends its own spans to the same Tempo, as service `agent`. The server sends `traceparent` with each turn, so a chat message's trace runs on through the model calls and the commands. Each call back to the server's tools carries the runtime's span, and the tool handler's span continues it.
 - Every request is sampled.
 
 ## Metrics

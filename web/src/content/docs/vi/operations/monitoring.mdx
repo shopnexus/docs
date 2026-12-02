@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-11-28
+updated: 2026-12-02
 related: ["/vi/operations/local-stack", "/vi/operations/cluster/llm-gateway", "/vi/architecture/console", "/vi/api/errors"]
 ---
 
@@ -32,6 +32,7 @@ Nếu `OTEL_EXPORTER_OTLP_ENDPOINT` để trống thì không có gì ra khỏi 
 - Mỗi lần server gọi sang service khác mở một client span đặt tên theo method và host, và gửi tiếp `traceparent`. Kể cả các lần gọi tới ingress của Restate, nên handler của một durable flow nhập vào trace của request đã khởi động nó.
 - Mỗi lần thử của một handler Restate mở một server span tên `Service/Handler`. Handler được thử lại hoặc bị tạm dừng thì có một span cho mỗi lần thử.
 - Thời gian ứng dụng tự đo cho một lần gọi trở thành root span trong trace của lần gọi đó; xem [event của client](#event-của-client).
+- Agent runtime gửi span của chính nó về cùng Tempo, với service `agent`. Server gửi `traceparent` kèm mỗi lượt, nên trace của một tin nhắn chat chạy tiếp qua các lần gọi model và các lệnh. Mỗi lần gọi ngược về tool của server mang theo span của runtime, và span của handler tool nối tiếp từ đó.
 - Mọi request đều được lấy mẫu.
 
 ## Metric

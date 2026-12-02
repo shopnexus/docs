@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-11-28
+updated: 2026-12-02
 related: ["/vi/operations/cluster", "/vi/operations/cluster/bootstrap", "/vi/operations/cluster/data", "/vi/operations/cluster/runbook"]
 ---
 
@@ -122,6 +122,7 @@ flowchart TB
   S1 -->|"AGENT_URL"| AG["agent :8080"]
   AG -->|"turn token"| SA
   AG --> PP["package-proxy :8080"]
+  AG -->|"OTLP :4318"| LG
   S1 -->|"OTLP :4318"| LG["lgtm"]
   S1 -->|"DATABASE_URL"| PG["postgres-rw"]
   S1 -->|"http://garage:3900"| RF
@@ -160,7 +161,7 @@ flowchart TB
 | `from-monitoring` | các pod Postgres | Prometheus của cluster, ở cổng exporter 9187 |
 | `to-bifrost` | `bifrost` | server, agent và Prometheus của cluster, ở cổng 8080 |
 | `bifrost-egress` | `bifrost` (egress) | DNS, Postgres, cổng của upstream, và 443 tới địa chỉ công khai |
-| `agent-egress` | `agent` (egress) | DNS, cổng 8080 của `server`, `bifrost` và `package-proxy`, và cổng 3900 của `garage`. Sandbox vốn không có mạng; policy này giữ cho một lượt đã thoát khỏi sandbox vào runtime vẫn không tới được Postgres, Restate, các dashboard và Kubernetes API |
+| `agent-egress` | `agent` (egress) | DNS, cổng 8080 của `server`, `bifrost` và `package-proxy`, cổng 3900 của `garage`, và cổng 4318 của `lgtm` cho trace của nó. Sandbox vốn không có mạng; policy này giữ cho một lượt đã thoát khỏi sandbox vào runtime vẫn không tới được Postgres, Restate, các dashboard và Kubernetes API |
 
 ```mermaid title="Các luồng được phép vào shopnexus-prod"
 flowchart TB
