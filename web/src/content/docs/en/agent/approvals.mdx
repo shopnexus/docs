@@ -7,7 +7,7 @@ order: 3
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-12-02
 related: ["/en/agent/tools", "/en/agent/control", "/en/architecture/console"]
 ---
 
@@ -25,6 +25,7 @@ sequenceDiagram
   S-->>C: approval event: a card in the chat
   M->>C: Approve
   C->>S: POST …/approvals/{id}/approve
+  S->>S: both sides still may: the asker and the approver
   S->>S: run the stored request as the approver
   S-->>C: approval event: approved or failed
   Note over R,S: the next question or a resume tells the agent
@@ -49,8 +50,12 @@ A held change is not done, and later reads do not show it. The runtime's instruc
 The chat shows the turn's changes in one card. Each row reads like the operation's summary with the record it touches, and a change that takes something away reads red. A member presses **Approve** or **Reject** on a row, or **Approve all** for the pending ones in order. Any member who may open the chat may decide, not only the one who asked. A decision locks the approval, so two members never both run it; the second gets `409 agent_approval_decided`.
 </Step>
 
+<Step title="Both sides must still hold it">
+Approving checks both people now, not as they were when the agent asked. The member the agent worked for must still be active, and their role must still allow the operation; otherwise the approval is `403 agent_approval_requester_forbidden`. The approver's role must allow it too; otherwise it is `403 agent_approval_forbidden`, so a moderator cannot approve an admin's operation. Either refusal runs nothing and leaves the approval pending: another member with the right may approve the first kind, and the second can only be rejected. <Req id="UC-MOD-08" />
+</Step>
+
 <Step title="The request runs as the approver">
-Approving runs the stored request through the server's whole API, with the approver's session. Their role, the rate limits and the handler's checks apply to them, and the audit log names them. A 2xx answer makes the approval `approved`. Any other answer makes it `failed` and keeps the status and the answer, so a moderator who approves a change only an admin may make sees it fail. Rejecting runs nothing.
+Approving runs the stored request through the server's whole API, with the approver's session. Their role, the rate limits and the handler's checks apply to them, and the audit log names them. A 2xx answer makes the approval `approved`. Any other answer, such as a record that changed since, makes it `failed` and keeps the status and the answer. Rejecting runs nothing.
 </Step>
 </Steps>
 
@@ -70,11 +75,11 @@ Approving does not resume the turn. A member who wants the agent to go on presse
 | Endpoint | What it does |
 |---|---|
 | `GET /v1/console/agent/approvals` | Lists the approvals of the chats the member may open, newest first, at most 100; filters by chat and status. A turn sees only its own chat's. |
-| `POST /v1/console/agent/approvals/{id}/approve` | Runs the stored request as the caller and returns the approval with the result. |
+| `POST /v1/console/agent/approvals/{id}/approve` | Checks both sides, runs the stored request as the caller and returns the approval with the result. |
 | `POST /v1/console/agent/approvals/{id}/reject` | Rejects it; nothing runs. |
 
 An approval of a chat the member may not open is `404 agent_approval_not_found`. Only a member decides: a turn's token may list approvals but not approve or reject them.
 
 ## Why it is safe
 
-The model reads text that users wrote, and some of it may try to give it orders. The bounds on what follows from that are, in order: the agent's capabilities name the operations it may ask for at all; the member's role limits those further; and a change still needs a member who reads the card and approves it. The model's sandbox has no other way to change anything ([The runtime and its sandbox](/en/agent/runtime#ways-out)).
+The model reads text that users wrote, and some of it may try to give it orders. The bounds on what follows from that are, in order: the agent's capabilities name the operations it may ask for at all; the member's role limits those further; and a change still needs a member who reads the card and approves it, while both that member and the one the agent worked for may make it. The model's sandbox has no other way to change anything ([The runtime and its sandbox](/en/agent/runtime#ways-out)).

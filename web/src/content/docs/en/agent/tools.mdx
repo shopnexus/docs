@@ -93,7 +93,7 @@ The request is validated against the API spec, as any request is. A bad paramete
 The console's guard reads the member again on every call. A member who is no longer active gets nothing, and one whose role is below the route's gets `403 console_forbidden`. The call counts against the member's own rate limit.
 </Step>
 <Step title="The handler">
-A GET runs as the member, so the handler's own checks apply: a record the member may not see is `404`, as in the console. Any other method becomes an approval request instead ([Changes and approvals](/en/agent/approvals)).
+A read runs as the member, so the handler's own checks apply: a record the member may not see is `404`, as in the console. A change, an operation the catalog marks `approval` (every method but GET), becomes an approval request instead ([Changes and approvals](/en/agent/approvals)). The gate alone decides which calls are held, from that mark; the guard holds what the gate tells it to, so the model's `[approval]` and what is held never disagree.
 </Step>
 </Steps>
 
