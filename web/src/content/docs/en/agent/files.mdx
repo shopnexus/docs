@@ -1,0 +1,56 @@
+---
+title: Files a member attaches
+description: How a file reaches the agent with a question or a steer, where it is kept, who may download it, how long it lasts and why it is never public.
+group: A turn
+groupOrder: 2
+order: 4
+audience: [developers]
+type: concept
+readingTime: 4
+updated: 2026-12-03
+related: ["/en/agent/a-question", "/en/agent/control", "/en/agent/runtime", "/en/agent/limits"]
+---
+
+A member can attach files to a question or to a steer: a screenshot, a carrier's PDF, a spreadsheet of stock. The agent reads each one in its workspace, with the same commands it uses on anything else, and looks at an image when its model sees images. <Req id="UC-MOD-08" />
+
+```mermaid title="A file, from the ask box to the agent's workspace"
+sequenceDiagram
+  participant C as Console
+  participant S as Server
+  participant G as Object store
+  participant R as Runtime
+  C->>S: POST /v1/console/agent/files?name=… (the bytes)
+  S->>G: store under a private key
+  S-->>C: 201 {id, name, content_type, size}
+  C->>S: POST …/turns {text, files: [id]}
+  S->>S: claim the files for the chat
+  S->>R: turn, with a short URL for each file and its digest
+  R->>G: fetch each file into /workspace/attachments
+  R->>R: tell the model where they are
+```
+
+## Uploading
+
+A file uploads as soon as the member picks it, pastes it or drops it on the chat; the ask box shows its progress, and send waits until every file is in. The body is the file's bytes, at most 20 MB. The server works out the file's type from its first bytes, not from what the browser says, and keeps the bytes' SHA-256.
+
+Until a message names it, a file is its uploader's alone. Removing it from the ask box deletes it; one no message names within 24 hours is deleted by the agent's file sweep.
+
+## Sending
+
+A question or a steer names its files by id, at most 10 and 64 MB in all. The server claims them for the chat in one step: each must be the member's own and not sent before, or the message is refused with `422 agent_files_invalid` and none is claimed. When the turn does not start, the files go back to the member.
+
+The server gives the runtime each file's name, a URL to fetch it from, good for 15 minutes on the object store's internal address, and its digest. Before the next model call, the runtime fetches the files into `/workspace/attachments`, checks each digest, and adds a note after the member's message that names each path and size. A file that cannot be fetched is named in the note with why; the turn goes on. The message keeps the files in its meta, which the model never reads, so the chat shows them on the message.
+
+A turn tells the runtime its model sees images when the agent's model and each of its fallbacks have the Vision tag. The model then has a tool to look at an image file; otherwise it reads files only as text.
+
+## Downloading
+
+`GET /v1/console/agent/files/{id}` serves a file to anyone who may open its chat, and to its uploader before it is sent. The bytes come as an attachment, with `X-Content-Type-Options: nosniff` and a policy that runs nothing. A PNG, JPEG, WebP or GIF, told from its bytes, comes inline with its own type, so the chat can preview it.
+
+The files sit under a private prefix of the object store. The media host serves only the public `media/` prefix, so no link to a file works outside the console.
+
+## How long a file lasts
+
+A sent file lasts as long as its chat. When the chat is deleted, by a member or after its idle time ([Limits and failures](/en/agent/limits)), its files can no longer be opened and the sweep deletes them within the hour.
+
+The runtime keeps its copy in the chat's workspace, which expires 7 days after the chat's last turn ([The runtime and its sandbox](/en/agent/runtime#the-workspace)). A later turn does not fetch the files again, so the agent may find them gone; the member attaches them again.

@@ -7,7 +7,7 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 7
-updated: 2026-12-01
+updated: 2026-12-03
 related: ["/en/agent/tools", "/en/agent/a-question", "/en/operations/cluster/networking", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -64,6 +64,8 @@ One sandbox lasts the whole turn. Each bash call starts in the directory the las
 ## The workspace
 
 Each conversation has one workspace. Between turns it is stored in the stack's object store as one compressed archive, and a turn uploads it again when it ends. The bucket deletes a workspace 7 days after its last upload, so the 7 days count from the last turn; the harness tells the model, so a missing file reads as expired rather than as a bug.
+
+The files a member attaches are fetched into `/workspace/attachments` before the model call that reads them ([Files a member attaches](/en/agent/files)), so they expire with the workspace.
 
 A workspace holds at most 1 GB. One over that is not saved, and the last saved one stays. Caches stay on the runtime's disk and are not uploaded. The runtime keeps a local copy of each workspace in use and downloads one only when the stored copy is newer, so the next turn on the same pod downloads nothing. Packing never follows a symlink and unpacking never writes outside the workspace, even from a tampered archive.
 

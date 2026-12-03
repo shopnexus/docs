@@ -7,7 +7,7 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-12-03
 related: ["/en/agent/a-question", "/en/agent/approvals", "/en/agent/limits"]
 ---
 
@@ -35,14 +35,14 @@ stateDiagram-v2
 |---|---|---|
 | **Pause** | `POST …/turns/{id}/pause` | The runtime checks before each model call, so the commands running finish first and every command keeps its result. The turn ends `paused`. |
 | **Stop now** | `POST …/turns/{id}/stop` | At once: the model call in flight is cut and the commands running are killed. The model reads that the user stopped the turn. It ends `stopped`. |
-| Typing while it runs | `POST …/turns/{id}/steer {text}` | The message joins the history before the next model call. |
+| Typing while it runs | `POST …/turns/{id}/steer {text, files}` | The message joins the history before the next model call. |
 | **Resume** | `POST …/turns/{id}/resume` | Runs the chat's latest turn again from the history it left. |
 
 Pause, Stop now and steer need a running turn. Resume needs the chat's latest turn, not running. A control the turn's state does not take, or one that reaches the runtime after the turn ended there, is `409 agent_turn_state`.
 
 ## Steering
 
-A steer has at most 4000 characters and counts against the same limit as questions: 30 a minute per member. The model reads it as a user message with the context "Written while you worked", which names the writer when another member sent it. The turn's stream shows the steer at once, and the console marks it sent until a step carries it.
+A steer has at most 4000 characters and counts against the same limit as questions: 30 a minute per member. The model reads it as a user message with the context "Written while you worked", which names the writer when another member sent it. The turn's stream shows the steer at once, and the console marks it sent until a step carries it. A steer attaches files as a question does ([Files a member attaches](/en/agent/files#sending)): the runtime fetches them before it adds the steer.
 
 A steer that arrives while the model is writing its answer is not lost: the turn goes on, and the model is called again with it. Once an answer finds no steer waiting, the turn takes no more. A turn that ends another way (stopped, past its deadline, an error) drops the steers still waiting; the console shows that no step carried them, and the member can send the text again as a question.
 

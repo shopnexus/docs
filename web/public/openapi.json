@@ -304,7 +304,14 @@
             }
           },
           "409": {
-            "$ref": "#/components/responses/Conflict"
+            "description": "The request collided with another (try_again), or a dev stack's quick account holds the number (quick_account_number).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "422": {
             "description": "The verified number is not a Vietnamese mobile number (invalid_phone), or the code is wrong (invalid_code, details.attempts_left), expired or replaced (code_expired) or out of guesses (code_locked).",
@@ -817,6 +824,7 @@
     "/v1/accounts/me/email-codes": {
       "post": {
         "operationId": "sendMyEmailCode",
+        "x-quick-account": "refused",
         "x-uc": [
           "UC-ACC-08"
         ],
@@ -867,7 +875,14 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/Forbidden"
+            "description": "The account is suspended (account_suspended), or is a quick account (quick_account).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "422": {
             "description": "The address is not valid (invalid_email).",
@@ -898,6 +913,7 @@
     "/v1/accounts/me/identities": {
       "post": {
         "operationId": "addMyIdentity",
+        "x-quick-account": "refused",
         "x-uc": [
           "UC-ACC-08"
         ],
@@ -951,7 +967,14 @@
             }
           },
           "403": {
-            "$ref": "#/components/responses/Forbidden"
+            "description": "The account is suspended (account_suspended), or is a quick account (quick_account).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
             "description": "The account has this kind already (identity_kind_taken), another account signs in with this value (identity_taken), or a race (try_again).",
@@ -1621,6 +1644,7 @@
     "/v1/listing-reads": {
       "post": {
         "operationId": "createListingRead",
+        "x-quick-account": "refused",
         "x-rate-limit": "costly",
         "x-uc": [
           "UC-LST-01"
@@ -1668,7 +1692,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The account is suspended (account_suspended), or has no phone to sign in with (phone_required).",
+            "description": "The account is suspended (account_suspended), has no phone to sign in with (phone_required), or is a quick account (quick_account).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1823,6 +1847,7 @@
     "/v1/price-guides": {
       "post": {
         "operationId": "createPriceGuide",
+        "x-quick-account": "refused",
         "x-rate-limit": "costly",
         "x-uc": [
           "UC-LST-01"
@@ -1865,7 +1890,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The account is suspended (account_suspended).",
+            "description": "The account is suspended (account_suspended), or is a quick account (quick_account).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1920,6 +1945,7 @@
       },
       "put": {
         "operationId": "linkChotot",
+        "x-quick-account": "refused",
         "x-uc": [
           "UC-LST-04"
         ],
@@ -1960,6 +1986,16 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The account is a quick account (quick_account).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
             "description": "Chợ Tốt has no such profile (chotot_profile_not_found).",
@@ -2107,6 +2143,7 @@
     "/v1/me/chotot/ads": {
       "get": {
         "operationId": "listChototAds",
+        "x-quick-account": "refused",
         "x-uc": [
           "UC-LST-04"
         ],
@@ -2134,6 +2171,16 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The account is a quick account (quick_account).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
             "description": "No profile is linked (chotot_not_linked).",
@@ -2259,6 +2306,7 @@
     "/v1/me/chotot/imports": {
       "post": {
         "operationId": "importChototAds",
+        "x-quick-account": "refused",
         "x-uc": [
           "UC-LST-04"
         ],
@@ -2299,6 +2347,16 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The account is a quick account (quick_account).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "404": {
             "description": "No profile is linked (chotot_not_linked).",
@@ -3043,6 +3101,7 @@
     "/v1/boosts": {
       "post": {
         "operationId": "createBoost",
+        "x-quick-account": "refused",
         "x-uc": [
           "UC-LST-03"
         ],
@@ -3099,7 +3158,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The account is suspended (account_suspended), or has no phone to sign in with (phone_required).",
+            "description": "The account is suspended (account_suspended), has no phone to sign in with (phone_required), or is a quick account (quick_account).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6230,6 +6289,95 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/dev/quick-accounts": {
+      "get": {
+        "operationId": "getQuickAccountQuota",
+        "summary": "How many quick accounts the caller's address may still make.",
+        "description": "Served outside APP_ENV=prod, so the dev and test stacks have it and\nproduction does not; the website shows its quick sign-up only when it\nanswers. The least of the address's and the stack's quotas counts.\n",
+        "tags": [
+          "auth",
+          "internal"
+        ],
+        "responses": {
+          "200": {
+            "description": "What is left.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuickQuota"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createQuickAccount",
+        "x-rate-limit": "auth",
+        "summary": "Make a quick account and sign it in, with nothing to enter.",
+        "description": "Served outside APP_ENV=prod. A quick account is a trial account of a\ndev stack: it has a phone number no one receives texts on, so it can\npost, buy and chat, and it is erased 30 days after it was made (later\nwhile an order of it is open). It may not call what costs money: the\noperations marked `x-quick-account: refused` (listing reads, price\nguides, Chợ Tốt, boosts, adding an email) answer 403 quick_account.\nNo proof signs in to it again, so it lives in the session this makes.\n\nOne client address makes at most 20 in any 24 hours, and the\nstack 200 a day (quick_account_limit). A repeated Idempotency-Key\nreturns the first account's session; a new key that draws a number\nanother account holds answers try_again.\n",
+        "tags": [
+          "auth",
+          "internal"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in to the new account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignIn"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "description": "A repeated Idempotency-Key's session was signed out since (session_revoked, session_expired).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "description": "Over the address's or the stack's quota (quick_account_limit); details.retry_after gives seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -12694,7 +12842,7 @@
             }
           },
           "422": {
-            "description": "The message is empty once trimmed (agent_input_rejected).",
+            "description": "The message is empty once trimmed (agent_input_rejected), or a file in files is not one the member uploaded and has not sent, or the files are over 64 MB in all (agent_files_invalid).",
             "content": {
               "application/json": {
                 "schema": {
@@ -13049,8 +13197,203 @@
           "409": {
             "$ref": "#/components/responses/AgentTurnState"
           },
+          "422": {
+            "description": "A file in files is not one the member uploaded and has not sent, or the files are over 64 MB in all (agent_files_invalid).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
             "$ref": "#/components/responses/AgentUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/console/agent/files": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "post": {
+        "operationId": "uploadConsoleAgentFile",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Upload a file a member attaches to a message to a console agent.",
+        "description": "The body is the file's bytes, at most 20 MB, sent as\napplication/octet-stream. The file is the uploader's until a message\nor a steer names it in files, which puts it in that conversation for\nas long as the conversation lasts; one no message names within 24\nhours is deleted. The agent reads it in its workspace.\n",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name, as the member's device gave it.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored; a message or a steer names it by id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "The file is over 20 MB (agent_file_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file is empty (agent_file_empty).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/console/agent/files/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getConsoleAgentFile",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Download a file a member attached to a message to a console agent.",
+        "description": "Anyone who may open the file's conversation may download it, and its\nuploader may until a message names it. It comes as an attachment;\na PNG, JPEG, WebP or GIF image, told from its bytes, comes inline\nwith its image type, for a preview.\n",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file's bytes.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentFileNotFound"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteConsoleAgentFile",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Delete a file its uploader attached and has not sent yet.",
+        "description": "A file a message names stays with its conversation.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentFileNotFound"
+          },
+          "409": {
+            "description": "A message names the file already (agent_file_sent).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -13068,7 +13411,7 @@
           "UC-MOD-08"
         ],
         "summary": "The API operations an agent may be given, by capability.",
-        "description": "For a member, every operation an agent may hold through its\ncapabilities, for the AI settings. For an agent's turn, the ones its\nagent holds: the commands of the shopnexus CLI in its sandbox. An\noperation with approval set changes something: the agent's call does\nnot run it but answers 202 with an approval that a member approves or\nrejects (GET /v1/console/agent/approvals). Each operation's body is\nits request body's JSON Schema with the references resolved.\n",
+        "description": "For a member, every operation an agent may hold through its\ncapabilities, for the AI settings. For an agent's turn, the ones its\nagent holds: the tools of the shopnexus command in its sandbox. An\noperation with approval set changes something: the agent's call does\nnot run it but answers 202 with an approval that a member approves or\nrejects (GET /v1/console/agent/approvals). Each operation's body is\nits request body's JSON Schema with the references resolved.\n",
         "tags": [
           "console",
           "internal"
@@ -13171,7 +13514,7 @@
           "UC-MOD-08"
         ],
         "summary": "Approve a change an agent asked for; the server makes the call as the approver.",
-        "description": "The stored request runs now with the approver's session and rights,\nas if they had made it: a role too low or a record that changed\nsince fails it like any call. The approval answers with the call's\nstatus and body: approved for a 2xx, failed otherwise. Any member\nwho may open the conversation may approve.\n",
+        "description": "Both sides must still hold the change: the approver's role may make\nit, and the member the agent asked for is active and their role may\nmake it too; otherwise it is refused and stays pending. The stored\nrequest then runs with the approver's session and rights, as if they\nhad made it: a record that changed since fails it like any call. The\napproval answers with the call's status and body: approved for a\n2xx, failed otherwise. Any member who may open the conversation may\napprove.\n",
         "tags": [
           "console",
           "internal"
@@ -13194,6 +13537,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AgentApprovalForbidden"
           },
           "404": {
             "$ref": "#/components/responses/AgentApprovalNotFound"
@@ -14964,6 +15310,38 @@
           }
         }
       },
+      "AgentFile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "content_type",
+          "size",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string",
+            "description": "The type told from the file's first bytes, such as application/pdf or image/png."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AgentMessage": {
         "type": "object",
         "additionalProperties": false,
@@ -15027,13 +15405,34 @@
           },
           "is_error": {
             "type": "boolean"
+          },
+          "notice": {
+            "type": "boolean",
+            "description": "The agent runtime wrote this user message, not a member, such as where the attached files are."
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AgentMessageMeta"
+          }
+        }
+      },
+      "AgentMessageMeta": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What the server keeps on a member's message beside what the model reads.",
+        "properties": {
+          "files": {
+            "type": "array",
+            "description": "The files the member attached.",
+            "items": {
+              "$ref": "#/components/schemas/AgentFile"
+            }
           }
         }
       },
       "AgentOperation": {
         "type": "object",
         "additionalProperties": false,
-        "description": "One API operation an agent may call, a command of the shopnexus CLI.",
+        "description": "One API operation an agent may call, a tool of the shopnexus command in its sandbox.",
         "required": [
           "name",
           "method",
@@ -15046,7 +15445,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "The operationId without Console, the CLI's command."
+            "description": "The operationId without Console, the tool's name."
           },
           "method": {
             "type": "string"
@@ -15112,6 +15511,10 @@
           "body": {
             "type": "object",
             "description": "Its request body's JSON Schema; absent when it takes none."
+          },
+          "output": {
+            "type": "object",
+            "description": "The JSON Schema of what an agent's call answers, its JSON answer, or for a change the approval it waits on; absent when it answers no JSON."
           }
         }
       },
@@ -15146,6 +15549,16 @@
             "type": "string",
             "format": "uuid",
             "description": "A console agent from GET /v1/console/agents; the Console assistant when left out."
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "description": "Files the member uploaded (POST /v1/console/agent/files) and attaches to this message, at most 64 MB in all. Each must be the member's own and not sent before.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -15214,6 +15627,16 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4000
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "description": "Files the member uploaded (POST /v1/console/agent/files) and attaches to this message, at most 64 MB in all. Each must be the member's own and not sent before.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -19546,7 +19969,7 @@
                   "retry_after": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "Seconds to wait before trying again, rounded up, sent with otp_too_soon, otp_limit and login_locked."
+                    "description": "Seconds to wait before trying again, rounded up, sent with otp_too_soon, otp_limit, quick_account_limit and login_locked."
                   },
                   "attempts_left": {
                     "type": "integer",
@@ -22968,6 +23391,36 @@
           }
         }
       },
+      "QuickAccountRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "device_name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Shown in the list of signed-in devices."
+          }
+        }
+      },
+      "QuickQuota": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "left"
+        ],
+        "properties": {
+          "left": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Quick accounts the caller's address may still make now."
+          },
+          "retry_after": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "With none left, seconds until the next one frees."
+          }
+        }
+      },
       "QuickReplies": {
         "type": "object",
         "additionalProperties": false,
@@ -24179,6 +24632,10 @@
                 "type": "string",
                 "description": "The code of the listing's commune, as in /v1/regions/{province_code}/communes."
               },
+              "province": {
+                "type": "string",
+                "description": "The name of the commune's province, such as Thành phố Hà Nội."
+              },
               "status": {
                 "$ref": "#/components/schemas/ListingStatus"
               }
@@ -24404,6 +24861,7 @@
           "allow_offers",
           "commune",
           "commune_code",
+          "province",
           "saved"
         ],
         "description": "A listing as a browse surface shows it: a search page, Home's nearby\nfeed and the seller view. It carries no point of the listing.\n",
@@ -24456,6 +24914,10 @@
           "commune_code": {
             "type": "string",
             "description": "The code of the listing's commune, as in /v1/regions/{province_code}/communes."
+          },
+          "province": {
+            "type": "string",
+            "description": "The name of the commune's province, such as Thành phố Hà Nội."
           },
           "price_drop": {
             "$ref": "#/components/schemas/PriceDrop"
@@ -26493,6 +26955,16 @@
           }
         }
       },
+      "AgentApprovalForbidden": {
+        "description": "The approver's role may not make the change (agent_approval_forbidden), or the member the agent asked for is disabled or may no longer make it (agent_approval_requester_forbidden). The approval stays pending.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
       "AgentApprovalNotFound": {
         "description": "No such approval, or one of a conversation this member may not open (agent_approval_not_found).",
         "content": {
@@ -26505,6 +26977,16 @@
       },
       "AgentConversationNotFound": {
         "description": "No such agent conversation, or one of another member's (agent_conversation_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AgentFileNotFound": {
+        "description": "No such file, or not one this member may open (agent_file_not_found).",
         "content": {
           "application/json": {
             "schema": {

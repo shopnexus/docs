@@ -985,6 +985,7 @@ uc:
       A4: { at: 3, text: "Trợ lý AI đề nghị một thay đổi (thao tác không phải GET): thay đổi chờ duyệt, không chạy; nhân viên duyệt thì yêu cầu chạy với quyền của người duyệt, từ chối thì không chạy; trợ lý AI biết kết quả ở lần chạy sau. Lúc duyệt cả hai bên phải còn quyền: người duyệt, và nhân viên mà trợ lý AI làm thay." }
       A5: { at: 2, text: "Trang điều hành gửi lại cùng một câu hỏi (cùng khóa): hệ thống trả lượt đã mở, không chạy lần hai.", nfr: NFR-IDEM-01 }
       A6: { at: 3, text: "Nhân viên đóng trang: lượt vẫn chạy; mở lại thì xem tiếp từ sự kiện cuối đã thấy." }
+      A7: { at: 2, text: "Nhân viên đính kèm tệp vào câu hỏi hoặc chỉ dẫn (mỗi tệp tối đa 20 MB, một tin tối đa 10 tệp và 64 MB); trợ lý AI đọc tệp trong không gian làm việc. Ai mở được cuộc trò chuyện thì tải được tệp; tệp chưa gửi chỉ người tải lên thấy và bị xóa sau 24 giờ." }
     exc:
       E1: { at: 3, text: "Agent đã hết ngân sách tháng: lượt kết thúc, ô hỏi báo đã hết ngân sách; phần còn lại của trang điều hành vẫn dùng được." }
       E2: { at: 3, text: "Dịch vụ trợ lý AI không nhận lượt: lượt vừa mở bị xóa", error: agent_unavailable }
@@ -995,6 +996,7 @@ uc:
       E7: { at: 1, text: "Cuộc trò chuyện không có hoặc là cuộc trò chuyện riêng của nhân viên khác", error: agent_conversation_not_found }
       E8: { at: 3, text: "Người duyệt có vai trò không được làm thay đổi: thay đổi vẫn chờ duyệt", error: agent_approval_forbidden }
       E9: { at: 3, text: "Nhân viên mà trợ lý AI làm thay đã bị khóa hoặc không còn được làm thay đổi: thay đổi vẫn chờ duyệt, chỉ còn từ chối được", error: agent_approval_requester_forbidden }
+      E10: { at: 2, text: "Tệp đính kèm không phải của nhân viên, đã gửi với tin khác hoặc đã bị xóa, hoặc quá 10 tệp hay 64 MB", error: agent_files_invalid }
     notes: "Chỉ quản trị viên đổi tên hoặc xóa cuộc trò chuyện chung. Cuộc trò chuyện không dùng trong {agent.ConversationsKeptFor} bị xóa (NFR-PRIV-02)."
   - id: UC-MOD-09
     status: done

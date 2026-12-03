@@ -7,8 +7,8 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-12-01
-related: ["/en/agent/control", "/en/agent/runtime", "/en/agent/limits", "/en/api/live-updates"]
+updated: 2026-12-03
+related: ["/en/agent/control", "/en/agent/files", "/en/agent/runtime", "/en/agent/limits", "/en/api/live-updates"]
 ---
 
 A question opens a turn. A turn is one run of the agent over the chat's history, and resuming it runs it again where it ended. The server stores every message and every event. The runtime keeps nothing of a turn but the chat's workspace. <Req id="UC-MOD-08" />
@@ -38,7 +38,7 @@ sequenceDiagram
 
 <Steps>
 <Step title="The server takes the question">
-The server checks the console session and reads the picked console agent, the Console assistant when none is picked. It checks that the member may open the chat and that they sent at most 30 questions and steers in the last minute. It cleans the question of control and zero-width characters; a question empty after that is refused. A question has at most 8000 characters. It then reads the agent's route in Bifrost: its model and its virtual key. [Limits and failures](/en/agent/limits#before-the-turn-opens) lists each refusal.
+The server checks the console session and reads the picked console agent, the Console assistant when none is picked. It checks that the member may open the chat and that they sent at most 30 questions and steers in the last minute. It cleans the question of control and zero-width characters; a question empty after that is refused. A question has at most 8000 characters. It then reads the agent's route in Bifrost: its model and its virtual key, and claims the files the question attaches ([Files a member attaches](/en/agent/files#sending)). [Limits and failures](/en/agent/limits#before-the-turn-opens) lists each refusal.
 </Step>
 
 <Step title="The turn opens">
@@ -50,7 +50,7 @@ The question joins the history with a context the model reads in front of it: th
 </Step>
 
 <Step title="The server starts the run">
-The server sends the runtime the chat's id, the turn's id, the system prompt, the whole history, the token, the model, the key and the deadline. The system prompt is the agent's instructions, the console's conventions and what the shopnexus tools are for; the runtime adds its harness and the list of tools the turn may call, which it reads from the server with the turn's token ([Commands and capabilities](/en/agent/tools#the-tool-list)).
+The server sends the runtime the chat's id, the turn's id, the system prompt, the whole history, the token, the model, the key, the deadline, a URL for each attached file, and whether the model sees images. The system prompt is the agent's instructions, the console's conventions and what the shopnexus tools are for; the runtime adds its harness and the list of tools the turn may call, which it reads from the server with the turn's token ([Commands and capabilities](/en/agent/tools#the-tool-list)).
 
 If the runtime refuses the run or cannot be reached, the server deletes the turn and the console gets `503 agent_unavailable`. Once the runtime takes it, the question is stored and the console gets `202 {conversation_id, turn_id}`.
 </Step>
@@ -82,7 +82,7 @@ The runtime's last event carries why the run stopped, any error, and the tokens 
 | `tool.started`, `tool.finished` | A command starts and ends, with its input, its output and whether it failed. |
 | `step`, `step.failed` | A step ended, with the messages it added, or a model call failed. |
 | `approval` | The agent asked for a change, or a member decided one. |
-| `steer` | A member wrote to the running turn. |
+| `steer` | A member wrote to the running turn, with the files they attached. |
 | `turn.pausing` | A member pressed Pause. |
 | `turn.paused`, `turn.finished` | The run ended, with the status, the stop reason, any error and the usage. |
 
