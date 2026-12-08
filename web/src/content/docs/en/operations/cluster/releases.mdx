@@ -7,11 +7,11 @@ groupOrder: 2
 audience: [developers, admins]
 type: how-to
 readingTime: 10
-updated: 2026-11-28
+updated: 2026-12-08
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/data", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
-The stack chart runs five images built by four repos: `server`, `docs`, the console agent's repo, and `clients`, which builds the website and the console. A push to `main` reaches dev: Argo CD Image Updater sees the new digest of `:main` and writes it on `stack-dev`. Prod runs one release of the umbrella repo. The Release workflow (`.github/workflows/release.yml` in `shopnexus/shopnexus`) finds the image CI built for each component at the commit the umbrella points at, tags it `X.Y.Z`, pins its digest in `infra/`, and tags the umbrella `vX.Y.Z`. The agent is den, an image from outside: dev follows its `:main`, and prod pins a den release in `values-prod.yaml` by hand, which the Release workflow leaves alone. The process, hotfixes and rollback are also in `infra/RELEASING.md`.
+The stack chart runs five images built by four repos: `server`, `docs`, the console agent's repo, and `clients`, which builds the website and the console. A push to `main` reaches dev: Argo CD Image Updater sees the new digest of `:main` and writes it on `stack-dev`. Prod runs one release of the umbrella repo. The Release workflow (`.github/workflows/release.yml` in `shopnexus/shopnexus`) finds the image CI built for each component at the commit the umbrella points at, tags it `X.Y.Z`, pins its digest in `infra/`, and tags the umbrella `vX.Y.Z`. The agent is den, an image from outside: every stack runs the den release the server builds against (`server/go.mod`), pinned in `values.yaml` and `values-prod.yaml` by hand, which the Release workflow leaves alone; `infra/check.sh` checks the three agree. The process, hotfixes and rollback are also in `infra/RELEASING.md`.
 
 ```mermaid title="From a commit to a pod"
 flowchart TB
@@ -52,7 +52,7 @@ Every image prod has run carries an `X.Y.Z` tag, so cleanup does not remove it. 
 
 | Application | Images it watches | `updateStrategy` | Helm parameters it writes |
 |---|---|---|---|
-| `stack-dev` | the `:main` tag of the five images above | `digest` | `images.<component>.repository`, `images.<component>.tag` |
+| `stack-dev` | the `:main` tag of the four ShopNexus images above; den is pinned instead | `digest` | `images.<component>.repository`, `images.<component>.tag` |
 
 It moves when the digest behind `:main` changes and writes the tag as `main@sha256:…`. The other images in `values.yaml` (Postgres, Restate, Garage and its web UI, Bifrost, imgproxy, Grafana and the rest) are pinned there and change only by a commit.
 

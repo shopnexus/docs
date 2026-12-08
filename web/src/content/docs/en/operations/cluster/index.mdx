@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-11-28
+updated: 2026-12-08
 related: ["/en/operations", "/en/operations/cluster/bootstrap", "/en/operations/cluster/networking", "/en/operations/cluster/data", "/en/operations/cluster/releases", "/en/operations/cluster/secrets"]
 ---
 
@@ -91,7 +91,7 @@ Each row is one workload that the chart in `infra/stack` renders into a stack na
 | `pgweb` | `Deployment` | 8081 | 1 | 1 |
 
 - `server` runs with `SERVER_ROLE=api`. Speech, photo vectors and video frames run in `server-ai`, the same image with `SERVER_ROLE=ai`, which the other pods call through Restate. Its model files are on the volume `models`.
-- `agent` is the console agent (den), built from `den-agent/den` as `ghcr.io/den-agent/den`. It has no host: only the server calls it, and it calls the server's API, Bifrost, the package proxy and Garage.
+- `agent` is the console agent (den), built from `den-agent/den` as `ghcr.io/den-agent/den`, the release the server builds against ([Releases](/en/operations/cluster/releases)). It has no host and holds no key: only the server calls it, and it calls Bifrost, the package proxy, Garage at URLs the server presigns, and the internet for the hosts a turn may reach. It never calls the server.
 - `bifrost` is the stack's gateway to the remote models ([Bifrost gateway](/en/operations/cluster/llm-gateway)).
 - `imgproxy` resizes photos from Garage, and `imgproxy-cache` (nginx) keeps each answer. The website's host sends `/_img` to the cache. The media host goes to the same nginx, which hands the bucket to Garage.
 - `garage-webui` is Garage's web UI, at `s3.<domain>` behind the console's sign-in.

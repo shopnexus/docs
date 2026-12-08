@@ -6,12 +6,12 @@ groupOrder: 2
 order: 1
 audience: [developers]
 type: concept
-readingTime: 6
-updated: 2026-12-03
-related: ["/en/agent/control", "/en/agent/files", "/en/agent/runtime", "/en/agent/limits", "/en/api/live-updates"]
+readingTime: 7
+updated: 2026-12-08
+related: ["/en/agent/control", "/en/agent/files", "/en/agent/internet", "/en/agent/runtime", "/en/agent/limits", "/en/api/live-updates"]
 ---
 
-A question opens a turn. A turn is one run of the agent over the chat's history, and resuming it runs it again where it ended. The server stores every message and every event. The runtime keeps nothing of a turn but the chat's workspace. <Req id="UC-MOD-08" />
+A question opens a turn. A turn is one run of the agent over the chat's history, and resuming it runs it again where it ended. The server stores every message and every event. The runtime keeps nothing of a turn but a cached copy of the chat's workspace. <Req id="UC-MOD-08" />
 
 ```mermaid title="One turn, from the question to its result"
 sequenceDiagram
@@ -21,12 +21,12 @@ sequenceDiagram
   participant B as Bifrost
   C->>S: POST …/conversations/{id}/turns
   S->>S: check, open the turn running, mint its token
-  S->>R: POST /invocations (instructions, history, token, model, key, deadline)
+  S->>R: POST /invocations (instructions, history, tools, model, key, deadline, workspace)
   S-->>C: 202 {conversation_id, turn_id}
   C->>S: GET …/turns/{id}/events
   loop until the model answers
     R->>B: call the model
-    R->>S: shopnexus commands, with the turn's token
+    R->>S: shopnexus calls, which the server runs with the turn's token
     R-->>S: events and each step's messages
     S-->>C: events over SSE
   end
@@ -46,17 +46,28 @@ The turn opens `running`, under the chat's lock, so a chat has at most one runni
 </Step>
 
 <Step title="The server writes the message">
-The question joins the history with a context the model reads in front of it: the time, and on the chat's first turn or when another member asks, the member's name, role and id. The first turn also names the record the chat is about. When changes the agent asked for were decided since its last turn, the context says what became of each ([Changes and approvals](/en/agent/approvals#what-the-agent-learns)). The context is stored with the message, so every later turn reads the same text.
+The question joins the history with a context the model reads in front of it: the time, and on the chat's first turn or when another member asks, the member's name, role and id. The first turn also names the record the chat is about. The context is stored with the message, so every later turn reads the same text. Decisions on changes the agent asked for are not part of it: they go with the run, below.
 </Step>
 
 <Step title="The server starts the run">
-The server sends the runtime the chat's id, the turn's id, the system prompt, the whole history, the token, the model, the key, the deadline, a URL for each attached file, and whether the model sees images. The system prompt is the agent's instructions, the console's conventions and what the shopnexus tools are for; the runtime adds its harness and the list of tools the turn may call, which it reads from the server with the turn's token ([Commands and capabilities](/en/agent/tools#the-tool-list)).
+The server sends the runtime:
+
+- the chat's id, the turn's id and the deadline;
+- the system prompt and the whole history;
+- the tools the turn may call, made from the operations its capabilities and the member's role grant ([Commands and capabilities](/en/agent/tools#the-tool-list));
+- the model, its key, whether it sees images, and the agent's runtime settings: the output limit, the context window, the effort, the temperature, and whether it may start helpers ([Agents and settings](/en/agent/setup#how-it-runs));
+- the URLs of the chat's workspace, to fetch the newest version and save a new one ([The runtime and its sandbox](/en/agent/runtime#the-workspace));
+- a URL for each attached file;
+- the chat's secrets, and when the agent has the internet, the hosts the turn reaches without asking ([The internet and secrets](/en/agent/internet));
+- the decisions on the agent's changes it was not told of yet ([Changes and approvals](/en/agent/approvals#what-the-agent-learns)).
+
+The system prompt is the agent's instructions, the console's conventions and what the shopnexus tools are for; the runtime adds its harness and the list of the turn's tools. The turn's token stays with the server, which runs each call.
 
 If the runtime refuses the run or cannot be reached, the server deletes the turn and the console gets `503 agent_unavailable`. Once the runtime takes it, the question is stored and the console gets `202 {conversation_id, turn_id}`.
 </Step>
 
 <Step title="The runtime runs the loop">
-The runtime restores the chat's workspace, starts the sandbox and calls the model. It runs the commands the model asks for and calls the model again with their results, until the model answers without a command. There is no step limit: the deadline and a loop check end a runaway turn. [The runtime and its sandbox](/en/agent/runtime) covers this part.
+The runtime fetches the chat's workspace, starts the sandbox and calls the model. It runs the commands the model asks for and calls the model again with their results, until the model answers without a command. There is no step limit: the deadline and a loop check end a runaway turn. [The runtime and its sandbox](/en/agent/runtime) covers this part.
 </Step>
 
 <Step title="The run streams back">
@@ -81,7 +92,11 @@ The runtime's last event carries why the run stopped, any error, and the tokens 
 | `text.delta`, `reasoning.delta` | The model writes its answer or its reasoning. |
 | `tool.started`, `tool.finished` | A command starts and ends, with its input, its output and whether it failed. |
 | `step`, `step.failed` | A step ended, with the messages it added, or a model call failed. |
+| `compacting`, `compacted` | The history is being summed up, and the summary is done or failed ([Limits and failures](/en/agent/limits#compaction)). |
+| `rate_limit` | The model gateway refused for its rate limit, with when the runtime asks again. |
+| `subagent.started`, `subagent.step`, `subagent.ended` | A helper started with its task, finished a step, or ended with its answer ([The runtime and its sandbox](/en/agent/runtime#helpers)). |
 | `approval` | The agent asked for a change, or a member decided one. |
+| `egress.ask`, `egress.answered` | A command waits to reach a host the agent does not list, and a member answered or the ask expired ([The internet and secrets](/en/agent/internet)). |
 | `steer` | A member wrote to the running turn, with the files they attached. |
 | `turn.pausing` | A member pressed Pause. |
 | `turn.paused`, `turn.finished` | The run ended, with the status, the stop reason, any error and the usage. |
@@ -90,10 +105,10 @@ The runtime's last event carries why the run stopped, any error, and the tokens 
 
 <Statuses
   items={[
-    { name: "SUCCEEDED", tone: "brand", desc: "The run ended without an error. The stop reason says whether the model answered, its answer was cut short, it went round in circles or the chat is full." },
+    { name: "SUCCEEDED", tone: "brand", desc: "The run ended without an error. The stop reason says whether the model answered or its answer was cut short." },
     { name: "PAUSED", tone: "info", desc: "A member pressed Pause; the commands running finished first." },
     { name: "STOPPED", tone: "info", desc: "A member pressed Stop now; the model call and the commands were cut." },
-    { name: "FAILED", tone: "neutral", desc: "A model call failed, the budget is spent, the runtime's stream broke or the server lost it." },
+    { name: "FAILED", tone: "neutral", desc: "A model call failed, the budget is spent, the agent went round in circles, the chat no longer fits, the gateway stayed busy, the runtime's stream broke or the server lost it." },
     { name: "TIMED_OUT", tone: "neutral", desc: "The turn's deadline passed; the finished steps stay." },
   ]}
 />

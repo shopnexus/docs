@@ -7,7 +7,7 @@ order: 4
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-03
+updated: 2026-12-08
 related: ["/en/agent/a-question", "/en/agent/control", "/en/agent/runtime", "/en/agent/limits"]
 ---
 
@@ -53,4 +53,4 @@ The files sit under a private prefix of the object store. The media host serves 
 
 A sent file lasts as long as its chat. When the chat is deleted, by a member or after its idle time ([Limits and failures](/en/agent/limits)), its files can no longer be opened and the sweep deletes them within the hour.
 
-The runtime keeps its copy in the chat's workspace, which expires 7 days after the chat's last turn ([The runtime and its sandbox](/en/agent/runtime#the-workspace)). A later turn does not fetch the files again, so the agent may find them gone; the member attaches them again.
+The runtime keeps its copy in the chat's workspace, which the server keeps until the chat is deleted or has saved nothing for 30 days ([The runtime and its sandbox](/en/agent/runtime#the-workspace)). A later turn does not fetch the files again, so after that the agent may find them gone; the member attaches them again.

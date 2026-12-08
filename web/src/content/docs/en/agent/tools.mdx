@@ -7,7 +7,7 @@ order: 1
 audience: [developers, admins]
 type: reference
 readingTime: 6
-updated: 2026-11-30
+updated: 2026-12-08
 related: ["/en/agent/approvals", "/en/agent/runtime", "/en/agent/setup", "/en/api/playground"]
 ---
 
@@ -15,7 +15,7 @@ The model has three tools, all inside its sandbox: `bash` runs a command, `write
 
 ## The shopnexus command
 
-Each tool of the `shopnexus` command is a console operation, named by its `operationId` without "Console": `listConsoleTickets` is `shopnexus listTickets`. A tool takes one input object: the operation's path and query parameters, then its body's fields. The model never says which is which; the runtime splits them when it makes the call.
+Each tool of the `shopnexus` command is a console operation, named by its `operationId` without "Console": `listConsoleTickets` is `shopnexus listTickets`. A tool takes one input object: the operation's path and query parameters, then its body's fields. The model never says which is which; the server splits them when it makes the request.
 
 ```bash
 shopnexus listFeedback kind=bug limit=10          # top-level fields as name=value
@@ -28,15 +28,15 @@ shopnexus listTickets status=open | jq '.items | length'
 
 A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or the whole input is one JSON object; a list or an object goes in JSON. Never a `--flag`. The runtime checks the input against the tool's schema before any call and words a problem as a native tool call's is worded (`invalid input for listOrders: field "limit": got string, want integer`). A tool prints its answer's JSON, so the model can pipe it through `jq` or `rg`. The answer must match the operation's answer schema; one that does not is refused as a fault in the tool. An error goes to stderr with its status and the server's error body, and the command exits 1.
 
-`shopnexus` is one tool source of the runtime, the console's operations ([The runtime and its sandbox](/en/agent/runtime#ways-out)). The runtime lists them with the turn's token from `GET /v1/console/agent/operations` when the turn starts, so a change to the API needs no new build. The command holds no token: it talks to a socket the runtime serves, and the runtime makes the call with the turn's token.
+`shopnexus` is one tool source of the runtime, the console's operations ([The runtime and its sandbox](/en/agent/runtime#ways-out)). The server sends the turn's tools with the turn, made from the operations the turn may call, so a change to the API needs no new build. The command holds no token: it talks to a socket the runtime serves, the runtime hands the call to the server, and the server makes the request with the turn's token.
 
 ## The tool list
 
-The system prompt lists every tool the turn may call, so the model needs no call to learn them. The runtime writes the list after its harness. Each line has the tool, its fields (`?` marks an optional one), the shape of its answer after `→`, `[approval]` when it is a change, and the operation's summary:
+The system prompt lists every tool the turn may call, so the model needs no call to learn them. The runtime writes the list after its harness. Each line has the tool, its fields (`?` marks an optional one), the shape of its answer after `→`, and the operation's summary. Nothing marks a change: the model learns that one waits for a member when it calls it ([Changes and approvals](/en/agent/approvals#the-steps)).
 
 ```text
 listTickets status kind? cursor? limit? → {items[], next_cursor?}: The ticket queue, newest activity first.
-suspendAccount id reason until? → {approval_id, status}: [approval] Suspend a customer account.
+suspendAccount id reason until? → {approval_id, status}: Suspend a customer account.
 ```
 
 A field's allowed values and the answer's full schema stay behind `shopnexus help`. The list follows the agent's capabilities and the member's role, so it reads the same on every turn of the same agent for the same role, which keeps it in the prompt cache.
@@ -93,7 +93,7 @@ The request is validated against the API spec, as any request is. A bad paramete
 The console's guard reads the member again on every call. A member who is no longer active gets nothing, and one whose role is below the route's gets `403 console_forbidden`. The call counts against the member's own rate limit.
 </Step>
 <Step title="The handler">
-A read runs as the member, so the handler's own checks apply: a record the member may not see is `404`, as in the console. A change, an operation the catalog marks `approval` (every method but GET), becomes an approval request instead ([Changes and approvals](/en/agent/approvals)). The gate alone decides which calls are held, from that mark; the guard holds what the gate tells it to, so the model's `[approval]` and what is held never disagree.
+A read runs as the member, so the handler's own checks apply: a record the member may not see is `404`, as in the console. A change, an operation the catalog marks `approval` (every method but GET), becomes an approval request instead ([Changes and approvals](/en/agent/approvals)). The gate alone decides which calls are held, from that mark, and the guard holds what the gate tells it to.
 </Step>
 </Steps>
 

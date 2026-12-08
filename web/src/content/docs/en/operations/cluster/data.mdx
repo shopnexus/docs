@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 10
-updated: 2026-11-28
+updated: 2026-12-08
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/releases", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -139,7 +139,7 @@ The server runs as a `RestateDeployment` named `server` (`restate.dev/v1beta1`),
 - The operator registers each version with the cluster named in `restate.register.cluster` (`restate-<stack>`), with `useHttp11: true`. Each invocation is then its own HTTP request, so a Service spreads invocations evenly over the pods.
 - An invocation that started on one version finishes on that version and never replays on another.
 - Once a version is drained, the operator waits `drainDelaySeconds` (default 300 s; the chart does not set it) and then removes the version and scales its ReplicaSet to zero. `revisionHistoryLimit` (default 10) old ReplicaSets are kept.
-- API traffic, the agent runtime's included, goes through the Service `server-api` on port 8080. It selects the current version only, by its label `shopnexus.id.vn/version`, and sits in wave 3, which waits until the new version's pods are ready. A draining version only finishes its Restate invocations.
+- API traffic goes through the Service `server-api` on port 8080. It selects the current version only, by its label `shopnexus.id.vn/version`, and sits in wave 3, which waits until the new version's pods are ready. A draining version only finishes its Restate invocations.
 
 Run locally, the server registers itself with Restate at start, with `force: true`. Under the operator that registration would overwrite the operator's, so the stack sets `RESTATE_REGISTER: "false"` in the ConfigMap `server-env`. The server then only serves its endpoint on `0.0.0.0:9080` and logs that registration is left to restate-operator.
 
@@ -183,15 +183,16 @@ Garage's web UI runs beside it as the Deployment `garage-webui` (`khairul169/gar
 
 | Bucket | Used by | Access |
 |---|---|---|
-| `shopnexus` | the server's own key (`OBJECT_STORE_ACCESS_KEY`) | web access on: the media host serves `media/` without credentials; `uploads/` needs a presigned URL |
+| `shopnexus` | the server's own key (`OBJECT_STORE_ACCESS_KEY`) | web access on: the media host serves `media/` without credentials; `uploads/` needs a presigned URL; the console agent's files (`agent-files/`) and workspaces (`agent/workspaces/`) are private, and the agent runtime reaches them only at URLs the server presigns |
 | `restate-snapshots` | Restate's key, snapshots under the prefix `<stack>/` | key only |
-| `agent-workspaces` | the agent runtime's key | key only; an object expires 7 days after its last write |
+
+The agent runtime has no bucket and no key. The server keeps each chat's workspace as `agent/workspaces/<conversation>/<version>.tar.zst`, two versions a chat, and signs a GET and a PUT on `http://garage:3900` for each turn. The agent's workspace sweep, an hourly server job, deletes the versions of deleted chats and of chats that saved nothing for 30 days, so the bucket needs no lifecycle rule for them ([The runtime and its sandbox](/en/agent/runtime#the-workspace)).
 
 ### Bucket creation
 
 The server image contains `/objectstore-init`. It works through Garage's admin API with `OBJECT_STORE_ADMIN_ENDPOINT=http://garage:3903` and `OBJECT_STORE_ADMIN_TOKEN`, the admin token. It creates `OBJECT_STORE_BUCKET` and imports `OBJECT_STORE_ACCESS_KEY` with its secret when they are missing, and lets that key read and write that bucket only. It then sets the bucket's CORS rule for the website's origins (`WEBSITE_ORIGINS`), the lifecycle expiry from `OBJECT_STORE_EXPIRE_DAYS` when set, and web access when `OBJECT_STORE_WEBSITE=true`. Garage has no bucket policies, so web access is how `media/` becomes public.
 
-The chart runs it in wave 1 as three jobs: `objectstore-init` with the server's environment and web access on, for `shopnexus`; `objectstore-init-snapshots` with `OBJECT_STORE_BUCKET=restate-snapshots` and Restate's keys; and, when the agent runs, `objectstore-init-agent-workspaces` with the bucket `agent-workspaces`, the agent runtime's keys and the expiry `WORKSPACE_EXPIRE_DAYS` from `env/agent.env`. A second run sets the same state again.
+The chart runs it in wave 1 as two jobs: `objectstore-init` with the server's environment and web access on, for `shopnexus`, and `objectstore-init-snapshots` with `OBJECT_STORE_BUCKET=restate-snapshots` and Restate's keys. A second run sets the same state again.
 
 Garage key IDs are `GK` and 24 hex digits, and Garage never reuses one. A job given a key ID that exists with another secret fails, so a new secret needs a new key ID.
 
@@ -215,7 +216,7 @@ Argo CD applies a stack in waves. It starts a wave only after every resource of 
 |---|---|
 | -1 | Namespace `restate-<stack>` |
 | 0 | `ImageCatalog` and `Cluster` `postgres`, StatefulSet `garage`, Deployment `lgtm`, the SealedSecrets; resources without a wave annotation (ConfigMaps, most Services, NetworkPolicies) |
-| 1 | `RestateCluster`, `Database` `bifrost`, Traefik middlewares, Sync hook jobs `migrate`, `objectstore-init`, `objectstore-init-snapshots`, and `objectstore-init-agent-workspaces` when the agent runs |
+| 1 | `RestateCluster`, `Database` `bifrost`, Traefik middlewares, Sync hook jobs `migrate`, `objectstore-init` and `objectstore-init-snapshots` |
 | 2 | `RestateDeployment`s `server` and `server-ai` with the volume `models`, Deployments `agent`, `bifrost`, `docs`, `garage-webui`, `imgproxy`, `imgproxy-cache`, `pgweb`, the Ingresses and the dashboards' route |
 | 3 | Deployments `website` and `console`, Services `server-api` and `server-mcp` |
 

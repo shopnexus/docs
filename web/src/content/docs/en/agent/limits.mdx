@@ -1,13 +1,13 @@
 ---
 title: Limits and failures
-description: What refuses a question before its turn opens, what ends a turn while it runs, the monthly budget, and how each ending shows in the console and whether the turn can resume.
+description: What refuses a question before its turn opens, what ends a turn while it runs, how a long chat is compacted, the gateway's rate limit, the monthly budget, and how each ending shows in the console and whether the turn can resume.
 group: Inside
 groupOrder: 4
 order: 3
 audience: [developers, admins]
 type: reference
-readingTime: 4
-updated: 2026-12-03
+readingTime: 5
+updated: 2026-12-08
 related: ["/en/agent/control", "/en/agent/setup", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -34,13 +34,36 @@ A rate limit refusal is recorded, and the AI settings count them. A spent budget
 | Limit | Default | When reached |
 |---|---|---|
 | The turn's deadline, the agent's limit from 10 to 300 seconds | 60 seconds | The turn ends `timed_out`; the finished steps stay. <Req id="NFR-PERF-02" /> |
-| A command's timeout | 120 seconds, unless the model sets one | The command is killed; the model reads what it printed and goes on. |
-| The same commands giving the same results | 3 steps in a row | The turn ends with the stop reason `loop`. |
-| The model's output token limit | the model's | The answer is cut; it is stored, and the stop reason is `length`. |
-| The model's context window | the model's | The turn ends with `context_full`. The history is never trimmed, so the member starts a new chat. |
+| A command's timeout | 120 seconds, unless the model sets one | The command goes on in the background as a job; the model reads what it printed so far and goes on, and the job's end comes as a notice. |
+| The same commands giving the same results | 3 steps in a row | The turn ends `failed` with the stop reason `loop`. |
+| The model's output token limit | the agent's, else the model's | The answer is cut; it is stored, and the stop reason is `length`. |
+| The history's size | below the model's context window, which the agent's limits may set | The runtime compacts the history and goes on ([Compaction](#compaction)). Only a history that still does not fit ends the turn `failed` with `context_full`. |
+| The model gateway's rate limit | Bifrost's | The runtime waits as the gateway says and asks again, at most 3 times; then the turn ends `failed` with `rate_limit` ([Rate limits](#rate-limits)). |
 | A workspace's size | 1 GB | The workspace is not saved; the last saved one stays. |
 
-A model call that gets a 429, a 5xx or a dropped connection is tried twice more, one and then two seconds later. A call that still fails ends the turn `failed`, after a `step.failed` event. There is no limit on the number of steps: the deadline and the loop check end a runaway turn.
+A model call that gets a 429, a 5xx or a dropped connection before its answer starts is tried twice more, one and then two seconds later. A call that still fails ends the turn `failed`, after a `step.failed` event, unless it is the gateway's rate limit, below. There is no limit on the number of steps: the deadline and the loop check end a runaway turn.
+
+## Compaction
+
+A chat's history grows with every turn, and each model call sends all of it. Before a call that would reach the runtime's size limit, which stays below the model's context window, the runtime compacts it.
+
+<Steps>
+<Step title="The stream says so">
+The turn's stream sends `compacting`, and the console shows that the agent sums up the chat.
+</Step>
+<Step title="The model writes a summary">
+One model call sums up the history so far: what was asked and done, the decisions and findings, the files in the workspace, what still runs. The last steps stay as they were.
+</Step>
+<Step title="A marker joins the history">
+The stream sends `compacted`, and the next step stores the summary as a marker: a message with its number in the chat and the summary. Every later model call starts from the newest marker instead of the start of the chat. The whole history stays stored, and the chat shows the marker as one line.
+</Step>
+</Steps>
+
+A compaction that fails is not fatal: `compacted` carries its error, the turn goes on, and the runtime tries again before a later call. Only when the model still refuses the history as too long does the turn end with `context_full`, which is now rare. The console then offers **Sum up the chat**, a compaction the member asks for, and the member asks again ([Compact and ask aside](/en/agent/control#compact-and-ask-aside)).
+
+## Rate limits
+
+When Bifrost keeps refusing a model call for its rate limit, the runtime waits as long as the gateway says and asks again, up to 3 times in a turn. Each wait sends a `rate_limit` event with when it asks again, and the console shows that the model is busy and when it tries again. A turn whose calls are still refused after that ends `failed` with the stop reason `rate_limit`, keeping what it found; the member resumes it in a moment.
 
 ## Budgets
 
@@ -54,8 +77,9 @@ The console shows a strip under a turn that did not simply answer, and offers **
 |---|---|---|---|
 | `succeeded` | `done` | nothing: the answer is the ending | no |
 | `succeeded` | `length` | the answer was cut short; ask for the rest | no |
-| `succeeded` | `loop` | it went round in circles | no |
-| `succeeded` | `context_full` | the chat is full; start a new one | no |
+| `failed` | `loop` | it went round in circles; say what to try instead | no |
+| `failed` | `context_full` | the chat no longer fits the agent; **Sum up the chat**, or start a new one | no |
+| `failed` | `rate_limit` | the model stayed busy; what it found is kept | yes |
 | `paused` | `paused` | paused, with the commands it ran | yes |
 | `stopped` | `stopped` | stopped, with the commands it ran | yes |
 | `timed_out` | `deadline` | past its time limit; what it found is kept | yes |

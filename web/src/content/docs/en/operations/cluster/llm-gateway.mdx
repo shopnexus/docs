@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-11-27
+updated: 2026-12-08
 related: ["/en/architecture/ai", "/en/operations/cluster/secrets", "/en/operations/cluster/data", "/en/operations/cluster/runbook", "/en/agent/setup", "/en/architecture/search-and-discovery"]
 ---
 
@@ -157,7 +157,7 @@ The chart gives Bifrost `BIFROST_DB_HOST=postgres-rw`, `BIFROST_DB_USER=bifrost`
 A new `BIFROST_ENCRYPTION_KEY` makes everything Bifrost stored unreadable. On dev it was sealed on the cluster host. Copy it and `BIFROST_ADMIN_PASSWORD` into your `dev.env` before any full `seal dev`; [Runbook](/en/operations/cluster/runbook#bifrosts-encryption-key) has the commands.
 </Callout>
 
-The server reads `GATEWAY_URL=http://bifrost:8080` and `GATEWAY_ADMIN_USERNAME=admin` from `infra/stack/env/server.env`. The agent reads `GATEWAY_BASE_URL=http://bifrost:8080/v1` from `infra/stack/env/agent.env`. The caller keys of the LiteLLM days (`LLM_API_KEY`, `ASSIST_LLM_API_KEY`, `TRUST_LLM_API_KEY`, `EMBED_*_API_KEY`, `AGENT_LLM_API_KEY`) are gone from `server-secrets` and `agent-secrets`.
+The server reads `GATEWAY_URL=http://bifrost:8080` and `GATEWAY_ADMIN_USERNAME=admin` from `infra/stack/env/server.env`. The agent reads `MODEL_BASE_URL=http://bifrost:8080/v1` from `infra/stack/env/agent.env`, and gets each turn's model and key from the server. The caller keys of the LiteLLM days (`LLM_API_KEY`, `ASSIST_LLM_API_KEY`, `TRUST_LLM_API_KEY`, `EMBED_*_API_KEY`, `AGENT_LLM_API_KEY`) are gone from `server-secrets`, and the agent has no Secret at all.
 
 ## Network
 

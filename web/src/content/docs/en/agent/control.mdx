@@ -1,13 +1,13 @@
 ---
 title: Pause, stop, steer and resume
-description: The controls of a running turn, what each does on the runtime, how a member's message reaches a turn that is still working, and how a turn that ended goes on.
+description: The controls of a running turn, what each does on the runtime, how a member's message reaches a turn that is still working, how a turn that ended goes on, and the two commands that sum up a chat or ask aside of it.
 group: A turn
 groupOrder: 2
 order: 2
 audience: [developers]
 type: concept
-readingTime: 4
-updated: 2026-12-03
+readingTime: 5
+updated: 2026-12-08
 related: ["/en/agent/a-question", "/en/agent/approvals", "/en/agent/limits"]
 ---
 
@@ -21,7 +21,7 @@ stateDiagram-v2
   running --> succeeded: the run ended
   running --> paused: Pause
   running --> stopped: Stop now
-  running --> failed: error, budget spent
+  running --> failed: error, budget, loop, context full, rate limit
   running --> timed_out: deadline passed
   paused --> running: Resume
   stopped --> running: Resume
@@ -48,8 +48,29 @@ A steer that arrives while the model is writing its answer is not lost: the turn
 
 ## Resume
 
-Resume runs the latest turn again under the same id, as if it had never stopped. The server mints a new token and a new deadline, and the turn takes the agent's capabilities as they are now. When a member decided changes the agent asked for since the turn ended, a message saying what became of each joins the history first. The runtime then goes on from the history as stored, which may end with commands' results the model has not read yet. The stream sends `turn.resumed` with the member who pressed it.
+Resume runs the latest turn again under the same id, as if it had never stopped. The server mints a new token and a new deadline, and the turn takes the agent's capabilities as they are now. When a member decided changes the agent asked for and the agent was not told yet, the decisions go with the run, and the runtime adds a notice of each before the first model call ([Changes and approvals](/en/agent/approvals#what-the-agent-learns)). The runtime then goes on from the history as stored, which may end with commands' results the model has not read yet. The stream sends `turn.resumed` with the member who pressed it.
 
 If the runtime refuses the resumed run, the turn goes back to the state it was in.
 
-Resume is also how a turn goes on after its approvals were decided: approving a change does not wake the turn by itself. A new question works as well, since its context carries the decisions too.
+A decision made while a turn runs reaches that turn at once, as a steer. In a chat with no turn running, approving a change does not start one: **Resume** or a new question carries the decisions.
+
+## Compact and ask aside
+
+Two commands of the ask box work on the chat rather than in it. Both count against the same 30 a minute as questions and steers, and both need a chat with at least one turn.
+
+| Command | Endpoint | Effect |
+|---|---|---|
+| `/compact` *what to keep* | `POST …/conversations/{id}/compact {focus}` | Opens a turn that only sums up the chat, and answers `202 {conversation_id, turn_id}`. |
+| `/btw` *question* | `POST …/conversations/{id}/aside {question}` | Answers a question about the chat at once, and adds nothing to it. |
+
+### Compact
+
+A compaction is a turn of its own, run by the agent of the chat's last turn. The model writes a summary of the history so far, keeping in full what the focus names (at most 2000 characters, such as "the refunds of order SN-7"). The summary joins the history as a marker, and later turns start from it, so the chat has room again. The console follows the turn as any other: the stream sends `compacting`, then `compacted`, then the step that stores the marker and `turn.finished`. The chat shows the marker as one line, with the summary behind **Show summary**.
+
+The runtime also compacts by itself once the history nears the model's context ([Limits and failures](/en/agent/limits#compaction)). A compaction is refused while a turn runs (`409 agent_turn_in_progress`), and in a chat with no turn or whose history ends with a marker (`409 agent_nothing_to_compact`).
+
+### Ask aside
+
+`/btw` asks the agent about the chat without adding to it: what it did, why, or how far it got. The model answers from the history in one call, with no command, and the console shows the answer in a side panel that keeps it nowhere. While a turn runs, the question goes to that turn through the runtime, which answers from the turn so far and lets it go on as it was. With no turn running, the agent of the last turn answers in a run of one model call that the server does not store. The answer takes at most 2 minutes; a failed model call comes back as the answer's error.
+
+A question has at most 8000 characters, and one empty once trimmed is `422 agent_input_rejected`. A chat with no turn yet is `409 agent_conversation_empty`.

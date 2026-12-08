@@ -1,0 +1,121 @@
+---
+title: The internet and secrets
+description: How an agent an admin lets online reaches a host, how a member allows or declines one it does not list, and how a key a member gives a chat reaches the agent's commands without the agent ever reading it.
+group: A turn
+groupOrder: 2
+order: 5
+audience: [developers, admins]
+type: concept
+readingTime: 6
+updated: 2026-12-08
+related: ["/en/agent/setup", "/en/agent/runtime", "/en/agent/approvals", "/en/operations/cluster/networking"]
+---
+
+An agent has no internet unless an admin turns it on in its settings. With it on, the agent's commands reach the hosts its settings list, and ask a member in the chat for any other. A member can also give a chat secrets, such as an API key, which the agent's commands use and the agent never reads. <Req id="UC-MOD-08" />
+
+## Reaching a host
+
+The sandbox still has no network of its own. A command's HTTP and HTTPS connections go through a proxy in the runtime, which decides per host. It refuses a private address (loopback, the cluster's ranges, the cloud's metadata address) whatever the settings say, and checks the address it dials, so a name cannot point somewhere else between the check and the connection.
+
+| The host | What happens |
+|---|---|
+| One of the agent's hosts | The connection goes. An agent lists at most 50: a name (`api.example.com`), its subdomains (`*.example.com`), or a name with a port other than 443 and 80 (`example.com:8443`). |
+| One a member allowed for this chat | The connection goes, on every later turn of the chat. |
+| Any other public host | The command waits while a member is asked in the chat. |
+| A private address | Refused. The agent reads why, in the command's result. |
+
+## Asking a member
+
+```mermaid title="A host the agent does not list"
+sequenceDiagram
+  participant R as Runtime
+  participant S as Server
+  participant C as Console
+  participant M as Member
+  R->>S: egress ask {host, port, commands}
+  S->>S: store the ask, asked
+  S-->>C: egress.ask: a card in the chat
+  M->>C: Allow once, Allow in this chat, or Decline
+  C->>S: POST …/egress-asks/{id}/answer
+  S-->>C: egress.answered
+  S-->>R: allowed, or declined with the reason
+  R->>R: the command goes on, or reads the decline
+```
+
+<Steps>
+<Step title="The runtime asks">
+A command connects to a host the turn does not allow yet. The runtime asks the server, with the host, the port and the commands running at that moment, since one of them wants the host. The server stores the ask as `asked`, with the names of the chat's secrets, and the turn's stream sends `egress.ask`. Connections to the same host wait on the same ask.
+</Step>
+
+<Step title="The console shows a card">
+The card names the host, lists the running commands, and, when the chat holds secrets, names them, so the member allows only a host a key is meant for. Any member who may open the chat may answer it.
+</Step>
+
+<Step title="A member answers">
+- **Allow once**: the turn reaches the host until it ends.
+- **Allow in this chat**: the host is stored with the chat, and every later turn reaches it without asking. The chat's key button lists these hosts, and a member can take one back, so the next turn asks again.
+- **Decline**, with an optional reason of up to 500 characters: the host stays declined for the rest of the turn, and the agent reads the reason.
+
+The stream sends `egress.answered`, and the card becomes one line in the run. An ask already answered, or whose turn ended, is `409 agent_egress_answered`.
+</Step>
+
+<Step title="An ask nobody answers expires">
+When the turn ends first, or no member answers within 10 minutes, the ask becomes `expired`, and the agent reads why as a decline. A turn's deadline is at most 5 minutes, so in practice the turn's end comes first.
+</Step>
+</Steps>
+
+## Secrets
+
+A secret is a name and a value that a member gives a chat: a key for an outside API, a password for a file. The key button in the ask box opens the chat's secrets. A member adds one with its name and value, replaces a value, or removes a secret. The value is never shown again once added.
+
+<Steps>
+<Step title="The server keeps it sealed">
+The server stores each value encrypted, bound to its chat and its name, under a key it derives from its carrier token key and uses for nothing else. A secret lasts as long as its chat, or until a member removes it. Listing a chat's secrets gives names and who added them, never values.
+</Step>
+
+<Step title="Every turn carries it">
+The server sends the chat's secrets with every turn, and the runtime sets each as an environment variable of the turn's sandbox. A secret added while a turn runs reaches the next turn. The agent reads the names and uses the values in its commands as `$NAME`; a program that reads its key from the environment finds it there by itself.
+</Step>
+
+<Step title="The runtime hides every value">
+Wherever a value would reach the model, the runtime writes `[hidden: NAME]` instead: in commands' output, in the files of saved output, in notices and in each event the server stores and the console shows. So is any run of 12 bytes or more of a value, so a value cut at the edge of an excerpt or printed in parts stays hidden. The model therefore never reads a value, and neither does the history.
+</Step>
+
+<Step title="A member names a secret by its mark">
+To mean a secret in a message, a member writes its mark, `[hidden: NAME]`, which the panel's **Insert** puts in the ask box. The console draws each mark as a key chip, in a member's message and in the agent's answer alike.
+</Step>
+</Steps>
+
+| Rule | Refused with |
+|---|---|
+| A name is capitals, digits and underscores, at most 64 characters, and not one the sandbox sets itself, such as `PATH`, `HOME` or the proxy's variables | `422 agent_secret_invalid` |
+| A value has 8 bytes to 4 KB | `422 agent_secret_invalid` |
+| A chat holds at most 20 secrets | `409 agent_secrets_full` |
+
+### Secrets and the internet
+
+A value reaches another host only if a command sends it there. Every host an agent reaches unasked is one its settings or the chat's members named; any other is asked, and the card names the chat's secrets. A page the agent reads that tells it to send a key elsewhere therefore meets a member first.
+
+What the runtime does not hide:
+
+- **A shopnexus command's input.** The agent may pass `$NAME` to a command, and the server gets the real value. A change that carries one keeps it in its approval.
+- **A file the agent writes.** A config file with the value holds the real value in the chat's workspace.
+- **An image.** A value drawn in an image the agent looks at is not hidden.
+
+## Endpoints
+
+| Endpoint | What it does |
+|---|---|
+| `POST /v1/console/agent/egress-asks/{id}/answer` | Answers an ask: `{allow: true, scope: "once" \| "conversation"}`, or `{allow: false, reason?}`. |
+| `GET /v1/console/agent/conversations/{id}/hosts` | Lists the hosts members allowed for the chat. |
+| `DELETE /v1/console/agent/conversations/{id}/hosts/{host}` | Takes a host from the chat's later turns. |
+| `GET /v1/console/agent/conversations/{id}/secrets` | Lists the chat's secrets by name. |
+| `PUT /v1/console/agent/conversations/{id}/secrets/{name}` | Adds a secret, or a new value for one: `{value}`. |
+| `DELETE /v1/console/agent/conversations/{id}/secrets/{name}` | Removes a secret from the chat's next turns. |
+
+An ask or a chat the member may not open is `404`, as `agent_egress_ask_not_found` or `agent_conversation_not_found`. A turn's token reaches none of these: only a member answers an ask or gives a secret.
+
+## Known limits
+
+- In the cluster, the runtime's pod reaches public addresses on ports 443 and 80 only ([Networking](/en/operations/cluster/networking#networkpolicy)). A host listed with another port is allowed by the runtime and then dropped by the pod's network.
+- A helper the agent starts gets no internet, even when the agent has it ([The runtime and its sandbox](/en/agent/runtime#helpers)).

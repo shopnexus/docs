@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 7
-updated: 2026-11-28
+updated: 2026-12-08
 related: ["/en/get-started/quick-start", "/en/operations/testing", "/en/operations/configuration", "/en/operations/monitoring"]
 ---
 
@@ -52,11 +52,11 @@ Dev answers on port 56481 and prod on 56480, for example `http://api.shopnexus.l
 | Grafana | The otel-lgtm image: logs, traces and metrics from the server, with the cluster's dashboards and alert rules. Alerts here notify no one. |
 | Server | One process with every module, including module ai and its models. |
 | Website, console, docs | The three web apps. |
-| Console agent | The runtime the server hands console agent runs to (`agent-dev` or `agent-prod`), built from the agent's submodule. It keeps no state but each chat's workspace in Garage, installs packages through `package-proxy-dev` or `package-proxy-prod`, and calls the server's API with each turn's token. |
+| Console agent | The runtime the server hands console agent runs to (`agent-dev` or `agent-prod`), built from the agent's submodule. It holds no key: it fetches and saves each chat's workspace at URLs the server presigns on the stack's Garage, installs packages through `package-proxy-dev` or `package-proxy-prod`, and reaches the internet for the hosts a turn may reach. The server runs each turn's tool calls itself. |
 
 Before the server starts, one-off jobs prepare the stack:
 
-- The first start writes the server's keys into the stack's keys volume: the JWT key, the console key, the OTP key, the carrier token key, the two agent tokens and Restate's identity key. Bifrost's admin password and encryption key join them. Keys already there stay.
+- The first start writes the server's keys into the stack's keys volume: the JWT key, the console key, the OTP key, the carrier token key and Restate's identity key. Bifrost's admin password and encryption key join them. Keys already there stay.
 - Bifrost's database is created, migrations apply and the object store's bucket is prepared.
 - Module ai's model files are fetched into the stack's models volume, about 5 GB the first time. Files already there stay.
 

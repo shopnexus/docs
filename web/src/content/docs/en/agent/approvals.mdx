@@ -7,7 +7,7 @@ order: 3
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-12-02
+updated: 2026-12-08
 related: ["/en/agent/tools", "/en/agent/control", "/en/architecture/console"]
 ---
 
@@ -21,29 +21,32 @@ sequenceDiagram
   participant M as Member
   R->>S: shopnexus suspendAccount id=… reason=…
   S->>S: capability, spec, the member's role
-  S-->>R: 202 {approval_id, status: pending}
+  S->>S: store the request
+  S-->>R: awaiting: waits for a member, has not run
   S-->>C: approval event: a card in the chat
   M->>C: Approve
   C->>S: POST …/approvals/{id}/approve
   S->>S: both sides still may: the asker and the approver
   S->>S: run the stored request as the approver
   S-->>C: approval event: approved or failed
-  Note over R,S: the next question or a resume tells the agent
+  S->>R: the decision, as a steer of the running turn or with the next one
 ```
 
 ## The steps
 
 <Steps>
 <Step title="The agent asks">
-The command list marks each change `[approval]`. The agent calls it like any other command. The server checks it as it checks every call ([Commands and capabilities](/en/agent/tools#the-gate)): the agent holds the capability, the request fits the API spec, and the member is active and their role may use the route. A request that fails a check is refused there, and no approval is made.
+The agent calls a change like any other command; nothing in its command list marks it. The server checks it as it checks every call ([Commands and capabilities](/en/agent/tools#the-gate)): the agent holds the capability, the request fits the API spec, and the member is active and their role may use the route. A request that fails a check is refused there, and no approval is made.
 </Step>
 
 <Step title="The server holds it">
-The server stores the request as it would have run: the method, the path with its query, the body, and the content type, idempotency key and version headers. The approval's id is the request's idempotency key when the agent sent none, so running it twice is the same request. The agent gets `202 {approval_id, status: "pending"}`, and the turn's stream sends an `approval` event.
+The server stores the request as it would have run: the method, the path with its query, the body, and the content type, idempotency key and version headers. It also keeps the call the request came from, the command and its input, so the decision can reach the agent as that call's outcome. The approval's id is the request's idempotency key when the agent sent none, so running it twice is the same request. The turn's stream sends an `approval` event.
+
+The call answers the runtime `awaiting`. The command prints nothing on stdout and exits 1, so a pipe or an `&&` after it stops there and nothing runs on a placeholder. The model reads, on stderr, the approval's id and that the change waits for a person: it has not run, it must not be run again or done another way, the decision will come as a message, and the member should be told it waits.
 </Step>
 
 <Step title="The agent goes on">
-A held change is not done, and later reads do not show it. The runtime's instructions tell the model to gather what it needs first, ask for its changes together near the end, and tell the member which ones wait for them. That is advice, not a rule: the model may ask for a change at any point.
+A held change is not done, and later reads do not show it. The turn does not wait for it: the agent goes on with the work that does not depend on the change, answers, and tells the member which changes wait for them. It may ask for a change at any point.
 </Step>
 
 <Step title="A member decides">
@@ -63,12 +66,22 @@ Approving does not depend on the turn: the turn may have ended long before, and 
 
 ## What the agent learns
 
-The agent hears of decisions in two ways:
+Each decision reaches the agent once, as the outcome of the call that asked for it:
 
-- **In the next message.** The next question, or a resume, carries a context listing the changes decided since the agent last worked: each operation and path with `approved`, `rejected` or `failed`, and for a failed one the status and the first 300 characters of the answer. Each decision is told once.
-- **When it looks.** `shopnexus listAgentApprovals` lists the chat's approvals with their status, during the turn.
+| Decision | What the agent reads |
+|---|---|
+| Approved | The change was approved and has run, with the request's answer, so the agent can use it, such as a new reply's id. |
+| Failed | The change was approved but its request failed, with the status and the answer. |
+| Rejected | A member rejected it in the console, so it did not run; the agent does not try it again or another way. |
 
-Approving does not resume the turn. A member who wants the agent to go on presses **Resume** or asks again ([Pause, stop, steer and resume](/en/agent/control#resume)).
+The runtime writes it as a notice that names the command and its input, and the time it was decided, so it stands alone in the history and two waiting changes are told apart. When it arrives depends on the chat:
+
+- **A turn is running.** The server hands the decision to that turn at once, as a steer, and the notice joins before its next model call. A turn that already answered goes on to read it.
+- **No turn is running.** The decision waits for the chat's next question or **Resume**, and the notice joins before that turn's first model call. A steer the runtime refused, because the turn had just ended there, is told this way too.
+
+The agent can also look: `shopnexus listAgentApprovals` lists the chat's approvals with their status.
+
+Approving does not start a turn. A member who wants the agent to go on in a chat with no turn running presses **Resume** or asks again ([Pause, stop, steer and resume](/en/agent/control#resume)).
 
 ## Endpoints
 

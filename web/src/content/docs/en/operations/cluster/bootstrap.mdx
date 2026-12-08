@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: tutorial
 readingTime: 12
-updated: 2026-11-28
+updated: 2026-12-08
 related: ["/en/operations/cluster", "/en/operations/cluster/networking", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -198,7 +198,7 @@ go -C infra run ./cmd/seal prod     # creates prod.env and stops
 go -C infra run ./cmd/seal prod     # after filling prod.env
 ```
 
-A second run keeps the keys already in `<stack>.env`, so it seals the same values. Each successful run writes six SealedSecrets to `infra/stack/secrets/<stack>/`: `server-secrets.yaml`, `agent-secrets.yaml`, `restate-secrets.yaml`, `garage-secrets.yaml`, `bifrost-secrets.yaml` and `bifrost-db.yaml`. A stack with `lgtm.telegram: true` also needs `grafana-secrets.yaml`, with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, which you seal by hand with `kubeseal`. Commit and push them:
+A second run keeps the keys already in `<stack>.env`, so it seals the same values. Each successful run writes five SealedSecrets to `infra/stack/secrets/<stack>/`: `server-secrets.yaml`, `restate-secrets.yaml`, `garage-secrets.yaml`, `bifrost-secrets.yaml` and `bifrost-db.yaml`. A stack with `lgtm.telegram: true` also needs `grafana-secrets.yaml`, with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, which you seal by hand with `kubeseal`. Commit and push them:
 
 ```bash title="Terminal"
 git add infra/stack/secrets/dev infra/stack/secrets/prod
