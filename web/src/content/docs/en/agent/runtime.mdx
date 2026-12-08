@@ -105,7 +105,7 @@ The reason is the data. A listing's description or a buyer's message can carry a
 An admin can let an agent start helpers (subagents) in its settings. The model starts one with a task when its instructions or the member ask for it, for work too long to read in one pass, and goes on while it runs. Each helper is a model loop of its own:
 
 - It reads its task alone, not the chat.
-- It reads the turn's workspace and cannot change it. It gets none of the shopnexus commands, no internet and no helpers of its own, so the agent fetches what a helper is to read into the workspace first.
+- It reads the turn's workspace and cannot change it. It gets the shopnexus commands that only read (the ones that need no approval), but none that change something, no internet and no helpers of its own. What it is to read from the internet the agent fetches into the workspace first.
 - Its answer comes back to the agent as a message, and the turn waits for every helper it started before it ends.
 
 The turn's stream sends `subagent.started` with the helper's id and task, `subagent.step` for each step it finishes, and `subagent.ended` with its answer or error, and the console shows each helper as a line of the run. A helper's own steps stay out of the chat's history.
