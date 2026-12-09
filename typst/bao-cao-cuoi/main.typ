@@ -122,6 +122,7 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
   columns: (auto, 1.4fr, 1.6fr),
   table.header([Viết tắt], [Cụm từ đầy đủ], [Ý nghĩa]),
   [AD], [Activity Diagram], [Sơ đồ hoạt động (mã AD-xx)],
+  [ADR], [Architecture Decision Record], [Quyết định kiến trúc (mã ADR-xxxx)],
   [AI], [Artificial Intelligence], [Trí tuệ nhân tạo],
   [API], [Application Programming Interface], [Giao diện lập trình ứng dụng],
   [B2C], [Business to Consumer], [Giao dịch giữa doanh nghiệp và người tiêu dùng],
@@ -130,6 +131,7 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
   [C2C], [Consumer to Consumer], [Giao dịch giữa các cá nhân],
   [COD], [Cash on Delivery], [Thanh toán khi nhận hàng],
   [CSDL], [], [Cơ sở dữ liệu],
+  [FR], [Functional Requirement], [Yêu cầu chức năng (mã FR-xx)],
   [GHN], [Giao Hàng Nhanh], [Hãng vận chuyển],
   [GHTK], [Giao Hàng Tiết Kiệm], [Hãng vận chuyển],
   [GPS], [Global Positioning System], [Hệ thống định vị toàn cầu],
@@ -138,12 +140,12 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
   [nDCG], [Normalized Discounted Cumulative Gain], [Độ đo chất lượng xếp hạng có chuẩn hóa],
   [NFR], [Non-Functional Requirement], [Yêu cầu phi chức năng (mã NFR-xx)],
   [OTP], [One-Time Password], [Mã dùng một lần],
-  [REQ], [Requirement], [Yêu cầu chức năng (mã REQ-xx)],
   [RRF], [Reciprocal Rank Fusion], [Hợp nhất xếp hạng theo nghịch đảo thứ hạng],
   [SDK], [Software Development Kit], [Bộ công cụ phát triển phần mềm],
   [SMS], [Short Message Service], [Tin nhắn văn bản],
   [TC], [Test Case], [Ca kiểm thử (mã TC-xx)],
   [TMĐT], [], [Thương mại điện tử],
+  [TOTP], [Time-based One-Time Password], [Mã dùng một lần theo thời gian],
   [UC], [Use Case], [Ca sử dụng (mã UC-xx)],
   [UML], [Unified Modeling Language], [Ngôn ngữ mô hình hóa thống nhất],
 )
@@ -170,7 +172,7 @@ Về tình hình nghiên cứu, các nền tảng lớn trong nước giải quy
 
 Đối tượng nghiên cứu là quy trình mua bán giữa các cá nhân, các tác nhân tham gia (người mua, người bán, hãng vận chuyển, điều phối viên, quản trị viên) và các quy tắc nghiệp vụ giúp hai bên tin nhau khi hệ thống không giữ tiền. Phạm vi gồm hệ thống dịch vụ nền, ứng dụng Android và website cho người dùng, và trang điều hành cho nhân viên; không gồm thanh toán tạm giữ, ứng dụng iOS, giao hàng quốc tế, gian hàng doanh nghiệp, và việc ký hợp đồng đối tác, kết nối với hệ thống thật của hãng vận chuyển.
 
-Phương pháp thực hiện gồm các bước sau. Nhóm khảo sát thói quen mua bán giữa các cá nhân và các nền tảng đang có để rút ra những rủi ro chính của người mua và người bán. Từ đó nhóm mô hình hóa nghiệp vụ bằng UML với sơ đồ ca sử dụng, sơ đồ hoạt động và sơ đồ trạng thái, và ghi các quy tắc nghiệp vụ thành danh mục có mã. Hệ thống được chia theo phân hệ nghiệp vụ để mỗi nhóm quy tắc có một nơi chịu trách nhiệm. Công việc chia thành ba giai đoạn bốn tuần, mỗi giai đoạn kết thúc bằng một phiên bản chạy được. Ở giai đoạn 2, khi nối ứng dụng với dữ liệu thật, nhóm rút gọn một số phần của mô hình nghiệp vụ (mục 1.3). Cuối cùng, hệ thống được kiểm thử theo kịch bản nghiệp vụ, đi từ đăng tin đến giao nhận và đánh giá.
+Phương pháp thực hiện gồm các bước sau. Nhóm khảo sát thói quen mua bán giữa các cá nhân và các nền tảng đang có để rút ra những rủi ro chính của người mua và người bán. Từ đó nhóm mô hình hóa nghiệp vụ bằng UML với sơ đồ ca sử dụng, sơ đồ hoạt động và sơ đồ trạng thái, và ghi các quy tắc nghiệp vụ thành danh mục có mã. Hệ thống được chia theo module nghiệp vụ để mỗi nhóm quy tắc có một nơi chịu trách nhiệm. Công việc chia thành ba giai đoạn bốn tuần, mỗi giai đoạn kết thúc bằng một phiên bản chạy được. Ở giai đoạn 2, khi nối ứng dụng với dữ liệu thật, nhóm rút gọn một số phần của mô hình nghiệp vụ (mục 1.3). Cuối cùng, hệ thống được kiểm thử theo kịch bản nghiệp vụ, đi từ đăng tin đến giao nhận và đánh giá.
 
 Ngoài phần mở đầu và kết luận, đồ án gồm sáu chương. Chương 1 trình bày bối cảnh, khảo sát và mô hình nghiệp vụ đề xuất. Chương 2 trình bày cơ sở lý thuyết và công nghệ. Chương 3 phân tích và đặc tả yêu cầu. Chương 4 trình bày thiết kế kiến trúc, dữ liệu và luồng xử lý. Chương 5 mô tả việc hiện thực và triển khai. Chương 6 trình bày kiểm thử và đánh giá.
 
@@ -183,22 +185,25 @@ Ngoài phần mở đầu và kết luận, đồ án gồm sáu chương. Chư�
   align: (center, left, left, center, center),
   table.header([STT], [Nội dung công việc], [Người thực hiện], [Thời gian (tuần)], [Mức độ hoàn thành]),
   [1], [Khảo sát giao dịch C2C, xây dựng mô hình nghiệp vụ], [Cả nhóm], [1], [Hoàn thành],
-  [2], [Phân tích, đặc tả ca sử dụng, quy tắc nghiệp vụ, yêu cầu], [Cả nhóm], [1–2], [Hoàn thành],
-  [3], [Thiết kế tổng thể hệ thống và chia phân hệ nghiệp vụ], [Đậu Văn Đăng Khoa], [2–3], [Hoàn thành],
+  [2], [Phân tích, đặc tả ca sử dụng, quy tắc nghiệp vụ, yêu cầu phi chức năng], [Cả nhóm], [1–2], [Hoàn thành],
+  [3], [Thiết kế tổng thể: các module nghiệp vụ, sự kiện, quy trình bền với Restate], [Đậu Văn Đăng Khoa], [2–3], [Hoàn thành],
   [4], [Nguyên mẫu toàn bộ màn hình ứng dụng Android, design system], [Nguyễn Tấn Khoa], [1–4], [Hoàn thành],
-  [5], [Phân hệ tài khoản, đăng nhập và tài khoản nhân viên], [Đậu Văn Đăng Khoa], [2–6], [Hoàn thành],
-  [6], [Phân hệ tin đăng, ảnh; AI điền tin và gợi ý giá], [Hồ Công Toản], [2–7], [Hoàn thành],
-  [7], [Phân hệ trò chuyện, trả giá và đơn COD], [Đậu Văn Đăng Khoa, Nguyễn Tấn Khoa], [3–8], [Hoàn thành],
-  [8], [Phân hệ vận chuyển, kết nối GHTK, GHN], [Đậu Văn Đăng Khoa], [6–7], [Hoàn thành],
-  [9], [Phân hệ tìm kiếm và khám phá], [Hồ Công Toản], [5–7], [Hoàn thành],
+  [5], [Module tài khoản, đăng nhập, phiên và tài khoản nhân viên có TOTP], [Đậu Văn Đăng Khoa], [2–6], [Hoàn thành],
+  [6], [Module tin đăng, ảnh và video; AI đọc tin, gợi ý giá; nhập tin Chợ Tốt], [Hồ Công Toản], [2–7], [Hoàn thành],
+  [7], [Module trò chuyện, trả giá và đơn COD], [Đậu Văn Đăng Khoa, Nguyễn Tấn Khoa], [3–8], [Hoàn thành],
+  [8], [Module vận chuyển, kết nối GHTK, GHN trên tài khoản người bán], [Đậu Văn Đăng Khoa], [6–7], [Hoàn thành],
+  [9], [Module tìm kiếm và khám phá: từ khóa, ngữ nghĩa, ảnh, theo dõi tìm kiếm], [Hồ Công Toản], [5–7], [Hoàn thành],
   [10], [Đánh giá hai chiều, uy tín, cảnh báo lừa đảo, báo cáo vi phạm, thông báo], [Hồ Công Toản], [6–8], [Hoàn thành],
-  [11], [Nối ứng dụng Android với hệ thống], [Nguyễn Tấn Khoa], [6–8], [Hoàn thành],
+  [11], [Nối ứng dụng Android với hệ thống, sinh mã từ OpenAPI], [Nguyễn Tấn Khoa], [6–8], [Hoàn thành],
   [12], [Website cho người mua và người bán], [Nguyễn Tấn Khoa], [7–9], [Hoàn thành],
-  [13], [Phiếu hỗ trợ, trang điều hành và trợ lý AI cho nhân viên], [Đậu Văn Đăng Khoa, Hồ Công Toản], [7–10], [Hoàn thành],
-  [14], [Đẩy tin và gói người bán], [Hồ Công Toản], [9–11], [Đã thiết kế, chưa phát hành],
-  [15], [Kiểm thử theo kịch bản nghiệp vụ, đo chất lượng tìm kiếm], [Cả nhóm], [8–11], [Hoàn thành],
-  [16], [Triển khai hệ thống trên cụm máy chủ], [Đậu Văn Đăng Khoa], [5–12], [Hoàn thành],
-  [17], [Viết báo cáo đồ án], [Cả nhóm], [11–12], [Hoàn thành],
+  [13], [Phiếu hỗ trợ, góp ý và trang điều hành cho nhân viên], [Đậu Văn Đăng Khoa, Hồ Công Toản], [7–10], [Hoàn thành],
+  [14], [Trợ lý AI của trang điều hành trên den: sandbox, phê duyệt thay đổi, tệp, internet], [Đậu Văn Đăng Khoa, Hồ Công Toản], [9–12], [Hoàn thành],
+  [15], [Cổng AI Bifrost, hạn mức chi phí và cài đặt AI], [Đậu Văn Đăng Khoa, Hồ Công Toản], [10–11], [Hoàn thành],
+  [16], [Đẩy tin, thanh toán qua VNPay], [Hồ Công Toản], [9–11], [Hoàn thành],
+  [17], [Kiểm thử đầu-cuối, kiểm thử tải, đo chất lượng tìm kiếm], [Cả nhóm], [8–12], [Hoàn thành],
+  [18], [Triển khai trên cụm Kubernetes với Argo CD, giám sát hệ thống], [Đậu Văn Đăng Khoa], [5–12], [Hoàn thành],
+  [19], [Trang tài liệu hệ thống, giao diện tiếng Anh], [Đậu Văn Đăng Khoa, Nguyễn Tấn Khoa], [11–12], [Hoàn thành],
+  [20], [Viết báo cáo đồ án], [Cả nhóm], [11–12], [Hoàn thành],
 )
 
 // ---- Các chương (template tự ngắt trang trước mỗi chương) --

@@ -104,7 +104,7 @@
     columns: (auto, 1fr, 2.4cm, 3.4cm),
     inset: (x: 6pt, y: 3pt),
     align: (left + top, left + top, left + top, left + top),
-    table.header([Mã], [Yêu cầu], [Phân hệ], [UC liên quan]),
+    table.header([Mã], [Yêu cầu], [Module], [UC liên quan]),
     .._live(req.fr).map(f => (
       _id(f.id), [#f.text.vi], [#f.module],
       _ucs(f),
