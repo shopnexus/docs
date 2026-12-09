@@ -48,18 +48,19 @@ A name without an extension takes the file's own. The runtime hands the call to 
 
 The server:
 
-1. refuses a directory, an empty file and a file over 50 MB, with a line the model reads;
-2. reads the file's first bytes for its type ([Formats](#formats));
-3. stores the bytes under a private key of the object store, as it stores a member's attachment;
-4. records the file as the chat's, with the turn and the call that sent it;
-5. adds `file.sent` to the turn's stream, with the file's id, name, size and type;
-6. answers the call with the name, size and type, which the model reads.
+1. answers at once with the file a run of the same call already sent, and downloads nothing;
+2. refuses a directory, an empty file and a file over 50 MB, with a line the model reads;
+3. reads the file's first bytes for its type ([Formats](#formats));
+4. stores the bytes under a private key of the object store, as it stores a member's attachment, and checks them against the digest the runtime gave, so a download cut short or broken is never kept;
+5. records the file as the chat's, with the turn and the call that sent it;
+6. adds `file.sent` to the turn's stream, with the file's id, name, size and type;
+7. answers the call with the name, size and type, which the model reads.
 
-A call the runtime runs again after it already stored its file sends nothing new: the turn and the call make the file's key, so the second run answers with the first file. A file that could not be stored fails the call, and the model reads that it may try again later.
+The turn and the call make the file's key, so a call the runtime runs again, after a crash or while the first run still works, keeps one file: the second run answers with the first's file and adds `file.sent` again, which the console shows once. A file that could not be stored, or whose bytes miss their digest, fails the call, and the model reads that it may try again.
 
 ## In the chat
 
-The console shows each file the turn sent as a card under the answer: an icon for its kind, its extension, its name, its kind and size, and Download. An image or a PDF opens over the chat in the preview a member's attachments use, with Download there too. The work list names each call as "Sent you", with the file's name.
+The console shows each file the turn sent as a card under the answer: an icon for its kind, its extension, its name, its kind and size, and Download. An image or a PDF opens over the chat in the preview a member's attachments use, with Download there too. On a touch or narrow screen a PDF is saved instead, as phone browsers do not show one in the page. The work list names each call as "Sent you", with the file's name.
 
 The chat's view lists each turn's files (`files` on the turn), so a reload or another member opening the chat shows them. A followed turn adds each card as its `file.sent` arrives.
 
