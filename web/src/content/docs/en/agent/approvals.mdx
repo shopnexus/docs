@@ -7,11 +7,13 @@ order: 3
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-10
 related: ["/en/agent/tools", "/en/agent/control", "/en/architecture/console"]
 ---
 
 Any console operation that is not a GET changes something: suspending an account, replying on a ticket, hiding a listing. When the agent calls one, it does not run. It becomes an approval request in the chat, and a member approves or rejects it. <Req id="BR-MOD-03" /> <Req id="UC-MOD-08" />
+
+A connector's tool that is not read-only waits the same way, and approving it runs the call on the connector's server ([Connectors](/en/agent/connectors#approving-a-connectors-call)).
 
 ```mermaid title="A change, from the agent's call to the member's decision"
 sequenceDiagram

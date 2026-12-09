@@ -38,6 +38,8 @@ A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or
 
 An agent with web search has a third source, `web`, with one tool: `web search query="…"` prints the top results of a search, each with its title, URL and a snippet. It changes nothing, so no capability or role gates it. A query with personal data or a secret is refused, and while the turn holds no secret its commands reach the hosts of its results without asking ([Web search](/en/agent/web-search)).
 
+An agent with connectors has one more source per connector, named by it, such as `wiki`: the tools of that remote MCP server which an admin left on. A tool the server marks read-only runs at once; any other waits for a member's approval like a console change ([Connectors](/en/agent/connectors)).
+
 ## The tool list
 
 The system prompt lists every tool the turn may call, so the model needs no call to learn them. The runtime writes the list after its harness. Each line has the tool, its fields (`?` marks an optional one, `=a|b` the values a field takes and `=1..100` its range), the shape of its answer after `→`, and the operation's summary. Nothing marks a change: the model learns that one waits for a member when it calls it ([Changes and approvals](/en/agent/approvals#the-steps)).

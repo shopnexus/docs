@@ -14311,7 +14311,7 @@
           "UC-MOD-08"
         ],
         "summary": "Approve a change an agent asked for; the server makes the call as the approver.",
-        "description": "Both sides must still hold the change: the approver's role may make\nit, and the member the agent asked for is active and their role may\nmake it too; otherwise it is refused and stays pending. The stored\nrequest then runs with the approver's session and rights, as if they\nhad made it: a record that changed since fails it like any call. The\napproval answers with the call's status and body: approved for a\n2xx, failed otherwise. Any member who may open the conversation may\napprove.\n",
+        "description": "Both sides must still hold the change: the approver's role may make\nit, and the member the agent asked for is active and their role may\nmake it too; otherwise it is refused and stays pending. The stored\nrequest then runs with the approver's session and rights, as if they\nhad made it: a record that changed since fails it like any call. The\napproval answers with the call's status and body: approved for a\n2xx, failed otherwise. Any member who may open the conversation may\napprove. A kind mcp approval needs the member the agent asked for to\nbe active, and its connector to be there, on for the conversation's\nagent with the tool on; the server then calls the tool once, outside\nany lock: approved when it answers, failed with its error otherwise.\nWhile the call runs the approval stays pending and cannot be decided\nagain; one whose answer never came fails as lost on the next attempt.\n",
         "tags": [
           "console",
           "internal"
@@ -14342,7 +14342,24 @@
             "$ref": "#/components/responses/AgentApprovalNotFound"
           },
           "409": {
-            "$ref": "#/components/responses/AgentApprovalDecided"
+            "description": "The approval was already decided or its approved call is running (agent_approval_decided), or its connector is removed, off for the agent, or the tool is off (agent_approval_connector_off), which leaves it pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The connector cannot be reached now (agent_unavailable); the approval stays pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -15596,6 +15613,426 @@
         }
       }
     },
+    "/v1/console/settings/connectors": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "get": {
+        "operationId": "listAIConnectors",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "The org's connectors, remote MCP servers whose tools console agents may call. Admins only.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConnectorList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAIConnector",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Add a connector, on for no agent yet. Admins only; each change is a console action.",
+        "description": "The server connects at once and lists the server's tools, within 20 seconds. The connector is saved even when that fails: status failed says why, and a refresh tries again. Its source, the command the agent runs its tools with, comes from the name and never changes. The token is kept sealed and never shown again.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIConnectorNew"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConnector"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/AIConnectorTaken"
+          },
+          "422": {
+            "$ref": "#/components/responses/AIConnectorInvalid"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/connectors/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIConnectorID"
+        }
+      ],
+      "get": {
+        "operationId": "getAIConnector",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "A connector with its tools as last listed. Admins only.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConnector"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIConnectorNotFound"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateAIConnector",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Change a connector. Admins only; each change is a console action.",
+        "description": "A new url, transport, token or header connects again and lists the tools, as an add does. tools_off names every tool turned off; a tool the server no longer lists drops out of it, and a new tool is on. Turns that start after the change use it.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIConnectorPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConnector"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIConnectorNotFound"
+          },
+          "409": {
+            "description": "The connector changed meanwhile (try_again).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AIConnectorInvalid"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAIConnector",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Remove a connector from the org and every agent. Admins only; each removal is a console action.",
+        "description": "A change of its tools still waiting for approval can then only be rejected.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIConnectorNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/connectors/{id}/refresh": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIConnectorID"
+        }
+      ],
+      "post": {
+        "operationId": "refreshAIConnector",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Connect to a connector again and list its tools. Admins only; each refresh is a console action.",
+        "description": "The answer says whether it connected; a failure is saved as status failed, not answered as an error.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConnector"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIConnectorNotFound"
+          },
+          "409": {
+            "description": "The connector changed meanwhile (try_again).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/console/settings/connectors/{id}/agents/{agent_id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIConnectorID"
+        },
+        {
+          "name": "agent_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "enableAIConnector",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Turn a connector on for a console agent. Admins only; each change is a console action.",
+        "description": "Its tools that are on reach the agent's turns that start after. A connector already on answers as it is.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConnector"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "description": "No such connector (ai_connector_not_found), or no such console agent (ai_agent_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disableAIConnector",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Turn a connector off for a console agent. Admins only; each change is a console action.",
+        "description": "The agent's next turns lose its tools. A connector already off answers as it is.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIConnector"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "description": "No such connector (ai_connector_not_found), or no such console agent (ai_agent_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/console/settings/spend": {
       "parameters": [
         {
@@ -16216,6 +16653,12 @@
               "ai.skill_remove",
               "ai.skill_enable",
               "ai.skill_disable",
+              "ai.connector_create",
+              "ai.connector_update",
+              "ai.connector_refresh",
+              "ai.connector_delete",
+              "ai.connector_enable",
+              "ai.connector_disable",
               "dashboard.floor",
               "feedback.status",
               "feedback.reply",
@@ -16244,6 +16687,7 @@
                   "ai_agent",
                   "ai_settings",
                   "ai_skill",
+                  "ai_connector",
                   "dashboard",
                   "feedback"
                 ]
@@ -16408,9 +16852,10 @@
       "AgentApproval": {
         "type": "object",
         "additionalProperties": false,
-        "description": "A change an agent asked for, the API call it would make.",
+        "description": "A change an agent asked for: the console API call it would make (kind api), or a call of a connector's tool that the server does not mark as read-only (kind mcp).",
         "required": [
           "id",
+          "kind",
           "conversation_id",
           "turn_id",
           "member_id",
@@ -16438,19 +16883,30 @@
             "format": "uuid",
             "description": "The member the agent worked for."
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "api",
+              "mcp"
+            ]
+          },
+          "connector": {
+            "$ref": "#/components/schemas/AgentApprovalConnector"
+          },
           "operation": {
             "type": "string",
-            "description": "The operation's name, as AgentOperation names it."
+            "description": "The operation's name, as AgentOperation names it; for kind mcp, the connector's tool."
           },
           "method": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty for kind mcp."
           },
           "path": {
             "type": "string",
-            "description": "The path with its query."
+            "description": "The path with its query; empty for kind mcp."
           },
           "body": {
-            "description": "The request's JSON body; absent when it had none."
+            "description": "The request's JSON body, or for kind mcp the tool's input; absent when it had none."
           },
           "status": {
             "$ref": "#/components/schemas/AgentApprovalStatus"
@@ -16465,14 +16921,32 @@
           },
           "result_status": {
             "type": "integer",
-            "description": "The HTTP status the call answered, once approved."
+            "description": "The HTTP status the call answered, once approved; absent for kind mcp."
           },
           "result": {
-            "description": "The call's JSON answer, once approved; absent when it had none."
+            "description": "The call's JSON answer, once approved; absent when it had none. For a failed mcp call, the tool's error as a string."
           },
           "created_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AgentApprovalConnector": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The connector whose tool a kind mcp approval calls; absent for kind api, or once the connector is removed.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -16536,6 +17010,23 @@
             "type": "string",
             "maxLength": 2000,
             "description": "What the summary is to keep in full, such as \"the refunds of order SN-7\"; the rest is summed up as usual."
+          }
+        }
+      },
+      "AgentConnectorRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "name"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "The command the agent runs the connector's tools with, as `<source> <tool>`."
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -18188,6 +18679,260 @@
             }
           }
         }
+      },
+      "AIConnector": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A remote MCP server for the whole org, whose tools an admin turns on per console agent.",
+        "required": [
+          "id",
+          "name",
+          "source",
+          "url",
+          "transport",
+          "header",
+          "has_token",
+          "status",
+          "checked_at",
+          "tools",
+          "skipped",
+          "agents",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "The command the agent runs the connector's tools with, as `<source> <tool>`; it never changes."
+          },
+          "url": {
+            "type": "string"
+          },
+          "transport": {
+            "$ref": "#/components/schemas/AIConnectorTransport"
+          },
+          "header": {
+            "type": "string",
+            "description": "The header the token goes in as it is; empty means Authorization as Bearer <token>."
+          },
+          "has_token": {
+            "type": "boolean",
+            "description": "Whether the connector sends a token."
+          },
+          "token_hint": {
+            "type": "string",
+            "description": "The token's last 4 characters; absent when there is no token or it is under 12 characters."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "failed"
+            ],
+            "description": "How the last connect went. Turns use only a connected connector."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the last connect failed; absent when connected."
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the server last connected or tried to."
+          },
+          "tools": {
+            "type": "array",
+            "description": "The server's tools as last listed, in its order.",
+            "items": {
+              "$ref": "#/components/schemas/AIConnectorTool"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "description": "The server's tools the agent cannot run, and why.",
+            "items": {
+              "$ref": "#/components/schemas/AIConnectorSkipped"
+            }
+          },
+          "agents": {
+            "type": "array",
+            "description": "The console agents that have it on.",
+            "items": {
+              "$ref": "#/components/schemas/AISkillAgent"
+            }
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AIConnectorList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "By name.",
+            "items": {
+              "$ref": "#/components/schemas/AIConnector"
+            }
+          }
+        }
+      },
+      "AIConnectorNew": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url",
+          "transport"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Its source comes from it, lowercased with other characters as -, such as crm for CRM."
+          },
+          "url": {
+            "type": "string",
+            "minLength": 9,
+            "maxLength": 2000,
+            "pattern": "^https://",
+            "description": "An https address with no `${`, which is refused (422)."
+          },
+          "transport": {
+            "$ref": "#/components/schemas/AIConnectorTransport"
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "Sent on every request; none when absent or empty."
+          },
+          "header": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9-]*$",
+            "description": "The header the token goes in as it is; empty or absent means Authorization as Bearer <token>."
+          }
+        }
+      },
+      "AIConnectorPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The display name only; the source stays."
+          },
+          "url": {
+            "type": "string",
+            "minLength": 9,
+            "maxLength": 2000,
+            "pattern": "^https://",
+            "description": "An https address with no `${`, which is refused (422)."
+          },
+          "transport": {
+            "$ref": "#/components/schemas/AIConnectorTransport"
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "The new token; empty removes it."
+          },
+          "header": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9-]*$"
+          },
+          "tools_off": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Every tool turned off, by name.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "AIConnectorSkipped": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "why"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      },
+      "AIConnectorTool": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "summary",
+          "read_only",
+          "on"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "read_only": {
+            "type": "boolean",
+            "description": "The server marks it as only reading; such a call runs at once, any other waits for a member's approval."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Whether agents get it; off when tools_off names it."
+          }
+        }
+      },
+      "AIConnectorTransport": {
+        "type": "string",
+        "enum": [
+          "http",
+          "sse"
+        ],
+        "description": "http is MCP's streamable HTTP; sse its older HTTP with server-sent events."
       },
       "AIDayCount": {
         "type": "object",
@@ -20327,7 +21072,8 @@
           "icon",
           "purpose",
           "default",
-          "skills"
+          "skills",
+          "connectors"
         ],
         "properties": {
           "id": {
@@ -20352,6 +21098,13 @@
             "description": "The skills the agent has on, which its first turn in a conversation fixes there.",
             "items": {
               "$ref": "#/components/schemas/AgentSkillRef"
+            }
+          },
+          "connectors": {
+            "type": "array",
+            "description": "The connectors the agent has on, by name, so the chat names their tool calls.",
+            "items": {
+              "$ref": "#/components/schemas/AgentConnectorRef"
             }
           }
         }
@@ -29040,7 +29793,7 @@
     },
     "responses": {
       "AgentApprovalDecided": {
-        "description": "The approval was already decided (agent_approval_decided).",
+        "description": "The approval was already decided, or its approved call is running (agent_approval_decided).",
         "content": {
           "application/json": {
             "schema": {
@@ -29131,6 +29884,36 @@
       },
       "AgentUnavailable": {
         "description": "The agent cannot be reached (agent_unavailable); the rest of the console works without it.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIConnectorInvalid": {
+        "description": "A field is refused (ai_connector_invalid, field_codes say which): a name that gives no source or a built-in one, or a tools_off name the connector does not list.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIConnectorNotFound": {
+        "description": "No such connector (ai_connector_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIConnectorTaken": {
+        "description": "Another connector has the source this name gives (ai_connector_taken).",
         "content": {
           "application/json": {
             "schema": {
@@ -29379,6 +30162,15 @@
         }
       },
       "AIAgentID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AIConnectorID": {
         "name": "id",
         "in": "path",
         "required": true,

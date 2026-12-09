@@ -34,6 +34,7 @@ An agent has a display name ("Console assistant") and a slug (`console-agent`), 
 | Monthly budget | USD a month, enforced by Bifrost on the agent's team. |
 | Callers' rate limits | Requests a minute for the agent's caller in Bifrost. |
 | Skills | The org's skills the agent has on, each turned on or off on the skill's card under **Settings › Skills** ([Skills](/en/agent/skills)). The Console assistant has the `docs` skill on. |
+| Connectors | The org's remote MCP servers the agent has on, each turned on or off under **Settings › Connectors**; a change counts from the next turn ([Connectors](/en/agent/connectors)). |
 | On or off | A turned-off agent takes no question (`409 ai_agent_disabled`). |
 
 Every change is checked and stored with an entry in the audit log in one transaction. A save that races another save of the same agent is refused with `try_again`, so neither overwrites the other unseen. The server then writes the agent's team, budget, virtual key and prices into Bifrost ([Bifrost gateway](/en/operations/cluster/llm-gateway#keys-and-budgets)); when Bifrost does not answer, the change stays saved and the next sync, every 5 minutes, applies it.

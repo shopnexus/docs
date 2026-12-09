@@ -1,0 +1,63 @@
+---
+title: Connectors
+description: The remote MCP servers an admin adds for the org and turns on per console agent, how a turn gets their tools, and why a tool that changes something waits for a member's approval.
+group: A turn
+groupOrder: 2
+order: 10
+audience: [developers, admins]
+type: concept
+readingTime: 4
+updated: 2026-12-10
+related: ["/en/agent/approvals", "/en/agent/tools", "/en/agent/skills", "/en/agent/setup"]
+---
+
+A connector is a remote [MCP](https://modelcontextprotocol.io) server, such as a wiki's or an issue tracker's, whose tools the console agent may call. An admin adds it once for the whole org, with a token that belongs to the org, and turns it on per console agent. A tool the server marks read-only runs at once. Any other waits for a member's approval in the chat, as the console's own changes do. <Req id="UC-MOD-12" />
+
+## Adding a connector
+
+Admins manage connectors under **Settings › Connectors** in the console.
+
+1. **Add** one with a name, the server's URL, its transport (streamable HTTP, or the older SSE) and, if the server needs one, a token. The token is sent as `Authorization: Bearer <token>`, or in a header the admin names. It is sealed at rest and never shown again; the page shows its last four characters when it has at least 12.
+2. **The server connects at once** and lists the server's tools, each with its summary and whether the server marks it read-only. A connector that fails to connect is still saved, with the error, so the admin can fix the URL or the token. **Refresh** connects and lists again.
+3. **Turn tools off** that no agent should call. A tool the server adds later is on.
+4. **Turn it on** for each console agent that should have it.
+
+The name gives the connector's command name, which the agent types before a tool's name, such as `wiki search`: lowercase, without accents, other characters made dashes. A name that gives a command the agent already has, such as `files` or `web`, is refused. Adding, changing, refreshing and removing a connector, and turning it on or off for an agent, each write an entry in the audit log.
+
+| Rule | Value | Refused with |
+|---|---|---|
+| The name | 1 to 80 characters | `422 ai_connector_invalid` |
+| The URL | `https://` only, without `${` | `422 ai_connector_invalid` |
+| The command name | unique across connectors | `409 ai_connector_taken` |
+| Connecting and listing | 20 seconds | the connector is saved as failed |
+
+## Only public addresses
+
+The server, not the sandbox, talks to a connector, with the org's token. Its HTTP client dials only public unicast addresses, checked after DNS on the address it dials, so a connector's URL cannot reach the cluster's own services (Postgres, the object store, Restate) or the pod network, even through a redirect or a name that resolves anew. The token never reaches the runtime or the model.
+
+## How a turn uses one
+
+Each turn reads the connectors its agent has on, so a connector turned on or off counts from the next turn, not from the next chat. For each, the server keeps one MCP session per replica and reuses it from turn to turn; it pings the session before a turn uses it and connects again if the ping fails. A connector that cannot be reached is left out of that turn, and the turn goes on without it. A change to a connector closes its session, and a session no turn used for 15 minutes is closed.
+
+The model reads the connector's tools that are on with the rest of its commands ([Commands and capabilities](/en/agent/tools)) and calls them the same way. A result's images and files become files in the workspace, kept as files of the chat.
+
+- **A tool the server marks read-only** (`readOnlyHint`) runs at once, and a [subagent](/en/agent/runtime) may call it too.
+- **Any other tool waits for a member.** The call becomes an approval in the chat, marked as the connector's, with the tool's input, and the call answers the runtime `awaiting`, as a console change does ([Changes and approvals](/en/agent/approvals)).
+
+## Approving a connector's call
+
+A member approves or rejects the call on the chat's approvals card. Any member who may open the chat may decide. Approving checks, now, that the member the agent worked for is still active, that the connector is still there and on for the chat's agent, and that the tool is still on; otherwise it is `409 agent_approval_connector_off` and the approval stays pending, so it can only be rejected. A server that cannot be reached is `503 agent_unavailable`, and the approval stays pending too.
+
+The server then claims the approval and runs the call outside any database transaction, for at most two minutes, even if the member closes the page. The tool's answer makes the approval `approved`, its error `failed`, and the agent reads the outcome as it reads a console change's. While the call runs the approval still shows as pending, and another approve or reject is `409 agent_approval_decided`. A claimed approval is never run twice: one whose answer was lost, such as when a replica stopped during the call, is failed by the next approve or reject after three minutes with "the call's outcome is not known", and the agent is told so.
+
+## Endpoints
+
+| Endpoint | What it does |
+|---|---|
+| `GET /v1/console/settings/connectors` | Lists the connectors, with their tools, status and agents. |
+| `POST /v1/console/settings/connectors` | Adds one and connects to it. |
+| `GET`, `PATCH`, `DELETE /v1/console/settings/connectors/{id}` | Reads, changes (name, URL, transport, token, header, the tools off) or removes one. |
+| `POST /v1/console/settings/connectors/{id}/refresh` | Connects again and lists the tools. |
+| `PUT`, `DELETE /v1/console/settings/connectors/{id}/agents/{agent_id}` | Turns it on or off for an agent. |
+
+All are for admins. stdio servers are not supported: they would run a third party's program, and there is no place for one.
