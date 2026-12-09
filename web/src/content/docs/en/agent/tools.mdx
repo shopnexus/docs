@@ -34,6 +34,10 @@ A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or
 
 `files send file=<path> name?=<name>` sends a file of the workspace into the chat, where it shows under the answer for a member to download. It is a tool source of its own, `files`, which every console agent has: it changes no console data, so no capability or role gates it and no member approves it. The model reads back the file's name, size and type ([Files the agent sends](/en/agent/files-sent)).
 
+## The web command
+
+An agent with web search has a third source, `web`, with one tool: `web search query="…"` prints the top results of a search, each with its title, URL and a snippet. It changes nothing, so no capability or role gates it, and the hosts of its results become hosts the turn's commands reach without asking ([Web search](/en/agent/web-search)).
+
 ## The tool list
 
 The system prompt lists every tool the turn may call, so the model needs no call to learn them. The runtime writes the list after its harness. Each line has the tool, its fields (`?` marks an optional one, `=a|b` the values a field takes and `=1..100` its range), the shape of its answer after `→`, and the operation's summary. Nothing marks a change: the model learns that one waits for a member when it calls it ([Changes and approvals](/en/agent/approvals#the-steps)).

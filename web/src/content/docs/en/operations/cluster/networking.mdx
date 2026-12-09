@@ -124,6 +124,8 @@ flowchart TB
   S1 -->|"AGENT_URL"| AG["agent :8080"]
   AG -->|"presigned URLs :3900"| RF
   AG --> PP["package-proxy :8080"]
+  S1 -->|"SEARXNG_URL"| SX["searxng :8080"]
+  SX -->|":443"| NET
   AG -->|"allowed hosts :443 :80"| NET["the internet"]
   AG -->|"OTLP :4318"| LG
   S1 -->|"OTLP :4318, queries :9090 :3100"| LG["lgtm"]
@@ -146,17 +148,18 @@ flowchart TB
 
 ## NetworkPolicy
 
-`infra/stack/templates/networkpolicy.yaml` puts these policies in each stack namespace. `default-deny-ingress` selects every pod and admits nothing, and each of the others admits some sources, or for `bifrost-egress` and `agent-egress` limits where Bifrost and the agent runtime may connect.
+`infra/stack/templates/networkpolicy.yaml` puts these policies in each stack namespace. `default-deny-ingress` selects every pod and admits nothing, and each of the others admits some sources, or for `bifrost-egress`, `agent-egress` and `searxng-egress` limits where Bifrost, the agent runtime and SearXNG may connect.
 
 | Policy | Pods it selects | Admits traffic from |
 |---|---|---|
 | `default-deny-ingress` | every pod | nothing |
-| `from-stack` | every pod but `server`, `server-ai`, `agent`, `package-proxy`, `pgweb`, `imgproxy`, `lgtm`, `bifrost`, `garage` and `garage-webui` | any pod in the same namespace |
+| `from-stack` | every pod but `server`, `server-ai`, `agent`, `package-proxy`, `searxng`, `pgweb`, `imgproxy`, `lgtm`, `bifrost`, `garage` and `garage-webui` | any pod in the same namespace |
 | `from-traefik` | `website`, `docs`, `console`, `lgtm`, `bifrost`, `pgweb`, `garage-webui`, `imgproxy-cache` | pods `app.kubernetes.io/name: traefik` in `kube-system` |
 | `to-server` | `server` | 8080 from the stack and Traefik; 9080 from the stack and `restate-<stack>` |
 | `to-server-ai` | `server-ai` | 9080 from the stack and `restate-<stack>` |
 | `to-agent` | `agent` | 8080 from `server` only |
 | `to-package-proxy` | `package-proxy` | 8080 from `agent` only |
+| `to-searxng` | `searxng` | 8080 from `server` only |
 | `to-lgtm` | `lgtm` | OTLP on 4318 from the stack, and Prometheus on 9090 and Loki on 3100 from `server` for the console's monitoring; Grafana only through Traefik |
 | `to-imgproxy` | `imgproxy` | 8080 from `imgproxy-cache` only |
 | `from-cnpg` | `cnpg.io/cluster: postgres` | the namespace `cnpg-system` (the CloudNativePG operator) |
@@ -165,6 +168,7 @@ flowchart TB
 | `to-bifrost` | `bifrost` | the server, the agent and the cluster's Prometheus, on 8080 |
 | `bifrost-egress` | `bifrost` (egress) | DNS, Postgres, the upstream's port, and 443 to public addresses |
 | `agent-egress` | `agent` (egress) | DNS, 8080 of `bifrost` and `package-proxy`, 3900 of `garage` (at URLs the server presigns), 4318 of `lgtm` for its traces, and 443 and 80 to public addresses for a turn's internet. The sandbox has no network of its own; this keeps a turn that got out of it into the runtime away from Postgres, Restate, the server, the dashboards and the Kubernetes API |
+| `searxng-egress` | `searxng` (egress) | DNS, and 443 to public addresses for the search engines; nothing in the stack |
 
 ```mermaid title="Allowed flows into shopnexus-prod"
 flowchart TB

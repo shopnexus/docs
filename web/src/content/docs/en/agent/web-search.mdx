@@ -1,0 +1,89 @@
+---
+title: Web search
+description: How a console agent with web search finds pages through the stack's own search engine, which hosts it then reads without asking, what the model and the member see, and its limits.
+group: A turn
+groupOrder: 2
+order: 8
+audience: [developers, admins]
+type: concept
+readingTime: 4
+updated: 2026-12-09
+related: ["/en/agent/internet", "/en/agent/setup", "/en/agent/personal-data", "/en/agent/runtime"]
+---
+
+An agent with web search can look something up on the web, such as a carrier's holiday schedule or a scam pattern people report, then read the pages it found and answer with links to them. An admin turns it on per agent in its settings, and it needs the agent's internet on ([Agents and settings](/en/agent/setup#how-it-runs)). <Req id="UC-MOD-08" />
+
+## What it searches
+
+The stack runs its own search engine, SearXNG, which asks the public engines (such as DuckDuckGo, Bing and Brave) and merges what they find. Only the server reaches it; it has no host on the internet. The engines see the stack's address and the query, never the member or the chat.
+
+The turn gets a tool source of its own, `web`, with one tool that changes nothing:
+
+```bash
+web search query="lịch nghỉ Tết GHTK 2027"
+```
+
+It answers the top results, best first, each with its title, URL and a snippet of the page:
+
+```json
+{"results": [{"title": "Thông báo nghỉ Tết 2027", "url": "https://ghtk.vn/tin-tuc/nghi-tet-2027", "snippet": "GHTK ngừng lấy hàng từ 23/01…"}]}
+```
+
+To read a result, the model runs `fetch <url>` in its sandbox, which prints the page's main text as Markdown ([The internet and secrets](/en/agent/internet#reaching-a-host)).
+
+## A search, then a page
+
+```mermaid title="Searching, then reading a result"
+sequenceDiagram
+  participant M as Model
+  participant R as Runtime
+  participant S as Server
+  participant X as SearXNG
+  M->>R: web search query="…"
+  R->>S: the call, on the turn's stream
+  S->>X: the query
+  X-->>S: results
+  S->>S: keep the results' hosts with the run, hide personal data
+  S-->>R: {results[]}
+  M->>R: fetch https://ghtk.vn/…
+  R->>S: egress ask for ghtk.vn
+  S-->>R: allowed: a host of this turn's results
+  R->>R: the page, as Markdown
+```
+
+<Steps>
+<Step title="The model searches">
+The server sends the query to SearXNG and keeps the top results that are web pages. When the guardrails hide personal data, a phone number or an email in a title or a snippet reaches the model as a name such as `[hidden: EMAIL_1]`, as in a console tool's result ([Personal data hidden](/en/agent/personal-data)).
+</Step>
+<Step title="The server keeps the results' hosts">
+Each result's host is kept with the turn's run, in the server's memory, until the run ends. A result names a host on its own port, or on 443 and 80 when its URL names none.
+</Step>
+<Step title="The model reads a result">
+`fetch` connects through the runtime's internet proxy. A host of this run's results goes through without a card in the chat; any other host the agent does not list is asked of a member as before.
+</Step>
+</Steps>
+
+## Hosts it reads without asking
+
+| The host | What happens |
+|---|---|
+| One of the agent's hosts, or one a member allowed for the chat | Goes, as without web search |
+| One that a search of this run returned | Goes without asking, until the run ends |
+| Any other public host | A member is asked in the chat |
+| A private address | Refused, whatever a search returned |
+
+A result's host is allowed only for the run that searched. A paused turn that resumes, or the chat's next turn, asks again for a host it did not search for again. Only the exact host counts: a result on `ghtk.vn` does not allow `www.ghtk.vn` or `api.ghtk.vn`.
+
+## What the member sees
+
+The search shows in the run as a row, **Searched the web:** and the query, with the number of results. Opened, it lists the results: title, site, snippet and a link. A page the agent read shows as **Read a page** with its address.
+
+The agent links each page its answer rests on, and the console lists the results the answer links under it, as **Sources**, numbered in the order the answer cites them. The console loads nothing from those sites to draw them.
+
+## Limits and failures
+
+- A search gives at most 8 results; a title is cut at 200 characters and a snippet at 400. A query is at most 400 characters.
+- A search waits at most 10 seconds. When SearXNG is down, slow or every engine fails, the model reads that the web search did not answer, and the turn goes on: it can try again or answer without it.
+- An engine may refuse the stack for a while (a CAPTCHA, a rate limit); SearXNG then asks the others, so a search can return fewer results.
+- A helper the agent starts may search, since the tool changes nothing, but it has no internet, so it cannot read a result. The agent fetches pages into the workspace for it ([The runtime and its sandbox](/en/agent/runtime#helpers)).
+- A host a search returned goes without the card that names the chat's secrets. A page that tells the agent to send a key to a host it found by searching therefore meets no member first; keep secrets out of chats with an agent that searches, or turn web search off for that agent ([Secrets and the internet](/en/agent/internet#secrets-and-the-internet)).

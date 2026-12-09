@@ -217,7 +217,7 @@ Argo CD applies a stack in waves. It starts a wave only after every resource of 
 | -1 | Namespace `restate-<stack>` |
 | 0 | `ImageCatalog` and `Cluster` `postgres`, StatefulSet `garage`, Deployment `lgtm`, the SealedSecrets; resources without a wave annotation (ConfigMaps, most Services, NetworkPolicies) |
 | 1 | `RestateCluster`, `Database` `bifrost`, Traefik middlewares, the `seccomp-profiles` ConfigMap and DaemonSet (with the agent), Sync hook jobs `migrate`, `objectstore-init` and `objectstore-init-snapshots` |
-| 2 | `RestateDeployment`s `server` and `server-ai` with the volume `models`, Deployments `agent` and `package-proxy` (where the agent is on), `bifrost`, `docs`, `garage-webui`, `imgproxy`, `imgproxy-cache`, `pgweb`, the Ingresses and the dashboards' route |
+| 2 | `RestateDeployment`s `server` and `server-ai` with the volume `models`, Deployments `agent`, `package-proxy` and `searxng` (where the agent is on), `bifrost`, `docs`, `garage-webui`, `imgproxy`, `imgproxy-cache`, `pgweb`, the Ingresses and the dashboards' route |
 | 3 | Deployments `website` and `console`, Service `server-api` |
 
 Bifrost needs its database from wave 1. Wave 3 waits for the server's new version to be Healthy, so the website and the API Service move to it only once its pods are ready.

@@ -21,6 +21,7 @@ The sandbox still has no network of its own. A command's HTTP and HTTPS connecti
 |---|---|
 | One of the agent's hosts | The connection goes. An agent lists at most 50: a name (`api.example.com`), its subdomains (`*.example.com`), or a name with a port other than 443 and 80 (`example.com:8443`). |
 | One a member allowed for this chat | The connection goes, on every later turn of the chat. |
+| One a web search of this run returned | The connection goes, until the run ends ([Web search](/en/agent/web-search#hosts-it-reads-without-asking)). |
 | Any other public host | The command waits while a member is asked in the chat. |
 | A private address | Refused. The agent reads why, in the command's result. |
 
@@ -99,7 +100,7 @@ The guard's values of a chat, such as a customer's phone, ride with its secrets 
 
 ### Secrets and the internet
 
-A value reaches another host only if a command sends it there. Every host an agent reaches unasked is one its settings or the chat's members named; any other is asked, and the card names the chat's secrets. A page the agent reads that tells it to send a key elsewhere therefore meets a member first.
+A value reaches another host only if a command sends it there. Every host an agent reaches unasked is one its settings or the chat's members named, or, with web search on, one its own search returned; any other is asked, and the card names the chat's secrets. A page the agent reads that tells it to send a key to a host it did not search for therefore meets a member first. A host a search returned does not, so an agent that searches should not share a chat with keys that matter.
 
 What the runtime does not hide:
 
