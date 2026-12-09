@@ -161,6 +161,7 @@ Về mặt nghiên cứu, nhóm tập trung tìm hiểu ba nội dung: các quy 
 #include "chapters/03-phan-tich-va-thiet-ke-he-thong.typ"
 #include "chapters/04-hien-thuc-va-trien-khai-he-thong.typ"
 #include "chapters/05-kiem-thu-danh-gia.typ"
+#include "chapters/06-ket-luan-va-kien-nghi.typ"
 
 #pagebreak()
 #sechead([DANH MỤC TÀI LIỆU THAM KHẢO])
