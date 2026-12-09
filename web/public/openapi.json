@@ -2348,7 +2348,7 @@
             }
           },
           "422": {
-            "description": "A field breaks a rule (invalid_listing, with fields and details.missing_spec_keys), or an upload is not the caller's or already used (invalid_upload).",
+            "description": "A field breaks a rule (invalid_listing, with fields), or an upload is not the caller's or already used (invalid_upload).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2506,7 +2506,7 @@
             }
           },
           "422": {
-            "description": "A field breaks a rule (invalid_listing, with fields; details.missing_spec_keys when specs the category requires lack a value), or an upload is not the caller's, not uploaded yet, or already used (invalid_upload).",
+            "description": "A field breaks a rule (invalid_listing, with fields), or an upload is not the caller's, not uploaded yet, or already used (invalid_upload).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2667,7 +2667,7 @@
             }
           },
           "422": {
-            "description": "A field breaks a rule (invalid_listing, with fields; details.missing_spec_keys when specs the category requires lack a value), or an added upload is not the caller's, not uploaded yet, or already used (invalid_upload).",
+            "description": "A field breaks a rule (invalid_listing, with fields), or an added upload is not the caller's, not uploaded yet, or already used (invalid_upload).",
             "content": {
               "application/json": {
                 "schema": {
@@ -18573,7 +18573,7 @@
           },
           "specs": {
             "type": "array",
-            "description": "The specs a listing under it shows, in order; those marked required must have a value. Empty on a root and on \"Khác\".",
+            "description": "The specs it suggests for a listing, in order; none is required. Empty on a root and on \"Khác\".",
             "items": {
               "$ref": "#/components/schemas/CategorySpec"
             }
@@ -18643,8 +18643,7 @@
         "additionalProperties": false,
         "required": [
           "key",
-          "name",
-          "required"
+          "name"
         ],
         "properties": {
           "key": {
@@ -18655,10 +18654,6 @@
           "name": {
             "type": "string",
             "description": "In the request's language, as \"Hãng\" or \"Brand\"."
-          },
-          "required": {
-            "type": "boolean",
-            "description": "True when a listing under the category must give this spec a value; the others are suggestions."
           }
         }
       },
@@ -18990,12 +18985,11 @@
           "state",
           "listing_id",
           "review",
-          "missing_spec_keys",
           "reason",
           "draft",
           "updated_at"
         ],
-        "description": "What became of bringing one Chợ Tốt listing over. Each listing is\nbrought over once per account: importing it again answers this.\n\n- importing: still running.\n- listed: posted as listing_id, published like any post. review names\n  the fields the import set without the listing on Chợ Tốt stating\n  them (condition, set to used), for the seller to check; it empties\n  once the seller edits the listing.\n- draft: the listing rules refused to post it; review names the fields\n  to fill (from invalid_listing), and missing_spec_keys the specs the\n  category requires. draft holds what was filled. POST\n  /v1/me/chotot/drafts/{list_id}/listing posts it, and DELETE\n  /v1/me/chotot/drafts/{list_id} discards it.\n- skipped: not brought over this time; reason says why\n  (listing_cap_reached, account_suspended, phone_required, ad_gone, not_yours,\n  unavailable). It may be imported again.\n- unsupported: never brought over; reason is real_estate, no_item (not\n  one item for sale) or no_photos.\n",
+        "description": "What became of bringing one Chợ Tốt listing over. Each listing is\nbrought over once per account: importing it again answers this.\n\n- importing: still running.\n- listed: posted as listing_id, published like any post. review names\n  the fields the import set without the listing on Chợ Tốt stating\n  them (condition, set to used), for the seller to check; it empties\n  once the seller edits the listing.\n- draft: the listing rules refused to post it; review names the fields\n  to fill (from invalid_listing). draft holds what was filled. POST\n  /v1/me/chotot/drafts/{list_id}/listing posts it, and DELETE\n  /v1/me/chotot/drafts/{list_id} discards it.\n- skipped: not brought over this time; reason says why\n  (listing_cap_reached, account_suspended, phone_required, ad_gone, not_yours,\n  unavailable). It may be imported again.\n- unsupported: never brought over; reason is real_estate, no_item (not\n  one item for sale) or no_photos.\n",
         "properties": {
           "list_id": {
             "type": "integer",
@@ -19024,12 +19018,6 @@
               "type": "string"
             },
             "description": "Field names of ListingInput."
-          },
-          "missing_spec_keys": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           },
           "reason": {
             "type": [
@@ -21353,7 +21341,7 @@
               },
               "field_codes": {
                 "type": "object",
-                "description": "The code of each entry in fields, by the same keys, so a client\nwrites the problem in its own words: required, too_short,\ntoo_long (text), too_few, too_many (lists), out_of_range,\noff_step (an amount between two steps), invalid (type or\nformat), not_allowed (a value the field does not take there),\nunknown (names nothing that exists, or a property the schema\nlacks), duplicate, one_of (takes exactly one of several fields),\nmissing_specs (with details.missing_spec_keys) or in_use. More may come; a client reads an unknown code as\ninvalid.\n",
+                "description": "The code of each entry in fields, by the same keys, so a client\nwrites the problem in its own words: required, too_short,\ntoo_long (text), too_few, too_many (lists), out_of_range,\noff_step (an amount between two steps), invalid (type or\nformat), not_allowed (a value the field does not take there),\nunknown (names nothing that exists, or a property the schema\nlacks), duplicate, one_of (takes exactly one of several fields)\nor in_use. More may come; a client reads an unknown code as\ninvalid.\n",
                 "additionalProperties": {
                   "type": "string"
                 }
@@ -21376,14 +21364,6 @@
                   "reason": {
                     "type": "string",
                     "description": "What the carrier answered, in its words and language, sent with carrier_refused."
-                  },
-                  "missing_spec_keys": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "The keys of the specs the listing's category requires that it lacks, in the category's order, sent with invalid_listing when field_codes.specs is missing_specs."
                   },
                   "profile": {
                     "type": "object",
@@ -27411,7 +27391,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "The key of a spec the category asks for; absent on a spec the seller named."
+            "description": "The key of a spec the category suggests; absent on a spec the seller named."
           },
           "label": {
             "type": "string",
@@ -27429,7 +27409,7 @@
         "required": [
           "value"
         ],
-        "description": "A spec as a request sends it. A spec the category asks for goes by its\nkey from Category.specs, or by label alone, its name in any language\nthe server writes, case aside; either way the listing stores the key. Any\nother label is a spec of the seller's own. A spec with neither key nor\nlabel, a key the category lacks, or two specs of one key is 422\ninvalid_listing on field specs.\n",
+        "description": "A spec as a request sends it. A spec the category suggests goes by its\nkey from Category.specs, or by label alone, its name in any language\nthe server writes, case aside; either way the listing stores the key. Any\nother label is a spec of the seller's own. A spec with neither key nor\nlabel, a key the category lacks, or two specs of one key is 422\ninvalid_listing on field specs.\n",
         "properties": {
           "key": {
             "type": "string",

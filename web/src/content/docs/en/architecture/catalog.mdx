@@ -23,10 +23,10 @@ A listing's web address is `/listings/{slug}`: the title without accents, then a
 
 There are 9 roots. Each has subcategories coded `<root>.<slug>`, ending with `<root>.other` ("Khác"). A listing names a subcategory, never a root.
 
-Each subcategory suggests specs, such as model, storage, colour and battery for iPhones. A few of them are required: at most two per subcategory, and only what a buyer cannot judge the item without and a seller always knows, such as an iPhone's model and storage, a monitor's screen size or a shirt's size. Most subcategories require none. `GET /v1/categories` returns the specs as keys with names in the request's language, each marked `required` or not. The form shows every suggested spec; the seller may leave the others empty.
+Each subcategory suggests specs, such as model, storage, colour and battery for iPhones. They are suggestions, never required: a listing posts with any of them, all or none. `GET /v1/categories` returns them as keys with names in the request's language. The form shows each one as an optional field.
 
 - A spec is sent by key, or by name, matched in any language, case aside.
-- A missing required spec is `invalid_listing` on `specs` with code `missing_specs`, and `details.missing_spec_keys` names the keys. An unknown or repeated key, or neither key nor name, is `invalid_listing` on `specs` too.
+- An unknown or repeated key, or neither key nor name, is `invalid_listing` on `specs`.
 - A name that matches nothing stays the seller's own spec. At most 20 specs in all, each name and value 1 to 50 characters.
 - The listing stores Vietnamese names, so embeddings and search read one language.
 
