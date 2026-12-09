@@ -39,6 +39,8 @@ The review shows what the plugin would give the agent, as den reads it:
 
 **Install** accepts it with the hosts, secrets, settings and context chosen. Secrets are sealed at rest and never shown again. A review not installed within 24 hours is deleted. A plugin's name is unique among plugins and skills. Installing, changing and removing a plugin, and turning it on or off for an agent, each write an entry in the audit log.
 
+A plugin's skills share the agent's 8 KB skill list with its skills, and the accepted context of all its plugins shares 8 KB. Turning a plugin or a skill on, installing a new version, or accepting more context is refused with `422 ai_skill_list_full` or `422 ai_plugin_context_full` when it would pass them, so nothing is left out of a turn unseen.
+
 A new version is reviewed again: the review says which version it replaces, and installing it keeps the secrets whose names still apply.
 
 ## What a turn gets
@@ -47,8 +49,8 @@ A plugin turned on for an agent gives that agent's turns:
 
 - **Its skills and accepted context**, fixed per chat with the agent's skills at its first turn there ([Skills](/en/agent/skills#how-a-turn-uses-one)), so the prompt cache keeps working. A plugin turned off or removed leaves the chat from its next turn. The model loads a plugin's skill as it loads any, and the runtime fetches the plugin's bundle on a short signed URL, checks its digest and unpacks it read-only.
 - **Its hosts**, reached without asking, even when the agent's internet is otherwise off ([The internet and secrets](/en/agent/internet)).
-- **Its secrets**, as the turn's secrets: environment variables of the sandbox, masked wherever they show. A chat's own secret of the same name wins.
-- **Its MCP servers**, as connectors owned by the plugin ([Connectors](/en/agent/connectors)). They are on for exactly the agents the plugin is on for; on the Connectors page only their tools can be turned on or off. Their tools are gated as any connector's: a read-only tool runs at once, any other waits for a member.
+- **Its secrets**, as the turn's secrets: environment variables of the sandbox, masked wherever they show. A chat's own secret of the same name wins. The chat's own secrets come first and the values the guard hides keep their share, so plugins get at most half of the room left and some always stays free for values found during the turn.
+- **Its MCP servers**, as connectors owned by the plugin ([Connectors](/en/agent/connectors)). They are on for exactly the agents the plugin is on for; on the Connectors page only their tools can be turned on or off, or run in the background. Their tools are gated as any connector's: a read-only tool runs at once, any other waits for a member.
 
 ## Bundles and the sweep
 

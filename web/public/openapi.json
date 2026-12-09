@@ -16667,7 +16667,7 @@
           "UC-MOD-12"
         ],
         "summary": "Change a connector. Admins only; each change is a console action.",
-        "description": "A new url, transport, token or header connects again and lists the tools, as an add does. tools_off names every tool turned off; a tool the server no longer lists drops out of it, and a new tool is on. Turns that start after the change use it.",
+        "description": "A new url, transport, token or header connects again and lists the tools, as an add does. tools_off names every tool turned off and tools_background every read-only tool that runs in the background; a tool the server no longer lists drops out of both, one no longer read-only or turned off out of tools_background, and a new tool is on, in the foreground. Every bad name is refused at once (422). Turns that start after the change use it.",
         "tags": [
           "console",
           "internal"
@@ -16711,7 +16711,7 @@
             "$ref": "#/components/responses/AIConnectorNotFound"
           },
           "409": {
-            "description": "The connector changed meanwhile (try_again), or a plugin owns it and the patch changes more than tools_off (ai_connector_plugin_owned).",
+            "description": "The connector changed meanwhile (try_again), or a plugin owns it and the patch changes more than tools_off and tools_background (ai_connector_plugin_owned).",
             "content": {
               "application/json": {
                 "schema": {
@@ -18515,6 +18515,7 @@
           "summary",
           "capability",
           "approval",
+          "background",
           "parameters"
         ],
         "properties": {
@@ -18548,6 +18549,10 @@
           "approval": {
             "type": "boolean",
             "description": "It changes something, so an agent's call waits for a member's approval."
+          },
+          "background": {
+            "type": "boolean",
+            "description": "Its x-background: an agent's call returns at once and its answer reaches the agent after it has answered. Only a read may be."
           },
           "parameters": {
             "type": "array",
@@ -19802,13 +19807,23 @@
               "minLength": 1,
               "maxLength": 64
             }
+          },
+          "tools_background": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Every tool that runs in the background, by name; each must be read-only.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
           }
         }
       },
       "AIConnectorPlugin": {
         "type": "object",
         "additionalProperties": false,
-        "description": "The plugin that owns the connector, one of its servers. Only its tools turn on or off here; the plugin's settings own the rest, and it goes with the plugin.",
+        "description": "The plugin that owns the connector, one of its servers. Only its tools turn on or off, or to the background, here; the plugin's settings own the rest, and it goes with the plugin.",
         "required": [
           "id",
           "name"
@@ -19846,7 +19861,8 @@
           "name",
           "summary",
           "read_only",
-          "on"
+          "on",
+          "background"
         ],
         "properties": {
           "name": {
@@ -19862,6 +19878,10 @@
           "on": {
             "type": "boolean",
             "description": "Whether agents get it; off when tools_off names it."
+          },
+          "background": {
+            "type": "boolean",
+            "description": "A call returns at once and its result reaches the agent after it has answered, for a slow tool whose result the answer does not need; set when tools_background names it and it is on. Only a read-only tool may be."
           }
         }
       },
@@ -31727,7 +31747,7 @@
         }
       },
       "AIConnectorInvalid": {
-        "description": "A field is refused (ai_connector_invalid, field_codes say which): a name that gives no source or a built-in one, or a tools_off name the connector does not list.",
+        "description": "A field is refused (ai_connector_invalid, field_codes say which): a name that gives no source or a built-in one, a tools_off or tools_background name the connector does not list, or a tools_background tool that is not read-only.",
         "content": {
           "application/json": {
             "schema": {

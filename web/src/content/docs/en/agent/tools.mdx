@@ -79,6 +79,8 @@ Every console operation in the API spec names a capability in `x-capability`:
 
 An admin picks an agent's capabilities in the AI settings ([Agents and settings](/en/agent/setup)). A capability that grants a change still makes only approval requests. The playground's spec shows each operation's capability.
 
+A read (a GET) may also carry `x-background: true`, for one slow enough that the agent should go on while it runs: its call returns at once and its result comes as a notice after the answer, which the turn waits for. A change cannot be marked, since it waits for approval anyway; the server refuses to start with one marked. No operation is marked today.
+
 ## Roles
 
 A turn runs as the member who asked, so what the member's role may not do, their turn may not either. The spec marks the operations only an admin may use with `x-role: admin`: today the audit log and monitoring. A moderator's turn leaves them out. They are not in its tool list, `shopnexus` does not offer them, and the gate refuses them. The route's own role check would refuse them anyway, so the filter keeps the model from offering what the console would refuse.

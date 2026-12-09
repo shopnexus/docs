@@ -20,7 +20,8 @@ Admins manage connectors under **Settings › Connectors** in the console.
 1. **Add** one with a name, the server's URL, its transport (streamable HTTP, or the older SSE) and, if the server needs one, a token. The token is sent as `Authorization: Bearer <token>`, or in a header the admin names. It is sealed at rest and never shown again; the page shows its last four characters when it has at least 12.
 2. **The server connects at once** and lists the server's tools, each with its summary and whether the server marks it read-only. A connector that fails to connect is still saved, with the error, so the admin can fix the URL or the token. **Refresh** connects and lists again.
 3. **Turn tools off** that no agent should call. A tool the server adds later is on.
-4. **Turn it on** for each console agent that should have it.
+4. **Run a slow read-only tool in the background**, from its ⋯ menu: the call returns at once, the agent goes on, and the result comes as a notice after its answer, which the turn waits for. A tool that is not read-only waits for approval, so it stays in the foreground: marking one is refused with `422 ai_connector_invalid`. A tool that stops being listed, or stops being read-only, leaves the background list at the next listing, and a turn runs only the tools listed read-only in the background. Turning a tool off takes it out of the background list.
+5. **Turn it on** for each console agent that should have it.
 
 The name gives the connector's command name, which the agent types before a tool's name, such as `wiki search`: lowercase, without accents, other characters made dashes. A name that gives a command the agent already has, such as `files` or `web`, is refused. Adding, changing, refreshing and removing a connector, and turning it on or off for an agent, each write an entry in the audit log.
 
@@ -56,7 +57,7 @@ The server then claims the approval and runs the call outside any database trans
 |---|---|
 | `GET /v1/console/settings/connectors` | Lists the connectors, with their tools, status and agents. |
 | `POST /v1/console/settings/connectors` | Adds one and connects to it. |
-| `GET`, `PATCH`, `DELETE /v1/console/settings/connectors/{id}` | Reads, changes (name, URL, transport, token, header, the tools off) or removes one. |
+| `GET`, `PATCH`, `DELETE /v1/console/settings/connectors/{id}` | Reads, changes (name, URL, transport, token, header, the tools off, the tools in the background) or removes one. |
 | `POST /v1/console/settings/connectors/{id}/refresh` | Connects again and lists the tools. |
 | `PUT`, `DELETE /v1/console/settings/connectors/{id}/agents/{agent_id}` | Turns it on or off for an agent. |
 
