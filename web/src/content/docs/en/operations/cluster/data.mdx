@@ -235,8 +235,8 @@ The wave-1 jobs run the server image with the server's full environment. Each ha
 
 ## Data protection
 
-<Callout type="danger" title="No backups">
-Nothing in `infra/` backs up Postgres, Restate or Garage. CNPG has no backup or WAL archive configured, and Garage runs one node with one copy of every object. On k3d every volume is a directory on the one host disk, so prod's second Postgres instance and its three Restate nodes protect against a lost pod or a stopped agent. A lost or full disk takes all copies at once. Losing the host loses the data of both stacks.
+<Callout type="danger" title="No automatic backups">
+Nothing backs up Postgres, Restate or Garage on a schedule. CNPG has no backup or WAL archive configured, and Garage runs one node with one copy of every object. A backup is taken by hand with `infra/cluster/stack-data.sh` ([Runbook](/en/operations/cluster/runbook#backup-and-restore)). On k3d every volume is a directory on the one host disk, so prod's second Postgres instance and its three Restate nodes protect against a lost pod or a stopped agent. A lost or full disk takes all copies at once. Losing the host loses the data of both stacks.
 </Callout>
 
 What is covered:
@@ -253,6 +253,12 @@ What is not covered:
 - dev's Postgres and Restate, which run one instance each.
 - Garage on any stack: one replica, one volume.
 - The SealedSecrets controller's key and the files the seal command keeps. [Secrets](/en/operations/cluster/secrets#files-to-back-up) lists them; back them up by hand.
+
+### Postgres and Restate go together
+
+Restate holds every timer and flow that is still waiting: an order's deadlines and carrier polls, a saved search's sweeps, a Chợ Tốt link's hourly check. Postgres holds the rows those flows act on. A stack restored with Postgres but an empty Restate keeps its rows and loses what was going to happen to them, and nothing reports it: an order stays in transit and a link is never checked again. A backup therefore takes both, and a restore puts both back.
+
+Restate is copied stopped, as Restate's own docs ask for a copy of its data directory, and on the same server version: a flow Restate kept finishes on the version that started it, so a restore runs the backup's images until those flows are done.
 
 <AccordionGroup>
 <Accordion title='Server pods crash-loop with "migrations pending"'>

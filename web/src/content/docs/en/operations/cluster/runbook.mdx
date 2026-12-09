@@ -77,7 +77,7 @@ kubectl -n shopnexus-dev logs -l app.kubernetes.io/name=server --prefix --tail=2
 kubectl -n shopnexus-dev logs deploy/bifrost --tail=200
 kubectl -n shopnexus-dev logs -l app.kubernetes.io/name=server-ai --tail=200
 kubectl -n shopnexus-dev logs job/migrate
-kubectl -n restate-dev logs restate-dev-0 --tail=200
+kubectl -n restate-dev logs restate-0 --tail=200
 kubectl -n shopnexus-dev logs postgres-1 --tail=200
 ```
 
@@ -101,7 +101,7 @@ kubectl -n restate-dev port-forward svc/restate 9070:9070
 curl -s http://localhost:9070/deployments
 ```
 
-Port 9070 is Restate's admin API, with its UI at `http://localhost:9070/ui`. Inside a Restate pod the CLI talks to the same API: `kubectl -n restate-dev exec restate-dev-0 -- restate deployments list`.
+Port 9070 is Restate's admin API, with its UI at `http://localhost:9070/ui`. The Restate image has no CLI; inside the pod `curl` reaches the same API: `kubectl -n restate-dev exec restate-0 -- curl -s localhost:9070/deployments`.
 </Tab>
 <Tab>
 ```bash
@@ -159,6 +159,24 @@ kubectl -n shopnexus-prod exec -it $(kubectl -n shopnexus-prod get pod -l app.ku
 
 Every command except `create-admin` also works on a moderator, and each change is recorded in `console_actions` with the CLI as its author. Use `shopnexus-dev` for the dev stack.
 
+## Backup and restore
+
+`infra/cluster/stack-data.sh` backs up or restores one stack's state as a set: the `app` and `bifrost` databases (`pg_dump`), every Restate volume, and Garage's volume. It runs on the k3d host, where it reads the volumes through the node containers:
+
+```bash
+ssh <host> 'bash -s backup dev' < infra/cluster/stack-data.sh
+```
+
+A backup lands in `~/backups/shopnexus-<stack>-<date>/` on the host, with the SealedSecrets controller's key, the Argo CD Applications and the server images beside the data. While it runs, Argo CD's auto-sync of the stack is off, Restate is stopped for its copy and Garage for its own, so durable flows wait and media is down for those minutes. Auto-sync comes back when the script ends, also on a failure.
+
+To rebuild a cluster from a backup: create it ([Bootstrap](/en/operations/cluster/bootstrap)), apply the controller's key and the Applications from the backup with the backup's image parameters, wait for the stack to sync once, then restore:
+
+```bash
+ssh <host> 'bash -s restore dev ~/backups/shopnexus-dev-<date>' < infra/cluster/stack-data.sh
+```
+
+The restore stops the server and Restate, replaces both databases and the Restate and Garage volumes, starts them again and syncs the stack, which reruns `migrate`. It warns when the server runs other images than the backup's. Afterwards the waiting flows are back: `kubectl -n restate-dev exec restate-0 -- curl -s localhost:9070/query -H 'content-type: application/json' -d '{"query":"select target_service_name, status, count(*) from sys_invocation group by 1, 2"}'` lists them ([Postgres and Restate go together](/en/operations/cluster/data#postgres-and-restate-go-together)).
+
 ## Failover drills
 
 Run the drills after a bring-up and after a change to the edge or the data services. The Postgres and agent drills run against prod, the isolation drill probes prod from dev, and the release and upload drills use dev.
@@ -191,7 +209,7 @@ Start a durable flow that takes a while on dev, such as posting a listing with p
 
 ```bash
 kubectl -n shopnexus-dev get rs
-kubectl -n restate-dev exec restate-dev-0 -- restate deployments list
+kubectl -n restate-dev exec restate-0 -- curl -s localhost:9070/deployments
 ```
 
 Expected: two server ReplicaSets and two Restate deployments while the flow runs. The flow completes, and afterwards the old ReplicaSet scales to 0.
