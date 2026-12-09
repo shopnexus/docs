@@ -34,6 +34,10 @@ bun run preview    # serves dist/ at http://localhost:4321
 - Tables are wrapped in a scroll frame by `src/lib/markdown/rehype-table-wrap.ts`.
 - Tabs are declared in `src/lib/tabs.ts` and the home page copy in `src/components/home/home-strings.ts`.
 
+## Plain copies
+
+`/llms.txt` lists every public page (English by tab, then Vietnamese) as `- [title](/<lang>/<path>/): description`, and each public page is Markdown at `/<lang>/<path>.md` (`src/lib/plain-pages.ts`). Internal pages and untranslated Vietnamese pages are left out. `src/lib/markdown/mdx-to-markdown.ts` turns components into plain text, lists and quotes.
+
 ## Branding
 
 - The product name is `SITE_NAME` in `src/lib/i18n.ts`.
