@@ -7,8 +7,8 @@ order: 4
 audience: [developers, admins]
 type: how-to
 readingTime: 5
-updated: 2026-12-08
-related: ["/en/agent/tools", "/en/agent/limits", "/en/agent/internet", "/en/architecture/ai", "/en/operations/cluster/llm-gateway"]
+updated: 2026-12-09
+related: ["/en/agent/tools", "/en/agent/limits", "/en/agent/internet", "/en/agent/memory", "/en/architecture/ai", "/en/operations/cluster/llm-gateway"]
 ---
 
 The server is the only place an agent's settings live. The runtime keeps no copy: each turn gets the system prompt, the tools its capabilities grant, the model, the key and the settings below from the server. Admins manage agents under **Settings** in the console. <Req id="UC-MOD-12" /> <Req id="FR-MOD-06" />
@@ -39,13 +39,14 @@ Every change is checked and stored with an entry in the audit log in one transac
 
 ## How it runs
 
-A console agent's page also sets how its turns run in the runtime, on the cards **How it works** and **Internet**. These settings go with every turn, so a change counts from the next one. Left alone, each takes the default: the model's own effort and temperature, no helpers and no internet.
+A console agent's page also sets how its turns run in the runtime, on the cards **How it works** and **Internet**. These settings go with every turn, so a change counts from the next one. Left alone, each takes the default: the model's own effort and temperature, no helpers, no memory and no internet. The Console assistant has memory on.
 
 | Setting | What it does |
 |---|---|
 | Effort | How long the model reasons before it answers. The console offers the model's default, low, medium, high and max; the API also takes none, minimal and xhigh. A level the model's gateway refuses fails the turn's first model call. |
 | Temperature | 0 to 2, or off for the model's own. |
 | Subagents | Lets the agent start helpers that read and report back and change nothing ([The runtime and its sandbox](/en/agent/runtime#helpers)). |
+| Memory | Lets the agent keep notes about each staff member between chats, shared by every agent with memory on ([Memory](/en/agent/memory)). |
 | Internet | Lets the agent reach the internet: the hosts it lists, at most 50, without asking, and any other once a member allows it in the chat ([The internet and secrets](/en/agent/internet)). Hosts need the internet on. |
 
 The agent's limits also carry the model's output limit and its context window, which go with every turn too: the first cuts an answer short, and the second sets where the runtime compacts a long chat ([Limits and failures](/en/agent/limits#compaction)). An app agent runs in no runtime and takes none of these; a value out of range is refused with `ai_agent_invalid`.
