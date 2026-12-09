@@ -1,0 +1,63 @@
+---
+title: Memory
+description: The notes a console agent keeps about each staff member between chats, how it saves and forgets them, when a chat's message carries them, their limits, and how a member sees, forgets and restores them.
+group: A turn
+groupOrder: 2
+order: 6
+audience: [developers, admins]
+type: concept
+readingTime: 4
+updated: 2026-12-09
+related: ["/en/agent/setup", "/en/agent/runtime", "/en/agent/a-question", "/en/agent/limits"]
+---
+
+An agent with memory on keeps short notes about the staff member it works with, such as how they like answers or which tickets they handle, and reads them at the start of their next chats. The notes belong to the member: every console agent with memory on reads and changes the same set. An admin turns memory on per agent in its settings ([Agents and settings](/en/agent/setup#how-it-runs)); the Console assistant has it on from the start. <Req id="UC-MOD-08" />
+
+## Saving and forgetting
+
+The runtime gives the turn den's memory tool, `memory update`, with the system prompt's section on when to use it. The model calls it from bash with the ids of the notes to delete and the new notes to add; a note is changed by deleting it and adding the new text. The tool runs in the background, so the model goes on, and the server applies the call:
+
+```mermaid title="One memory update"
+sequenceDiagram
+  participant R as Runtime
+  participant S as Server
+  participant C as Console
+  R->>S: memory update {delete, add}
+  S->>S: one transaction: forget the deleted notes, check the budget, keep the new ones
+  alt the notes fit
+    S-->>R: the new notes' ids
+    S-->>C: memory.updated {kept, forgot}
+  else over the budget
+    S-->>R: memory is full: nothing was saved
+  end
+```
+
+- **As a whole.** The call is applied in one transaction under the member's lock, or not at all.
+- **Ids are the server's.** Each new note gets a short id, such as `n7kq2m3`, which the model reads beside the note and names to delete it.
+- **Within the budget.** The notes may take at most 4 KB, counted as the model reads them: each note's line `- [id] text` and its newline. A call that would pass it saves nothing, and the model reads `memory is full`, then makes room by merging, shortening or deleting notes in another call. The server evicts nothing itself.
+- **Plain notes.** A note is one line of at most 200 characters.
+
+The turn's stream sends `memory.updated` with the notes kept and forgotten, and the chat shows a chip under the answer, "Remembered …" or "Forgot …", with Undo. Undo forgets the notes the update kept and restores those it forgot. The stored history keeps the runtime's notice of the update, so the chip comes back when the chat is opened again.
+
+## When a chat reads them
+
+The notes ride on a member's message, in a `<memory>` block before its context, and each set replaces the one before it.
+
+- **A chat's first message** carries the member's notes, when they have any.
+- **A later message** carries them again only when they changed since the set the model goes by: the newest set a message carried, changed by the updates made in this chat. A note saved in another chat, or forgotten in the console, therefore reaches this chat on its next message.
+- **None left.** When the member forgot every note the model read, the message's context says so once, since an empty set cannot be sent.
+- **A compaction** restates the notes as they were, so the model keeps them after it.
+
+The message is stored as it was sent, notes included, so a later turn replays the same history and the provider's cache keeps working. The conversation's messages in the console never show the notes themselves. In a chat about a record, each member's message carries that member's notes.
+
+## A member's own
+
+**Memory** in the member's menu lists the member's notes, oldest first, with what they take of the 4 KB budget. A member forgets one note or all of them there; the API is `GET` and `DELETE /v1/console/agent/memory`, `DELETE /v1/console/agent/memory/{id}` and `POST /v1/console/agent/memory/{id}/restore`.
+
+| What | Rule |
+|---|---|
+| Forget | Marks the note forgotten. The next message of each chat carries the set without it. |
+| Restore | Keeps a note forgotten in the last 24 hours again, if it fits the budget (`409 agent_memory_full` otherwise). |
+| After 24 hours | The agent's hourly sweep deletes a forgotten note for good (`404 agent_memory_note_not_found`). |
+
+A member sees and changes only their own notes. Turning memory off on an agent stops its turns from reading or saving notes; the notes stay for the agents that still have it on.
