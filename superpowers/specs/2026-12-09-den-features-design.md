@@ -3,7 +3,7 @@
 ShopNexus runs den v0.2.1. The console agent already uses attachments, vision
 and `view`, egress asks, secrets, compaction, `/btw`, subagents, decisions
 and rate limits. This plan adds the rest: memory, guard, web search, skills,
-MCP sources, plugins, background tools and files to a tool.
+MCP sources, plugins, background tools and files the agent sends.
 
 Decided with the user on 2026-12-09:
 
@@ -60,24 +60,45 @@ migration, code), then the console, then docs (`docs/web/.../agent/*.mdx`).
 - Console: the `search` call shows as "Searched the web: <query>" with the
   result list, like other tool cards.
 
-## 4. Skills, and files to a tool
+## 2b. Files the agent makes (files to a tool)
+
+Decided 2026-12-09: the agent makes files for the staff member (a report as
+Excel, Word, PowerPoint or PDF, a CSV export, a chart) and sends them into
+the chat. It never writes skills.
+
+- A tool beside `shopnexus`, `files send file=<path> [name=…]`, whose `file`
+  field is a `client.File` (a workspace path). The handler reads the bytes
+  with `File.Open`, keeps them in Garage as an agent file of the
+  conversation (the same table as a member's attachment, marked as the
+  agent's, with its turn and call), and emits `file.sent`. The model reads
+  back the name, size and type. A file is at most 50MB.
+- Console: a file card under the answer (type icon, name, size, Download;
+  an image or a PDF opens in the preview the attachments already have).
+  The conversation's view lists each turn's sent files, so a reload shows
+  them.
+- The sandbox needs the converters. ShopNexus builds its own agent image
+  `FROM ghcr.io/den-agent/den:<version>` with python3-openpyxl, python3-docx,
+  python3-pptx, python3-matplotlib, pandas, LibreOffice without the GUI (for
+  PDF), and fonts with Vietnamese (Noto). compose builds it, the chart runs
+  it, its tag follows the den release.
+- The `<shopnexus>` prompt section says, in two lines, which libraries are
+  there, to export PDF with `soffice --headless --convert-to pdf`, and to
+  send what the member should get with `files send`.
+
+## 4. Skills
 
 - Admin, Settings › Skills: upload a skill (a folder as a zip, or one
   SKILL.md). The server reads it with den's `skills.Read`, packs it with
   `skills.Bundle`, keeps the bundle in Garage by digest, and shows the
   SKILL.md and its `when` for review. Then install, and turn it on per agent.
 - Tables `agent_skills` (name, version, digest, when, requires, source:
-  upload, plugin or agent) and `ai_agent_skills` (agent, skill). The set is
+  upload or plugin) and `ai_agent_skills` (agent, skill). The set is
   frozen per conversation at its first turn (prompt cache); a change counts
   from the next conversation.
 - The turn sends `skills`; `client.SkillURLs` signs a 15-minute GET on
   Garage. The composer's `/` menu lists the agent's skills; the server
   parses the message with `client.ParseSlash` and puts the choice in
   `skills` on the message.
-- Files to a tool, first use: the agent writes a skill when asked. A
-  `createSkill` tool (field `dir`, a workspace path, `client.File`) uploads
-  the folder as a draft. It waits for an admin's approval like any change,
-  and an approved draft installs as a skill from the next conversation.
 
 ## 5. MCP servers
 
@@ -123,5 +144,5 @@ migration, code), then the console, then docs (`docs/web/.../agent/*.mdx`).
 
 ## Not in this plan
 
-Plugin hooks and agents (den has none), stdio MCP servers, per-member
+Skills the agent writes (the user said no), plugin hooks and agents (den has none), stdio MCP servers, per-member
 installs and OAuth for MCP, a prompt-injection classifier.
