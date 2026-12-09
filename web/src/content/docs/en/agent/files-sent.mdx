@@ -1,0 +1,89 @@
+---
+title: Files the agent sends
+description: How the agent makes a report, an export or a chart in its sandbox and sends it into the chat, what a member sees and downloads, the formats and limits, and how the files are kept.
+group: Results
+groupOrder: 3
+order: 2
+audience: [developers, admins]
+type: concept
+readingTime: 4
+updated: 2026-12-09
+related: ["/en/agent/files", "/en/agent/answers", "/en/agent/runtime", "/en/agent/tools", "/en/agent/limits"]
+---
+
+A member can ask the agent for a file instead of an answer to read: a report as an Excel workbook, a Word document, slides or a PDF, a CSV export, a chart. The agent makes the file in its workspace and sends it into the chat, where it shows as a card under the answer. The member downloads it, or opens an image or a PDF in the chat. <Req id="UC-MOD-08" />
+
+```mermaid title="A file, from the agent's workspace to the member"
+sequenceDiagram
+  participant M as Model
+  participant R as Runtime
+  participant S as Server
+  participant G as Object store
+  participant C as Console
+  M->>R: python3 report.py, then files send file=out/report.xlsx
+  R->>S: call files send, with the file named by path
+  S->>R: download the file of the call
+  S->>G: store it under a private key
+  S->>S: keep it as a file of the chat, sent by this turn and call
+  S-->>C: file.sent on the turn's stream
+  S->>R: the call's result: name, size, type
+  C->>S: GET /v1/console/agent/files/{id} on Download
+```
+
+## Making a file
+
+The runtime's office image has what the agent needs to make a document: Python with openpyxl, python-docx, python-pptx, matplotlib and pandas, LibreOffice without its window for `soffice --headless --convert-to pdf`, and fonts with Vietnamese. The system prompt says so in two lines, and tells the agent to send what the member should get with `files send`. Before it sends a document, the agent renders its pages to PNG with `pdftoppm` and looks at them, when its model sees images, so a broken table or a missing glyph is fixed before the member gets it.
+
+The files stay in the workspace as any other file the agent writes, so a later turn can change one and send it again.
+
+## Sending it
+
+`files send` is a command of its own in the sandbox, beside `shopnexus` ([Commands and capabilities](/en/agent/tools)). It takes the file's path in the workspace and, optionally, the name the member gets it by:
+
+```bash
+files send file=out/report.xlsx name="Báo cáo ticket tháng 11.xlsx"
+```
+
+A name without an extension takes the file's own. The runtime hands the call to the server with the file named by its path, and the server downloads the file from the runtime while the call runs. Every console agent has the command: it changes no data in the console, so it needs no capability and no approval. A turn's helpers do not get it.
+
+The server:
+
+1. refuses a directory, an empty file and a file over 50 MB, with a line the model reads;
+2. reads the file's first bytes for its type ([Formats](#formats));
+3. stores the bytes under a private key of the object store, as it stores a member's attachment;
+4. records the file as the chat's, with the turn and the call that sent it;
+5. adds `file.sent` to the turn's stream, with the file's id, name, size and type;
+6. answers the call with the name, size and type, which the model reads.
+
+A call the runtime runs again after it already stored its file sends nothing new: the turn and the call make the file's key, so the second run answers with the first file. A file that could not be stored fails the call, and the model reads that it may try again later.
+
+## In the chat
+
+The console shows each file the turn sent as a card under the answer: an icon for its kind, its extension, its name, its kind and size, and Download. An image or a PDF opens over the chat in the preview a member's attachments use, with Download there too. The work list names each call as "Sent you", with the file's name.
+
+The chat's view lists each turn's files (`files` on the turn), so a reload or another member opening the chat shows them. A followed turn adds each card as its `file.sent` arrives.
+
+## Formats
+
+The type comes from the file's first bytes, as for a member's upload. An Office file is a zip and a CSV is plain text to its bytes, so for those two the name's extension says which: `.xlsx`, `.docx`, `.pptx` and the OpenDocument types for a zip, `.csv`, `.tsv`, `.md` and `.json` for text. The name changes nothing else: a file whose bytes are an image stays an image whatever its name.
+
+| The agent makes | With | The member gets |
+|---|---|---|
+| A workbook | openpyxl, pandas | `.xlsx` |
+| A document | python-docx | `.docx` |
+| Slides | python-pptx | `.pptx` |
+| A PDF | LibreOffice from any of the above | `.pdf`, which opens in the chat |
+| A chart | matplotlib | `.png`, which opens in the chat |
+| An export | pandas or plain Python | `.csv` |
+
+## Downloading and keeping
+
+A sent file downloads through `GET /v1/console/agent/files/{id}`, the same endpoint and rules as a member's attachment ([Files a member attaches](/en/agent/files#downloading)): anyone who may open the chat may download it, it comes as an attachment with a policy that runs nothing, and only an image comes inline. The console previews a PDF by giving the downloaded bytes the PDF type itself.
+
+A sent file is the chat's from the start: no member may delete it (`409 agent_file_sent`) or attach it to a message of their own. It lasts as long as the chat. When the chat is deleted, by a member or after its idle time ([Limits and failures](/en/agent/limits)), the file can no longer be opened and the agent's file sweep deletes it within the hour.
+
+| Limit | Value |
+|---|---|
+| A file sent | 50 MB, under the runtime's 64 MB for a file of a call |
+| Files a turn sends | no limit of their own; each is a call |
+| A directory | refused: the agent packs it as one archive first |

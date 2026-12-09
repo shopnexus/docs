@@ -1,6 +1,6 @@
 ---
 title: Commands and capabilities
-description: The model's three tools, the shopnexus command that calls the console API, the capabilities and roles that decide which operations a turn may call, the gate on every call and what is recorded.
+description: The model's three tools, the shopnexus command that calls the console API, the files command that sends a member a file, the capabilities and roles that decide which operations a turn may call, the gate on every call and what is recorded.
 group: Inside
 groupOrder: 4
 order: 1
@@ -8,10 +8,10 @@ audience: [developers, admins]
 type: reference
 readingTime: 6
 updated: 2026-12-09
-related: ["/en/agent/approvals", "/en/agent/runtime", "/en/agent/setup", "/en/api/playground"]
+related: ["/en/agent/approvals", "/en/agent/runtime", "/en/agent/files-sent", "/en/agent/setup", "/en/api/playground"]
 ---
 
-The model has three tools, all inside its sandbox: `bash` runs a command, `write` writes a whole file and `edit` replaces one exact piece of a file. A model that sees images has a fourth, `view`, which looks at an image file. It reaches ShopNexus through one of the commands bash runs, `shopnexus`, which calls the console's REST API. The agent has no API of its own: it uses the same endpoints, checks and audit log as the console. <Req id="UC-MOD-08" />
+The model has three tools, all inside its sandbox: `bash` runs a command, `write` writes a whole file and `edit` replaces one exact piece of a file. A model that sees images has a fourth, `view`, which looks at an image file. It reaches ShopNexus through one of the commands bash runs, `shopnexus`, which calls the console's REST API, and sends a member a file it made with another, `files send`. The agent has no API of its own: it uses the same endpoints, checks and audit log as the console. <Req id="UC-MOD-08" />
 
 ## The shopnexus command
 
@@ -29,6 +29,10 @@ shopnexus listTickets status=open | jq '.items | length'
 A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or the whole input is one JSON object; a list or an object goes in JSON. Never a `--flag`. The runtime checks the input against the tool's schema before any call and words a problem as a native tool call's is worded (`invalid input for listOrders: field "limit": got string, want integer`). A tool prints its answer's JSON, so the model can pipe it through `jq` or `rg`. The answer must match the operation's answer schema; one that does not is refused as a fault in the tool. An error goes to stderr with its status and the server's error body, and the command exits 1.
 
 `shopnexus` is one tool source of the runtime, the console's operations ([The runtime and its sandbox](/en/agent/runtime#ways-out)). The server sends the turn's tools with the turn, made from the operations the turn may call, so a change to the API needs no new build. The command holds no token: it talks to a socket the runtime serves, the runtime hands the call to the server, and the server makes the request with the turn's token.
+
+## The files command
+
+`files send file=<path> name?=<name>` sends a file of the workspace into the chat, where it shows under the answer for a member to download. It is a tool source of its own, `files`, which every console agent has: it changes no console data, so no capability or role gates it and no member approves it. The model reads back the file's name, size and type ([Files the agent sends](/en/agent/files-sent)).
 
 ## The tool list
 

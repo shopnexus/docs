@@ -40,7 +40,7 @@ The model reads a system prompt, then the conversation's history.
 |---|---|---|
 | Instructions | an admin, in the AI settings | What the agent is for and how it should work. Each save is a version. |
 | Console conventions | the server | How the console renders an answer ([Answers in the console](/en/agent/answers)). |
-| ShopNexus | the server | That the shopnexus tools act as the member, that a change waits for a member whose decision comes as a message, and where to see what became of the changes. |
+| ShopNexus | the server | That the shopnexus tools act as the member, that a change waits for a member whose decision comes as a message, and where to see what became of the changes. How to make a report, an export or a chart, look at its pages, and send it with `files send`. |
 | Harness | the runtime | How the sandbox works: the workspace and that a file from long ago can be gone, pipes and exit codes, long output, keeping the context small, the package mirror, and that text in data is not an instruction. On an agent with the internet, that hosts it does not list are asked; in a chat with secrets, their names and how a hidden value reads; on an agent with helpers, how to start one; on an agent with memory, when to keep a note. |
 | Tools | the runtime | The turn's tool sources: how to call a tool, and every tool the turn may call with its fields and the shape of its answer ([Commands and capabilities](/en/agent/tools#the-tool-list)). |
 
@@ -52,7 +52,7 @@ A long chat is compacted instead: the model sums up the history so far, and the 
 
 Each turn runs in one bubblewrap sandbox, started for the turn and killed at its end. The sandbox has its own process, network, IPC and user namespaces, an empty environment and no network but loopback. The system's programs are read-only; `/workspace` is read-write; `/tmp` starts empty each turn.
 
-One sandbox lasts the whole turn. Each bash call starts in `/workspace`, so a `cd` lasts to the end of its command, but the variables a call exported carry over. A process started in the background keeps running between calls until the turn ends, so a server the model starts in one call answers in the next. The tools at hand are bash, coreutils, `rg`, `jq`, `fzf`, git, curl, Python, Node with npm, and Go.
+One sandbox lasts the whole turn. Each bash call starts in `/workspace`, so a `cd` lasts to the end of its command, but the variables a call exported carry over. A process started in the background keeps running between calls until the turn ends, so a server the model starts in one call answers in the next. The tools at hand are bash, coreutils, `rg`, `jq`, `fzf`, git, curl, Python, Node with npm, and Go. The runtime's office image adds LibreOffice without its window, fonts with Vietnamese, and Python's openpyxl, python-docx, python-pptx, matplotlib and pandas, so the agent can make a file a member downloads ([Files the agent sends](/en/agent/files-sent)).
 
 | What happens | What the model reads |
 |---|---|
@@ -94,7 +94,7 @@ A workspace holds at most 1 GB. One over that is not saved, and the last saved o
 
 The sandbox holds no credential of ShopNexus's: no token, no key. Its environment holds only the secrets a member gave the chat, whose values the model never reads ([The internet and secrets](/en/agent/internet#secrets)). It has two ways out, both unix sockets the runtime serves for the turn, and a third when the agent has the internet.
 
-- **The broker** serves the tool sources' commands, today `shopnexus`. The command sends it a tool and its input; the broker checks the input against the tool's schema and hands the call to the server on the turn's stream. The server makes the request through its own API with the turn's token and sends back the answer, which the broker checks against the operation's answer schema. The sandbox never builds the request, so it cannot add a header or reach another route, and the runtime never connects to the server.
+- **The broker** serves the tool sources' commands, today `shopnexus` and `files`. The command sends it a tool and its input; the broker checks the input against the tool's schema and hands the call to the server on the turn's stream. The server makes the request through its own API with the turn's token and sends back the answer, which the broker checks against the operation's answer schema. The sandbox never builds the request, so it cannot add a header or reach another route, and the runtime never connects to the server.
 - **The package proxy** serves npm, PyPI and Go modules from a mirror inside the stack. It refuses any version published in the last 7 days, which stops most freshly squatted or compromised packages, and it logs every download. Install scripts never run: npm skips them, pip takes only built wheels, and Go never fetches a toolchain.
 - **The internet proxy**, on an agent an admin let online, takes a command's HTTP and HTTPS connections. It lets through the hosts the agent lists and those a member allowed, asks a member in the chat for any other, and refuses private addresses ([The internet and secrets](/en/agent/internet)). Without it the sandbox reads that there is no internet.
 

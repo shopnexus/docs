@@ -8,7 +8,7 @@ audience: [developers]
 type: concept
 readingTime: 4
 updated: 2026-12-09
-related: ["/en/agent/a-question", "/en/agent/control", "/en/agent/runtime", "/en/agent/limits"]
+related: ["/en/agent/files-sent", "/en/agent/a-question", "/en/agent/control", "/en/agent/runtime", "/en/agent/limits"]
 ---
 
 A member can attach files to a question or to a steer: a screenshot, a carrier's PDF, a spreadsheet of stock. The agent reads each one in its workspace, with the same commands it uses on anything else, and looks at an image when its model sees images. <Req id="UC-MOD-08" />
@@ -31,7 +31,7 @@ sequenceDiagram
 
 ## Uploading
 
-A file uploads as soon as the member picks it, pastes it or drops it on the chat; the ask box shows its progress, and send waits until every file is in. The body is the file's bytes, at most 20 MB. The server works out the file's type from its first bytes, not from what the browser says, and keeps the bytes' SHA-256.
+A file uploads as soon as the member picks it, pastes it or drops it on the chat; the ask box shows its progress, and send waits until every file is in. The body is the file's bytes, at most 20 MB. The server works out the file's type from its first bytes, not from what the browser says, and keeps the bytes' SHA-256. Only for a zip or plain text does the name's extension say which kind it is, such as an `.xlsx` workbook or a `.csv` export.
 
 Until a message names it, a file is its uploader's alone. Removing it from the ask box deletes it; one no message names within 24 hours is deleted by the agent's file sweep.
 
@@ -51,7 +51,7 @@ A turn tells the runtime its model sees images when the agent's model and each o
 
 ## Downloading
 
-`GET /v1/console/agent/files/{id}` serves a file to anyone who may open its chat, and to its uploader before it is sent. The bytes come as an attachment, with `X-Content-Type-Options: nosniff` and a policy that runs nothing. A PNG, JPEG, WebP or GIF, told from its bytes, comes inline with its own type, so the chat can preview it.
+`GET /v1/console/agent/files/{id}` serves a file to anyone who may open its chat, and to its uploader before it is sent. It serves the files the agent sends the same way ([Files the agent sends](/en/agent/files-sent)). The bytes come as an attachment, with `X-Content-Type-Options: nosniff` and a policy that runs nothing. A PNG, JPEG, WebP or GIF, told from its bytes, comes inline with its own type, so the chat can preview it.
 
 The files sit under a private prefix of the object store. The media host serves only the public `media/` prefix, so no link to a file works outside the console.
 
