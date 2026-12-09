@@ -74,7 +74,7 @@ Một người mua có một phiên trả giá trên một tin đăng; phiên gi
 Sau khi đơn hoàn tất hoặc giao không thành, hai bên đánh giá nhau từ 1 đến 5 sao, kèm nhãn và ảnh; đơn mà hãng làm mất hàng thì không đánh giá vì lỗi không thuộc bên nào. Đánh giá ẩn cho tới khi bên kia cũng viết hoặc 7 ngày sau khi đơn đóng, để không bên nào trả đũa theo số sao của bên kia; khi đã hiện thì không sửa được, và người được đánh giá trả lời một lần. Uy tín không có điểm hay bậc (BR-TRS-05): hệ thống ghép các số liệu đã có thành hồ sơ, gồm điểm trung bình theo vai trò, số món đã bán, tỉ lệ và thời gian trả lời tin nhắn, số đơn COD và số đơn giao không thành trong 90 ngày, cùng hạn mức của tài khoản (@c4-anh-uy-tin). Báo cáo vi phạm về cùng một tài khoản gom thành một ca báo cáo; chỉ nhân viên quyết định ẩn tin hay tạm khóa tài khoản, và mọi thao tác ghi vào nhật ký kiểm toán trong cùng giao dịch.
 
 #figure(
-  block(width: 12cm, height: 4.7cm, clip: true, place(top + left, assets("web/rep.png", width: 12cm, height: 7.556cm))),
+  assets("web/rep.png", width: 12cm),
   caption: [Trang uy tín của người dùng trên website: số liệu quan sát được và hạn mức],
   kind: image,
 ) <c4-anh-uy-tin>
@@ -89,7 +89,7 @@ Kết quả chỉ là bản nháp: người bán kiểm tra rồi đăng bằng 
 
 === Hệ thống tìm kiếm lai và diễn giải ngôn ngữ tự nhiên
 
-Với người đã đăng nhập, câu tìm kiếm được gửi cho mô hình ngôn ngữ qua Bifrost với lược đồ kết quả chặt. Mô hình chỉ trả tín hiệu: cụm từ, danh mục, khoảng giá, tình trạng, nơi chốn, độ mới, kèm câu viết lại đúng chính tả tiếng Việt cho vector văn bản và một mô tả ngoại hình bằng tiếng Anh cho vector ảnh. Mỗi giá trị được đối chiếu với dữ liệu thật (cây danh mục, tên tỉnh và phường/xã) hoặc bị bỏ, rồi thành một thẻ lọc người dùng tắt được (BR-DSC-01). Câu trả lời được lưu đệm; mô hình chậm hoặc lỗi thì hệ thống tìm bằng chính câu gốc. Khách chưa đăng nhập chỉ tìm bằng BM25 trên câu gốc, để chi phí mô hình đi theo tài khoản.
+Với người đã đăng nhập, câu tìm kiếm được gửi cho mô hình ngôn ngữ qua Bifrost với lược đồ kết quả chặt. Mô hình chỉ trả tín hiệu: cụm từ, danh mục, khoảng giá, tình trạng, nơi chốn, độ mới, kèm câu viết lại đúng chính tả tiếng Việt cho vector văn bản và một mô tả ngoại hình bằng tiếng Anh cho vector ảnh. Mỗi giá trị được đối chiếu với dữ liệu thật (cây danh mục, tên tỉnh và phường/xã) hoặc bị bỏ, rồi thành một thẻ ưu tiên người dùng tắt được (BR-DSC-01); thẻ đẩy tin hợp ý lên trước chứ không loại tin, lọc cứng vẫn do bộ lọc bên cạnh đảm nhận. Câu trả lời được lưu đệm; mô hình chậm hoặc lỗi thì hệ thống tìm bằng chính câu gốc. Khách chưa đăng nhập chỉ tìm bằng BM25 trên câu gốc, để chi phí mô hình đi theo tài khoản.
 
 Truy vấn chạy tối đa bốn danh sách trong một lần đọc cơ sở dữ liệu: BM25 trên các cụm từ [12], vector văn bản, vector ảnh, và danh sách xếp theo điểm ưu tiên (danh mục, giá, khoảng cách, độ mới). Các danh sách được trộn bằng reciprocal rank fusion có trọng số [5]. Chỉ mục giữ tiêu đề, mô tả và thông số hai lần, có dấu và bỏ dấu, nên "xe dap" vẫn tìm ra "Xe đạp". Cùng cơ chế phục vụ tìm bằng ảnh (chỉ danh sách vector ảnh) và xem tin tương tự. Mô hình nhúng nào lỗi thì danh sách của nó bị bỏ, và tìm kiếm lùi về BM25.
 
@@ -103,7 +103,13 @@ Cảnh báo chỉ hiện khi có ít nhất một dấu hiệu từ tin nhắn, 
 
 Trợ lý AI của trang điều hành chạy trên den, một runtime riêng: máy chủ mở mỗi lượt hỏi và giao cho runtime, runtime gọi mô hình qua Bifrost theo vòng suy luận và hành động [14], và chạy lệnh của mô hình trong một sandbox. Trợ lý đọc và thao tác dữ liệu bằng một công cụ dòng lệnh; mỗi lời gọi được runtime chuyển ngược về máy chủ, và máy chủ chạy nó trên API của trang điều hành với token của lượt, dưới danh nghĩa nhân viên đã hỏi. Một lời gọi chỉ được phép khi agent giữ quyền tương ứng và vai trò của nhân viên cũng được dùng thao tác đó. Runtime không kết nối cơ sở dữ liệu, không giữ khóa, và chỉ ra Internet khi quản trị viên bật cho các tên miền được duyệt.
 
-Trợ lý không tự thay đổi gì (BR-MOD-03). Mỗi thao tác ghi nó gọi, như tạm khóa tài khoản hay trả lời phiếu hỗ trợ, được lưu thành một yêu cầu phê duyệt hiện dạng thẻ trong cuộc trò chuyện; khi nhân viên duyệt, máy chủ mới chạy yêu cầu dưới tên người duyệt và ghi vào nhật ký kiểm toán. Một lượt có hạn 60 giây; quá hạn thì dừng, giữ phần đã làm, và nhân viên bấm Tiếp tục. Kết quả chảy về trang điều hành qua Server-Sent Events, nên đóng trang không làm dừng lượt.
+Trợ lý không tự thay đổi gì (BR-MOD-03). Mỗi thao tác ghi nó gọi, như tạm khóa tài khoản hay trả lời phiếu hỗ trợ, được lưu thành một yêu cầu phê duyệt hiện dạng thẻ trong cuộc trò chuyện (@c4-anh-tro-ly); khi nhân viên duyệt, máy chủ mới chạy yêu cầu dưới tên người duyệt và ghi vào nhật ký kiểm toán. Một lượt có hạn 60 giây; quá hạn thì dừng, giữ phần đã làm, và nhân viên bấm Tiếp tục. Kết quả chảy về trang điều hành qua Server-Sent Events, nên đóng trang không làm dừng lượt.
+
+#figure(
+  assets("console/agent-turn.png", width: 13cm),
+  caption: [Một lượt hỏi trợ lý AI trên trang điều hành: các lệnh đã chạy và thay đổi chờ nhân viên duyệt],
+  kind: image,
+) <c4-anh-tro-ly>
 
 == Hiện thực tích hợp hãng vận chuyển và quy trình COD
 
@@ -144,7 +150,7 @@ Mọi báo cáo của hãng, dù từ webhook hay từ lần hỏi định kỳ,
 #anh-mobile(
   [Một số màn hình của ứng dụng Android],
   ("home.png", "results.png", "chat-offering.png"),
-  nhan: ("Trang chủ", "Kết quả tìm kiếm có thẻ lọc", "Trả giá trong trò chuyện"),
+  nhan: ("Trang chủ", "Tìm bằng câu tự nhiên", "Trả giá trong trò chuyện"),
   cao: 9.6cm,
 ) <c4-anh-mobile>
 

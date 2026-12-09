@@ -32,7 +32,7 @@ Kiểm thử tập trung vào nơi quy tắc nghiệp vụ sống và những t�
 
 Kiểm thử máy chủ chạy trên một stack riêng gồm PostgreSQL (ParadeDB), Restate và Garage, dữ liệu nằm trong bộ nhớ nên dừng stack là sạch, và kiểm thử từ chối chạy trên bất kỳ cơ sở dữ liệu nào khác. Bộ kiểm thử chạy cùng bộ dò tranh chấp dữ liệu và kiểm tra mã tĩnh. Trên CI, mỗi lần đẩy mã máy chủ được kiểm tra tĩnh và quét lỗ hổng thư viện, và image chỉ được dựng khi bước này đạt; bộ kiểm thử cần stack nên được chạy trước khi đẩy. Website, trang điều hành và ứng dụng Android có bước kiểm riêng; CI còn kiểm hợp đồng API giữa website và máy chủ, kiểm cấu hình cụm khớp với Docker Compose, và quét lộ bí mật trên mọi kho.
 
-Lần chạy dùng cho báo cáo này thực hiện ngày 09/12/2026 trên nhánh chính của máy chủ. Các kiểm thử quy tắc nghiệp vụ và luồng đều đạt. Ở bộ đầu-cuối, mọi kịch bản đạt trừ hai kiểm thử ảnh đại diện và đăng tin: cả hai cần đọc lại ảnh công khai, mà kho ảnh của môi trường kiểm thử đang được sửa cấu hình. Vì vậy bước đối chiếu độ phủ OpenAPI ở cuối chưa chạy trong lần này.
+Lần chạy dùng cho báo cáo này thực hiện ngày 09/12/2026 trên nhánh chính của máy chủ. Các kiểm thử quy tắc nghiệp vụ, luồng và bộ đầu-cuối đều đạt, kể cả bước đối chiếu mọi phản hồi đã khai báo trong đặc tả OpenAPI.
 
 == Các kịch bản nghiệp vụ trọng tâm
 
@@ -47,7 +47,7 @@ Các kịch bản ở @c5-kich-ban đi theo vòng đời một giao dịch, từ
       align: (left, left, left, left),
       table.header([Mã], [Kịch bản và kết quả mong đợi], [Ca sử dụng], [Kết quả]),
       [KB-01], [Đăng ký rồi đăng nhập bằng số điện thoại; gửi lại cùng khóa idempotent nhận lại đúng phiên cũ; hai lần đăng ký cùng số cùng lúc chỉ tạo một tài khoản], [#box[UC-ACC-01]], [Đạt],
-      [KB-02], [Đăng tin: tin qua xử lý ảnh rồi sang đang bán; gửi lại không tạo tin thứ hai; thiếu số điện thoại, vượt hạn mức, sai trường bị từ chối], [#box[UC-LST-01], #box[UC-LST-02]], [Chưa đạt (đang sửa cấu hình kho ảnh)],
+      [KB-02], [Đăng tin: tin qua xử lý ảnh rồi sang đang bán; gửi lại không tạo tin thứ hai; thiếu số điện thoại, vượt hạn mức, sai trường bị từ chối], [#box[UC-LST-01], #box[UC-LST-02]], [Đạt],
       [KB-03], [AI đọc video hoặc ảnh thành bản nháp; chữ hiện dần; video quá ngắn, không có món hàng trả lỗi đúng loại], [#box[UC-LST-01]], [Đạt (mô hình giả)],
       [KB-04], [Tìm bằng câu, bằng ảnh, tin tương tự; khách bị giới hạn tần suất; ảnh không nhúng được báo lỗi tạm thời], [#box[UC-DSC-01], #box[UC-DSC-02]], [Đạt],
       [KB-05], [Trả giá tới chốt giá; tin đổi giá hoặc bị ẩn thì giá đang mở bị rút; nước đi sai lượt bị từ chối], [#box[UC-DEAL-02]], [Đạt],
@@ -63,7 +63,7 @@ Các kịch bản ở @c5-kich-ban đi theo vòng đời một giao dịch, từ
 
 == Đối chiếu yêu cầu phi chức năng
 
-Hiệu năng được đo bằng một lượt kiểm thử tải k6 hình dạng stress trên stack dev ngày 26/11/2026: bốn kịch bản khách xem, thành viên xem, hai bên trả giá và nhắn tin, và ứng dụng giữ WebSocket, tải tăng dần tới 794 người dùng ảo. Stack dev chạy một bản sao máy chủ, mọi nút k3d chung một máy với k6. Lượt chạy dừng sau khoảng 16 phút, khi p95 của tuyến tin nhắn chạm 302 ms, vượt mục tiêu 300 ms. Trong toàn lượt, 46.627 yêu cầu không có yêu cầu nào lỗi và 45.368 phép kiểm đều đạt; p95 chung là 126 ms, màn hình tin đăng 13,5 ms, Trang chủ 291 ms, tìm kiếm của khách 103 ms. Tin trả giá tới WebSocket của người bán có p95 13 ms, tin nhắn 224 ms, và không kết nối nào bị rớt. Lượt chạy không đo tìm kiếm có mô hình đọc câu, vì mỗi lượt như vậy là một lần gọi mô hình trả phí.
+Hiệu năng được đo bằng một lượt kiểm thử tải k6 hình dạng stress trên stack dev ngày 09/12/2026: bốn kịch bản khách xem, thành viên xem, hai bên trả giá và nhắn tin, và ứng dụng giữ WebSocket, tải tăng dần theo từng bậc của mức đỉnh, tới 787 người dùng ảo. Stack dev chạy một bản sao máy chủ, mọi nút k3d chung một máy với k6. Lượt đo trước đó cùng ngày dừng ngay ở bậc đầu vì Trang chủ và tìm kiếm mất khoảng nửa giây mỗi lần; truy vấn được sửa để đọc theo chỉ mục rồi đo lại. Lượt đo lại chạy khoảng 15 phút, tới bậc 2,5 lần mức đỉnh, thì dừng vì một lần triển khai bản máy chủ mới giữa chừng làm đóng các WebSocket của bản cũ; tới lúc đó mọi ngưỡng về độ trễ và lỗi đều đạt. Trong toàn lượt, 42.819 yêu cầu không có yêu cầu nào lỗi và mọi phép kiểm đều đạt; p95 chung là 100 ms, Trang chủ 43 ms, màn hình tin đăng 12 ms, tìm kiếm của khách 145 ms, tin nhắn 59 ms. Tin trả giá tới WebSocket của người bán có p95 12 ms, tin nhắn 44 ms, và không lượt trả giá nào bị lỡ. Cơ sở dữ liệu dùng khoảng 1,5 lõi ở bậc cao nhất nên máy chưa bão hòa, tức điểm gãy thật nằm trên mức đã đo. Lượt chạy không đo tìm kiếm có mô hình đọc câu, vì mỗi lượt như vậy là một lần gọi mô hình trả phí.
 
 #figure(
   {
@@ -78,7 +78,7 @@ Hiệu năng được đo bằng một lượt kiểm thử tải k6 hình dạn
       [#box[NFR-IDEM-02]], [Thông báo thanh toán lặp của VNPay giả lập chỉ đổi trạng thái một lần], [Đạt],
       [#box[NFR-CONC-01]], [Kiểm thử ghi lạc quan; đăng ký cùng lúc; hạn mức dưới khóa], [Đạt],
       [#box[NFR-MSG-01]], [Kiểm thử bộ phát sự kiện; sự kiện ghi cùng giao dịch với thay đổi], [Đạt],
-      [#box[NFR-PERF-01]], [k6 stress: xem dữ liệu p95 dưới 300 ms; tìm kiếm có câu đã đọc chưa đo dưới tải], [Đạt một phần],
+      [#box[NFR-PERF-01]], [k6 stress tới 2,5 lần mức đỉnh: xem dữ liệu p95 dưới 300 ms; tìm kiếm có câu đã đọc chưa đo dưới tải], [Đạt một phần],
       [#box[NFR-SEC-01]], [Kiểm thử phiên: refresh token dùng lại thu hồi phiên; hạn mức gửi OTP], [Đạt],
       [#box[NFR-SEC-02]], [Thông báo sai chữ ký và trang kết quả không ghi thanh toán (VNPay giả lập)], [Đạt],
       [#box[NFR-PRIV-01]], [Kiểm thử xóa siêu dữ liệu ảnh; che dữ liệu cá nhân trong nhật ký; niêm phong token hãng], [Đạt],
@@ -101,24 +101,28 @@ Bộ mẫu gồm 42 tin đăng thuộc tám nhóm danh mục (điện thoại, l
 
 === Kết quả thực nghiệm
 
-Lần đo có lưu bảng kết quả đầy đủ là ngày 10/11/2026, trước khi cổng mô hình chuyển sang Bifrost (@c5-tim-kiem). Theo ghi chép của nhóm, các lần chạy lại ngày 23/11/2026 với bốn mô hình đọc câu khác nhau đều cho recall\@10 bằng 1,0, nhưng không lưu nDCG, nên báo cáo không đưa số nDCG của các lần đó.
+Bộ mẫu được chạy hai lần ngày 09/12/2026 trên mã nguồn hiện tại, gọi mô hình qua cổng Bifrost như hệ thống thật (@c5-tim-kiem). Lần thứ nhất có đủ các bước: Gemini 3.6 Flash đọc câu, BGE-M3 nhúng văn bản và SigLIP 2 nhúng ảnh. Lần thứ hai bỏ bước mô hình đọc câu, đúng như khi mô hình lỗi hoặc quá chậm: hệ thống tìm bằng chính chữ của câu, vẫn kết hợp BM25 với vector. So sánh hai lần cho thấy phần đóng góp của bước đọc câu.
 
 #figure(
   table(
-    columns: (1fr, auto, auto, auto),
-    align: (left, center, center, center),
-    table.header([Loại truy vấn], [Số câu], [recall\@10], [nDCG\@10]),
-    [Câu chữ], [30], [1,000], [0,946],
-    [Tìm bằng ảnh], [10], [1,000], [1,000],
-    [Tin tương tự], [6], [1,000], [1,000],
-    [Tất cả], [46], [1,000], [0,965],
+    columns: (1fr, auto, auto, auto, auto, auto),
+    align: (left, center, center, center, center, center),
+    table.header(
+      table.cell(rowspan: 2)[Loại truy vấn], table.cell(rowspan: 2)[Số câu],
+      table.cell(colspan: 2)[Có mô hình đọc câu], table.cell(colspan: 2)[Chỉ chữ của câu],
+      [recall\@10], [nDCG\@10], [recall\@10], [nDCG\@10],
+    ),
+    [Câu chữ], [30], [1,000], [1,000], [0,933], [0,875],
+    [Tìm bằng ảnh], [10], [1,000], [1,000], [1,000], [1,000],
+    [Tin tương tự], [6], [1,000], [1,000], [1,000], [1,000],
+    [Tất cả], [46], [1,000], [1,000], [0,957], [0,919],
   ),
-  caption: [Kết quả đo chất lượng tìm kiếm ngày 10/11/2026],
+  caption: [Kết quả đo chất lượng tìm kiếm ngày 09/12/2026],
   placement: auto,
 ) <c5-tim-kiem>
 
-Mọi tin đúng đều nằm trong 10 kết quả đầu. nDCG của câu chữ thấp hơn 1 ở bốn câu, nơi tin đúng đứng thứ hai hoặc thứ ba sau một món cùng loại: "xe đạp trẻ em" và "xe đạp đua" xếp sau một xe đạp khác, "xe máy màu đỏ" xếp sau một xe máy khác, và "may tinh xach tay choi game" (không dấu) đứng thứ ba với nDCG 0,50.
+Có mô hình đọc câu, mọi tin đúng đều đứng đầu kết quả. Khi chỉ dùng chữ của câu, tìm bằng ảnh và tin tương tự không đổi vì không cần đọc câu, nhưng câu chữ trượt hai câu: câu viết tắt kiểu "ip13 pm" trả về ốp lưng iPhone 13 thay cho chiếc iPhone 13 Pro Max, và câu đồng nghĩa "máy tính chơi game" không đưa được chiếc laptop gaming vào 10 kết quả đầu. Vài câu khác có tin đúng nhưng đứng sau món cùng loại, như đồng hồ thông minh, đồ chơi lắp ghép và xe tay ga màu đỏ. Mỗi lần mô hình đọc câu mất khoảng 1,3 đến 2,7 giây, trong giới hạn 4 giây.
 
 === Nhận xét và hạn chế
 
-Kết quả cho thấy tìm kiếm lai xử lý được những dạng câu khó mà tìm theo từ khóa đơn thuần bỏ sót, như câu không dấu, gõ sai, đồng nghĩa và mô tả ngoại hình, và tìm bằng ảnh tìm đúng món hàng từ một ảnh chụp khác. Tuy vậy bộ mẫu đã bão hòa: recall\@10 bằng 1 với mọi mô hình đã thử, nên nó không phân biệt được mô hình nào tốt hơn và không dùng được để chọn mô hình hay chỉnh trọng số. Bộ mẫu còn nhỏ, do chính nhóm soạn, ảnh là ảnh sinh, và mỗi câu chỉ có một đến hai tin đúng trong 42 tin, dễ hơn nhiều so với kho tin thật. Hệ thống chưa có dữ liệu truy cập thật để đánh giá. Mỗi phản hồi tìm kiếm đã mang một mã lượt tìm mà ứng dụng gửi lại kèm lượt hiển thị và lượt bấm, nên khi có người dùng thật có thể đo tỉ lệ bấm theo từng truy vấn; trước đó cần một bộ mẫu khó hơn, nhiều tin gây nhiễu hơn và có đánh giá độ liên quan của người.
+Kết quả cho thấy tìm kiếm lai xử lý được những dạng câu khó mà tìm theo từ khóa đơn thuần bỏ sót, như câu không dấu, gõ sai, đồng nghĩa và mô tả ngoại hình, và tìm bằng ảnh tìm đúng món hàng từ một ảnh chụp khác. Bước đọc câu chính là phần xử lý câu viết tắt và câu đồng nghĩa xa với chữ trong tin; khi mô hình lỗi, tìm kiếm vẫn chạy nhưng kém đi ở đúng những câu đó. Tuy vậy, khi có mô hình bộ mẫu đã bão hòa nên không phân biệt được mô hình nào tốt hơn. Bộ mẫu còn nhỏ, do chính nhóm soạn, ảnh là ảnh sinh, và mỗi câu chỉ có một đến hai tin đúng trong 42 tin, dễ hơn nhiều so với kho tin thật. Hệ thống chưa có dữ liệu truy cập thật để đánh giá. Mỗi phản hồi tìm kiếm đã mang một mã lượt tìm mà ứng dụng gửi lại kèm lượt hiển thị và lượt bấm, nên khi có người dùng thật có thể đo tỉ lệ bấm theo từng truy vấn; trước đó cần một bộ mẫu khó hơn, nhiều tin gây nhiễu hơn và có đánh giá độ liên quan của người.
