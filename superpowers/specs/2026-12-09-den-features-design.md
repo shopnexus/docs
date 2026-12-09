@@ -100,6 +100,28 @@ the chat. It never writes skills.
   parses the message with `client.ParseSlash` and puts the choice in
   `skills` on the message.
 
+## 4b. The system's docs as a built-in skill
+
+Asked 2026-12-09: staff ask the agent how ShopNexus works (the COD deal,
+shipping, sanctions, boosts, the console).
+
+- The docs site publishes `/llms.txt` (each public page's title,
+  description and path) and each page as raw Markdown at `<path>.md`, in
+  the build both compose's docs service and the cluster's serve. Internal
+  pages (`DOCS_INTERNAL`) stay out.
+- A periodic job on the server (Restate, keyed by the hour) reads them from
+  the docs service, writes a skill `shopnexus-docs`: a SKILL.md with the
+  index and `when` ("a staff member asks how ShopNexus works: deals, COD,
+  shipping, reports, sanctions, boosts, the console, the agent"), and the
+  English pages as files. It packs it with `skills.Bundle`; a new digest is
+  stored in Garage and replaces the skill's row (source `docs`).
+- It is on for the console assistant by default and listed with the
+  agent's other skills. The model searches the files with `rg` and links
+  the page it used, the Vietnamese one when it exists, so the answer shows
+  docs sources the way web search shows its sources.
+- The docs service's URL is a server setting (compose and the cluster name
+  it differently).
+
 ## 5. MCP servers
 
 - Admin, Settings › Tools › MCP servers: add a remote server (URL, transport
