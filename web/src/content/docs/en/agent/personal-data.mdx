@@ -1,0 +1,104 @@
+---
+title: Personal data hidden
+description: How the guard keeps customers' phones, emails, bank account and ID numbers and street addresses from the console agent's model, the names it gives them, what it finds and leaves alone, how a member reveals a value, and the admin's switch.
+group: A turn
+groupOrder: 2
+order: 7
+audience: [developers, admins]
+type: concept
+readingTime: 6
+updated: 2026-12-09
+related: ["/en/agent/internet", "/en/agent/tools", "/en/agent/runtime", "/en/agent/limits"]
+---
+
+The console agent reads accounts, orders and tickets full of customers' details. With **Hide personal data** on, the model never reads those values: it reads a name such as `[hidden: PHONE_1]` in their place. It can still compare them, tell two accounts share a phone, and pass one to a command as `$PHONE_1`. A member who may open the chat sees the value behind any name. <Req id="UC-MOD-08" /> <Req id="NFR-PRIV-02" />
+
+The switch is an admin's, in **Settings › Guardrails**, and it is on until an admin turns it off. A change reaches the next turn; one already running keeps the setting it started with.
+
+## Where the guard looks
+
+Everything the model reads from the sandbox goes through the server first, on one of two paths.
+
+```mermaid title="Two paths to the model"
+sequenceDiagram
+  participant M as Model
+  participant R as Runtime
+  participant S as Server
+  M->>R: shopnexus getAccount id=…
+  R->>S: the call
+  S->>S: run it on the console API, put names in the JSON
+  S-->>R: the result, with the values it named
+  R-->>M: {"contact":"[hidden: PHONE_1]"}
+  M->>R: jq, a pipe, a file, a job's notice
+  R->>S: guard check: the text about to be read
+  S-->>R: the values to hide, and the text if it changed
+  R-->>M: the text, each value as its mark
+```
+
+- **A console tool's result.** The server runs the call, then finds the personal values in the JSON it returns, replaces each with its mark, and hands the values back with the result. The JSON stays valid; a number it hides becomes a string.
+- **Everything else.** The runtime asks the server's guard about each text before the model reads it: a command's output, a piped or saved copy of a result, a file, a background job's notice. The server answers with the values to hide, and the runtime hides them there and from then on.
+
+Either way the runtime sets each value as an environment variable of the turn's sandbox, so `$PHONE_1` holds the phone, and hides it wherever it would show again, as it does a member's secret ([Secrets](/en/agent/internet#secrets)).
+
+## Names that stay
+
+A value keeps its name for the life of the chat. The second time the agent reads the same phone, in this turn or a later one, it reads `PHONE_1` again, so it can tell "the same customer" without the number. A new value takes the next number of its kind.
+
+| Kind | Name | Kept as |
+|---|---|---|
+| Phone | `PHONE_1` | `+84` and the national number, whatever form it was written in |
+| Email | `EMAIL_1` | lower case |
+| Bank account or card | `BANK_ACCOUNT_1` | digits only |
+| ID card (CCCD, CMND) | `ID_CARD_1` | digits only |
+| Street address | `ADDRESS_1` | house number and street, the ward, district and city left visible |
+
+`0912 345 678` and `+84912345678` are one value and one name. A member's own secret may not take a name of this form (`422 agent_secret_invalid`).
+
+### The 20 secrets of a turn
+
+A turn holds at most 20 secrets in all, a member's and the guard's together. At its start the server sends the chat's own secrets, then the guard's values seen most recently, as many as fit. A value found past the limit still reaches the model only as its mark, but no variable holds it: the agent can compare it, not use it in a command.
+
+## What it finds, and what it leaves
+
+Precision comes first: a missed match is a value the model reads, but a wrong one breaks the agent's work, so the guard leaves alone whatever the agent needs to name records and amounts. A JSON key decides when there is one; in free text, the form or the words before a number do.
+
+| Hidden | When |
+|---|---|
+| A mobile number, 03x, 05x, 07x, 08x or 09x, ten digits | Any form: `0912345678`, `0912 345 678`, `0868.123.456`, `+84 912 345 678`, `(+84) 912…`, or under a phone key such as `phone` or `sdt` |
+| A landline, 02x, eleven digits | The same forms |
+| An email | Anywhere |
+| A bank account or card, 8 to 19 digits | After a bank or account word on the same line (`STK`, `số tài khoản`, `Vietcombank`), or under a key such as `bank_account` |
+| An ID number, 9 or 12 digits | After `CCCD`, `CMND` or `căn cước` on the same line, or under a key such as `id_number` |
+| A street | A house number and a street's name after an address word (`địa chỉ`, `giao đến`), before a ward or district (`, Phường …`, `, Q. 3`), with a street word (`đường`, `ngõ`, `hẻm`), or under an address key, up to its first comma |
+
+Left alone on purpose:
+
+- record ids and UUIDs, order, deal and ticket codes (`SN-7`, `T-104`), and any value under an id or code key (`order_id`, `tracking_code`, `sku`);
+- prices and amounts (`1.250.000 ₫`), dates, times and timestamps;
+- numbers in URLs, version strings, and JSON keys;
+- a 9 or 12 digit number with no ID word, and an account number with no bank word;
+- a ward, district or city on its own (`Quận 1, TP. Hồ Chí Minh`);
+- names of people, which the agent needs to answer;
+- a value under 8 bytes, the shortest the runtime hides.
+
+The runtime hides any run of 12 bytes or more of a value, so a long street can also cover part of another house number on the same street.
+
+## Revealing a value
+
+The console draws each name as a chip with a shield. Pressing it opens **Hidden from the AI** with the value and **Copy**. Any member who may open the chat may reveal its values, as they may open the records the agent read.
+
+The server keeps each value sealed with the chat, under a key it uses for nothing else, and finds a value seen again by a keyed digest rather than its text. A value unseen for 90 days is erased with the sweep that blanks old command output; its name is not given again. Deleting an account erases the values of the chat about it.
+
+## Settings and counts
+
+**Settings › Guardrails** holds the switch and counts the values first hidden in the range, by kind. Each change of the switch is a console action, `ai.guardrails`.
+
+## Endpoints
+
+| Endpoint | What it does |
+|---|---|
+| `GET /v1/console/agent/conversations/{id}/hidden/{name}` | Reveals a value: `{name, kind, value}`. |
+| `GET /v1/console/settings/guardrails` | Reads `{hide_personal_data}`. Admins only. |
+| `PUT /v1/console/settings/guardrails` | Replaces it. Admins only. |
+
+A chat the member may not open is `404 agent_conversation_not_found`; a name the guard never gave, or a value erased, is `404 agent_hidden_not_found`. The activity of `GET /v1/console/settings/agents/activity` carries the counts as `hidden`.

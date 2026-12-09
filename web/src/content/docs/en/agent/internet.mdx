@@ -93,6 +93,9 @@ To mean a secret in a message, a member writes its mark, `[hidden: NAME]`, which
 | A name is capitals, digits and underscores, at most 64 characters, and not one the sandbox sets itself, such as `PATH`, `HOME` or the proxy's variables | `422 agent_secret_invalid` |
 | A value has 8 bytes to 4 KB | `422 agent_secret_invalid` |
 | A chat holds at most 20 secrets | `409 agent_secrets_full` |
+| A name is not one the guard gives, such as `PHONE_1` | `422 agent_secret_invalid` |
+
+The guard's values of a chat, such as a customer's phone, ride with its secrets and share a turn's 20 ([Personal data hidden](/en/agent/personal-data)).
 
 ### Secrets and the internet
 
