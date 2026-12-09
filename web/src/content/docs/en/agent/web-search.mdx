@@ -31,6 +31,8 @@ It answers the top results, best first, each with its title, URL and a snippet o
 
 To read a result, the model runs `fetch <url>` in its sandbox, which prints the page's main text as Markdown ([The internet and secrets](/en/agent/internet#reaching-a-host)).
 
+The query goes to engines outside the stack, so the server checks it first. A query that holds a phone number, an email, a bank account or ID number, or the value of one of the turn's secrets (as `$EMAIL_1` becomes in a command) is refused: the model reads that it must search without it, and nothing reaches SearXNG.
+
 ## A search, then a page
 
 ```mermaid title="Searching, then reading a result"
@@ -41,25 +43,27 @@ sequenceDiagram
   participant X as SearXNG
   M->>R: web search query="…"
   R->>S: the call, on the turn's stream
+  S->>S: refuse a query with personal data or a secret
   S->>X: the query
   X-->>S: results
-  S->>S: keep the results' hosts with the run, hide personal data
+  S->>S: keep the results' hosts with the run, mark personal data
   S-->>R: {results[]}
   M->>R: fetch https://ghtk.vn/…
-  R->>S: egress ask for ghtk.vn
-  S-->>R: allowed: a host of this turn's results
+  R->>S: egress ask for ghtk.vn, with the turn's secrets
+  S->>S: no secrets, and a result's host: record it as allowed
+  S-->>R: allowed
   R->>R: the page, as Markdown
 ```
 
 <Steps>
 <Step title="The model searches">
-The server sends the query to SearXNG and keeps the top results that are web pages. When the guardrails hide personal data, a phone number or an email in a title or a snippet reaches the model as a name such as `[hidden: EMAIL_1]`, as in a console tool's result ([Personal data hidden](/en/agent/personal-data)).
+The server checks the query, sends it to SearXNG and keeps the top results that are web pages. When the guardrails hide personal data, a phone number or an email in a title or a snippet reaches the model as a mark of its kind alone, such as `[hidden: EMAIL]`. Unlike a console tool's result, a search result is public text: its values get no name, are not kept for a member to reveal and never become the turn's secrets ([Personal data hidden](/en/agent/personal-data)).
 </Step>
 <Step title="The server keeps the results' hosts">
-Each result's host is kept with the turn's run, in the server's memory, until the run ends. A result names a host on its own port, or on 443 and 80 when its URL names none.
+Each result's host is kept with the turn's run, in the server's memory, until the run ends: on 443 and 80 when its URL names no port, or on the one of them it names. A result on another port allows nothing. A search a helper makes adds no host.
 </Step>
 <Step title="The model reads a result">
-`fetch` connects through the runtime's internet proxy. A host of this run's results goes through without a card in the chat; any other host the agent does not list is asked of a member as before.
+`fetch` connects through the runtime's internet proxy, which asks the server about a host the agent does not list and names the turn's secrets. When the turn holds no secret at all, neither a member's nor a value the guard gave it, a host of the run's results goes without a card. The server still stores the ask as allowed, with the reason "a web search result", and the run shows the line **Reached** and the host. When the turn holds a secret, a member is asked as for any other host.
 </Step>
 </Steps>
 
@@ -68,7 +72,8 @@ Each result's host is kept with the turn's run, in the server's memory, until th
 | The host | What happens |
 |---|---|
 | One of the agent's hosts, or one a member allowed for the chat | Goes, as without web search |
-| One that a search of this run returned | Goes without asking, until the run ends |
+| One a search of the agent's own model returned, on 443 or 80, in a turn without secrets | Goes without asking, recorded, until the run ends |
+| One a search returned, in a turn with a secret | A member is asked in the chat |
 | Any other public host | A member is asked in the chat |
 | A private address | Refused, whatever a search returned |
 
@@ -76,7 +81,7 @@ A result's host is allowed only for the run that searched. A paused turn that re
 
 ## What the member sees
 
-The search shows in the run as a row, **Searched the web:** and the query, with the number of results. Opened, it lists the results: title, site, snippet and a link. A page the agent read shows as **Read a page** with its address.
+The search shows in the run as a row, **Searched the web:** and the query, with the number of results. Opened, it lists the results: title, site, snippet and a link. A page the agent read shows as **Read a page** with its address, and a host it reached because a search returned it as **Reached** with the host.
 
 The agent links each page its answer rests on, and the console lists the results the answer links under it, as **Sources**, numbered in the order the answer cites them. The console loads nothing from those sites to draw them.
 
@@ -85,5 +90,10 @@ The agent links each page its answer rests on, and the console lists the results
 - A search gives at most 8 results; a title is cut at 200 characters and a snippet at 400. A query is at most 400 characters.
 - A search waits at most 10 seconds. When SearXNG is down, slow or every engine fails, the model reads that the web search did not answer, and the turn goes on: it can try again or answer without it.
 - An engine may refuse the stack for a while (a CAPTCHA, a rate limit); SearXNG then asks the others, so a search can return fewer results.
-- A helper the agent starts may search, since the tool changes nothing, but it has no internet, so it cannot read a result. The agent fetches pages into the workspace for it ([The runtime and its sandbox](/en/agent/runtime#helpers)).
-- A host a search returned goes without the card that names the chat's secrets. A page that tells the agent to send a key to a host it found by searching therefore meets no member first; keep secrets out of chats with an agent that searches, or turn web search off for that agent ([Secrets and the internet](/en/agent/internet#secrets-and-the-internet)).
+- A helper the agent starts may search, since the tool changes nothing, but it has no internet and its results allow no host. The agent fetches pages into the workspace for it ([The runtime and its sandbox](/en/agent/runtime#helpers)).
+
+## The risk that remains
+
+The model writes the query, so it can make a search return any host, for example with `site:`. The rules above keep a turn's secrets from such a host: a turn with a secret asks a member first, and the card names the secrets. A turn without secrets is not asked. Its agent can still send a host from the results what it has read in the turn, such as a ticket's text or an order's items, if a page or a message tells it to. A value the guard hid becomes one of the turn's secrets, so a turn that read one asks first; the rest of what it read is not guarded. Turn web search off for an agent whose chats hold what must not leave the stack.
+
+A host allowed in a turn stays allowed for the rest of that turn, as a member's **once** does. A secret the turn gets later, such as a value the guard gives from a tool's result, does not take the host back.

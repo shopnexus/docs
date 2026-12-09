@@ -36,7 +36,7 @@ A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or
 
 ## The web command
 
-An agent with web search has a third source, `web`, with one tool: `web search query="…"` prints the top results of a search, each with its title, URL and a snippet. It changes nothing, so no capability or role gates it, and the hosts of its results become hosts the turn's commands reach without asking ([Web search](/en/agent/web-search)).
+An agent with web search has a third source, `web`, with one tool: `web search query="…"` prints the top results of a search, each with its title, URL and a snippet. It changes nothing, so no capability or role gates it. A query with personal data or a secret is refused, and while the turn holds no secret its commands reach the hosts of its results without asking ([Web search](/en/agent/web-search)).
 
 ## The tool list
 
