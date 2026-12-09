@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: overview
 readingTime: 3
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/architecture/modules", "/en/architecture/durable-flows", "/en/architecture/events", "/en/architecture/data"]
 ---
 
@@ -26,16 +26,19 @@ flowchart LR
   server <-->|durable flows, events| restate[Restate]
   server --> garage
   server -->|every model call| bifrost[Bifrost gateway]
-  agent[Console agent] -->|calls the console API| server
-  server -->|runs| agent
+  server -->|runs turns, answers its calls| agent[Console agent<br/>runtime]
   agent --> bifrost
+  agent -->|workspaces, signed URLs| garage
+  server -->|console monitoring| lgtm[(Prometheus, Loki)]
   bifrost --> llm[Model providers]
   server --> outside[Firebase, Google, FCM, mail,<br/>GHN, GHTK, VNPay, Chợ Tốt, IndexNow]
 ```
 
 ## The stores
 
-Postgres with ParadeDB holds every table, the full-text index search runs on, and the vectors of listings and photos. Restate runs the use cases that must finish after a crash and delivers events from one module to the others. Garage stores photos behind an S3 API. Clients upload straight to it with a presigned URL, and the server turns each upload into a public photo and a thumbnail. The website serves photos at other sizes through imgproxy, which resizes from Garage behind a cache.
+Postgres with ParadeDB holds every table, the full-text index search runs on, and the vectors of listings and photos. Restate runs the use cases that must finish after a crash and delivers events from one module to the others. Garage stores photos, videos and the console agent's files and workspaces behind an S3 API. Clients upload straight to it with a presigned URL, and the server turns each upload into a public photo and a thumbnail. The website serves photos at other sizes through imgproxy, which resizes from Garage behind a cache.
+
+The stack's Prometheus and Loki hold the server's metrics and logs. Module monitoring reads them to answer an admin's questions about the system's health, through the console agent.
 
 ## Outside services
 
@@ -48,11 +51,11 @@ Postgres with ParadeDB holds every table, the full-text index search runs on, an
 
 ## Models
 
-Every model call goes through Bifrost, the stack's AI gateway. The server gives each of its callers a virtual key with a budget, and Bifrost routes each call to a provider with fallbacks. Search reads a query with a language model and embeds text. The assist module reads a seller's photo or video into a listing draft, and drafts the listings brought over from Chợ Tốt.
+Every model call goes through Bifrost, the stack's AI gateway. The server gives each of its callers a virtual key with a budget, and Bifrost routes each call to a provider with fallbacks. Search reads a query with a language model and embeds text. Trust reads a chat for scam signals. The assist module reads a seller's photo or video into a listing draft, and drafts the listings brought over from Chợ Tốt.
 
 Some models run inside the server itself, in module ai: speech to text, photo vectors and the frames cut from a video. In the cluster they run in a second deployment of the same binary that serves only module ai, so the API pods load no model.
 
-The console agent is a separate service. The server starts its turns, and the agent calls the console API with each turn's token, as the member who asked, so it never touches the database ([What the agent does](/en/agent)).
+The console agent runs in a separate service, the agent runtime. The server sends it each turn, and the runtime hands every call to the console API back to the server, which makes it with the turn's token, as the member who asked. The runtime never connects to the server or the database ([What the agent does](/en/agent)).
 
 ## When a part is down
 

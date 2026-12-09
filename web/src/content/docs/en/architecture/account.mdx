@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/sign-in", "/en/architecture/sessions", "/en/architecture/chat", "/en/architecture/console", "/en/architecture/deal"]
 ---
 
@@ -15,7 +15,9 @@ What a person keeps about themselves, how they talk to ShopNexus, and how they l
 
 ## Profile and away mode
 
-`PATCH /v1/accounts/me` changes any of `display_name`, `bio` (up to 200 characters, public), `avatar_upload_id` (`null` removes it) and `away_until` <Req id="FR-ACC-03" />. It writes `account.updated`; a broken rule is 422 `invalid_account` with a field per rule.
+`PATCH /v1/accounts/me` changes any of `display_name` (1 to 50 characters), `bio` (up to 200 characters, public), `avatar_upload_id` (`null` removes it) and `away_until` <Req id="FR-ACC-03" />. It writes `account.updated`; a broken rule is 422 `invalid_account` with a field per rule. A suspended account is refused with 403 `account_suspended`, and an edit that loses a race is `try_again`.
+
+A new avatar is one of the person's own photo uploads. [Media](/en/architecture/media) crops it into a square before the save, so the reply already carries its URL; an upload that is not a photo of theirs is `invalid_upload`.
 
 Away mode lasts until `away_until`, at most 30 days ahead; `null` ends it. A past end reads as not away, so nothing has to clear it. While it is in force, every view of the person carries it, from the listing's seller line to chat. Listings stay in search.
 
@@ -36,7 +38,7 @@ A ticket is a question for ShopNexus, and each one is its own chat between the p
 |---|---|
 | `not_received` | the buyer's order is shipped, or the system completed it less than 7 days ago; one ticket per order |
 | `carrier_request` | a carrier ShopNexus lacks, 1 to 50 characters; requests for one carrier are counted together |
-| `other` | anything else; needs a first message |
+| `other` | anything else; needs a first message with a text or a photo |
 
 `POST /v1/support/tickets` runs a durable flow under the request key:
 
@@ -57,7 +59,7 @@ Staff answer from the [console](/en/architecture/console) as ShopNexus, and each
 
 Feedback is what a person tells ShopNexus; it needs no answer. A question is a ticket of kind `other`.
 
-`POST /v1/feedback` takes a mood (1 to 5), a kind (`bug`, `idea`, `praise`), up to 1,000 characters, up to 3 screenshots, the device (optional), the screen, and whether ShopNexus may follow up. It needs a mood or a text (422 `invalid_feedback`). It runs without Restate under the request key, at most 20 in 24 hours (429 `too_many_feedback`). `GET /v1/feedback` lists the newest 100.
+`POST /v1/feedback` takes a mood (1 to 5), a kind (`bug`, `idea`, `praise`), up to 1,000 characters, up to 3 screenshots, the device (optional), the screen or, from the website, the page address, and whether ShopNexus may follow up. The screenshots are processed before the request answers. It needs a mood or a text (422 `invalid_feedback`). It runs without Restate under the request key, at most 20 in 24 hours (429 `too_many_feedback`). `GET /v1/feedback` lists the newest 100.
 
 ```mermaid title="Feedback status"
 stateDiagram-v2
@@ -92,8 +94,11 @@ The account row stays as a tombstone, because orders, reviews and messages point
 On `account.deleted`, each module clears its own rows, and running twice changes nothing:
 
 - catalog deletes unsold listings and drafts; deal ends open deals and cancels requested orders;
-- discovery, notifications, assist and chat delete saves, history, notices, push tokens and reply helpers;
-- support resolves open tickets, feedback deletes the feedback, trust withdraws unresolved reports;
+- discovery deletes saves, hides, search history, watches and listing-view marks;
+- notifications delete notices and push tokens; chat deletes quick replies and reply samples; assist deletes listing reads;
+- shipping drops the linked carrier accounts; the Chợ Tốt link goes with its code and imports;
+- support resolves open tickets, feedback deletes the feedback, trust deletes the account's scam warnings and helpful marks and withdraws its unresolved reports;
+- the console agent blanks command outputs in conversations about the account;
 - a year later, deal blanks the recipient name, phone and street of the orders the account bought.
 
 Races:

@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/catalog", "/en/architecture/media", "/en/architecture/deal", "/en/marketplace/listings"]
 ---
 
@@ -18,7 +18,7 @@ This page follows one listing from draft to deletion. Categories, regions and pu
 Drafts live on the server so the seller's other devices see them. A draft is loose: the posting rules apply only when the complete listing reaches `POST /v1/listings`.
 
 - `PUT /v1/listing-drafts/{id}` creates or replaces a draft. The app mints the ID and the last write wins.
-- `GET /v1/listing-drafts` returns every draft in full, newest first. Another account's, an expired or a missing draft is `draft_not_found`; `DELETE` always answers 204.
+- `GET /v1/listing-drafts` returns every draft in full, last written first, and `GET /v1/listing-drafts/{id}` one. Another account's, an expired or a missing draft is `draft_not_found`, and so is a PUT over another account's draft; `DELETE` always answers 204.
 - The server reads the title (up to 100 characters), the price and up to 10 photo IDs. The rest of the form is the app's JSON, up to 32,768 characters, stored unread.
 
 An account keeps 20 drafts (`draft_limit_reached`). A draft lives 30 days after its last write. No job cleans up: the account's next list or PUT deletes expired drafts first.
@@ -42,6 +42,7 @@ stateDiagram-v2
   hidden --> sold: marked sold
   sold --> active: unmark sold
   active --> processing: edit adds a photo
+  hidden --> processing: edit adds a photo
   rejected --> processing: edit
 ```
 
@@ -82,13 +83,15 @@ A listing declares no marks or flaws (<Req id="BR-LST-01" />): people judge wear
 Every write that leaves a listing in processing starts a publish run, keyed by listing and write. It asks media to process each new photo and waits for all of them.
 
 - All ready: active, photo keys stored, `listing.published`. The first publication carries `first: true`.
-- One failed: rejected, with the reason on that photo.
+- One failed: rejected, with the reason on that photo, and `listing.rejected`.
 
-If the listing changed meanwhile, the run stops quietly; the newer write has its own run. A photo the server copied from the seller's listing on another site shows `copied: true` to every reader.
+If the listing changed meanwhile, the run stops quietly; the newer write has its own run. A published listing then has its search vectors refreshed ([Catalog](/en/architecture/catalog#search-vectors)). A photo the server copied from the seller's listing on another site shows `copied: true` to every reader.
 
 ## Editing
 
 `PUT /v1/listings/{id}` replaces the whole listing, since the app sends the whole form. The edit saves with `listing.updated`, then tells media to release the photos it dropped. Adding a photo, or editing a rejected listing, goes back through processing.
+
+A linked [Chợ Tốt](/en/architecture/assist) copy whose source price changed is repriced alone: the same price rules and price-drop record as an edit, `listing.updated`, and no processing. The same price writes nothing.
 
 When two edits race, the loser gets `try_again`. Its new photos are already attached, so the next try passes. A tidy step 24 hours later releases any the listing still does not show.
 
@@ -108,4 +111,4 @@ The [deal module](/en/architecture/deal) reserves a listing for one order while 
 
 `listing.deleted`, whether from the seller or account erasure, releases every photo except a processed cover: orders, deals and chats still show its thumbnail. A deleted listing keeps its sale date, so sold counts do not drop.
 
-Each change emits its event in its own transaction: `listing.published`, `.updated`, `.hidden`, `.unhidden`, `.sold`, `.unsold`, `.deleted`. Search, notifications and IndexNow react; see [Events](/en/architecture/events).
+Each change emits its event in its own transaction: `listing.published`, `.rejected`, `.updated`, `.hidden`, `.unhidden`, `.reserved`, `.released`, `.sold`, `.unsold`, `.deleted`. Search, notifications and IndexNow react; see [Events](/en/architecture/events).

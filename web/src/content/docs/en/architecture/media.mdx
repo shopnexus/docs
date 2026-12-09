@@ -7,11 +7,11 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/architecture/catalog", "/en/architecture/listings-lifecycle", "/en/architecture/assist", "/en/operations/configuration"]
 ---
 
-The media module owns uploads: listing, message and review photos, avatars, the videos and frames of the AI listing reads, and photos copied from Chợ Tốt. Media reads no other module's tables; each holder names its uploads.
+The media module owns uploads: listing, message and review photos, feedback screenshots, avatars, the videos and frames of the AI listing reads, and photos copied from Chợ Tốt. Media reads no other module's tables; each holder names its uploads.
 
 ## Object store
 
@@ -63,15 +63,15 @@ Each server process decodes two photos at once. Photo bytes never enter the flow
 
 | Shape | Output | Used by |
 |---|---|---|
-| photo | 1600 px plus 400 px thumbnail | Listings, messages, reviews |
+| photo | 1600 px plus 400 px thumbnail | Listings, messages, reviews, feedback |
 | square | Centre crop, at most 400 px, no thumbnail | Avatars |
 | query | 768 px, nothing stored | Image search |
 
-Listing and message flows process all their uploads at once, then wait. Avatars and review photos wait for processing before the request answers.
+Listing and message flows process all their uploads at once, then wait. Avatars, review photos and feedback screenshots wait for processing before the request answers.
 
 ## Releasing
 
-A holder releases uploads it no longer shows: photos an edit dropped, or a deleted listing's photos except its cover. The original is deleted at once, since it carries EXIF and GPS. The public copies go 24 hours later, so cached pages still load. Only listings release today; message, review and old avatar objects stay.
+A holder releases uploads it no longer shows: photos an edit dropped, or a deleted listing's photos except its cover. The original is deleted at once, since it carries EXIF and GPS. The public copies go 24 hours later, so cached pages still load. Only listings release today; message, review, feedback and old avatar objects stay.
 
 ## Server-made photos and videos
 

@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/catalog", "/en/architecture/media", "/en/architecture/ai", "/en/architecture/durable-flows", "/en/architecture/search-and-discovery"]
 ---
 
@@ -24,6 +24,7 @@ Every start runs the same checks:
 - A suspended account is refused, and so is one without a phone (`phone_required`, <Req id="BR-ACC-03" />). A read exists to post a listing, so it follows the same rule.
 - Each account has a cap per source in 24 hours: 30 video reads and 60 photo reads. Over the cap is `read_limit_reached` 429. The count runs under a lock on the account and the source, so parallel starts cannot pass it.
 - A repeated `Idempotency-Key` answers the first read.
+- A quick account, which only development stacks make, is refused with `quick_account` 403. The price guide and the Chợ Tốt link, list and import refuse it too.
 
 `GET /v1/listing-reads/{id}` gives one view for every source; another account's read or an expired one is `listing_read_not_found` 404. Each save sends the account a `listing_read` update so open screens reload. The row is deleted 24 hours after the start, and frames the seller did not post expire with their uploads.
 
@@ -41,7 +42,7 @@ stateDiagram-v2
 | `unreadable` | video, photo | No picture could be read, or the photo is no longer a waiting upload. |
 | `video_too_short`, `video_too_long` | video | Under 3 s or over 35 s. |
 | `no_item` | video, photo | The model found no single item for sale; its reason, a Vietnamese sentence, goes to the seller. |
-| `unavailable` | video, photo | The models did not answer in time. The seller can try again. |
+| `unavailable` | video, photo | The models failed, refused or did not answer in time; a Vietnamese reason says which. The seller can try again. |
 
 ## Deadline and retries
 
@@ -105,6 +106,8 @@ flowchart LR
   sample --> similar["12 most similar, with km"]
 ```
 
+- The sample is at most the 30 most similar listings, by text or photo, and never the caller's own.
+- The range is the sample's quartiles, rounded to 10,000 đồng, where a sale weighs twice a listing on sale.
 - A sale counts by its sale date, so a listing deleted after it sold still prices.
 - "Giá thị trường" is the range's median with the median days to sale. "Bán nhanh" is the median price and days of the sales that sold at least that fast, shown only when below the market price.
 - The 12 most similar listings come with their distance from the draft's commune. One gone since, or of a seller blocked either way, is not listed, but its price counts.
@@ -143,7 +146,7 @@ Each import checks that the link still names its profile (`not_yours`) and that 
 
 - The server decodes only the listing's subject, body, price, category name, photo URLs and item parameters, never the seller's name, phone, address or coordinates. Fetching the listing and the model call run in one step, so the listing's text never enters the flow's journal.
 - The model writes the title and description from the text alone, with three attempts. Anything that still looks like a Vietnamese phone number is taken out of the description.
-- The price is the listing's own, kept between 10,000 and 1,000,000,000 đồng. The condition comes from Chợ Tốt's "Tình trạng", or else is `used` marked for review. The item parameters become the category's specs.
+- The price is the listing's own when it lies between 10,000 and 1,000,000,000 đồng; outside that, the draft has no price, so the post is refused and the import waits as a draft. Catalog guesses the category from the title and description. The condition comes from Chợ Tốt's "Tình trạng", or else is `used` marked for review. The item parameters become the category's specs.
 - The commune is the seller's default address, else their newest listing's.
 
 It then copies the first 10 photos into the seller's uploads. A photo is fetched only from Chợ Tốt's image host, without redirects, at most 15 MB, and only if its first bytes say JPEG, PNG or WebP. A missing or non-image photo is skipped; one the host does not answer gets two tries. Last, it posts through catalog with the import's ID as the idempotency key.
@@ -157,4 +160,4 @@ Each link is checked every hour plus up to 10 minutes of jitter; while Chợ T�
 - With `follow_updates`, a copy whose Chợ Tốt price changed is repriced. A copy whose listing is gone is hidden and marked `ad_gone`, but only when Chợ Tốt says so for that listing alone (at most 20 asked per check).
 - With `auto_import`, newer listings are imported one by one, as many as the cap allows, and the seller gets a `chotot_link.imported` update.
 
-On `listing.sold`, with `remind_hide`, the seller is reminded to hide the listing on Chợ Tốt (`chotot_import.sold`). `listing.updated` empties the import's review list, `listing.deleted` makes the listing importable again, and `account.deleted` removes the account's code, link and imports.
+On `listing.sold`, with `remind_hide`, the seller is reminded to hide the listing on Chợ Tốt (`chotot_import.sold`), unless Chợ Tốt says the listing is gone already. `listing.updated` empties the import's review list, `listing.deleted` makes the listing importable again, and `account.deleted` removes the account's code, link and imports.

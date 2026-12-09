@@ -7,7 +7,7 @@ order: 3
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/durable-flows", "/en/architecture/modules", "/en/architecture/notifications"]
 ---
 
@@ -31,7 +31,7 @@ An event is thin: a kind in the form `aggregate.past_tense`, the ID of what chan
 
 | Module | Kinds |
 |---|---|
-| account | `account.updated`, `account.suspended`, `account.unsuspended`, `account.deleted` |
+| account | `account.created`, `account.updated`, `account.suspended`, `account.unsuspended`, `account.deleted` |
 | catalog | `listing.published`, `listing.updated`, `listing.hidden`, `listing.unhidden`, `listing.sold`, `listing.unsold`, `listing.reserved`, `listing.released`, `listing.rejected`, `listing.deleted` |
 | deal | `deal.moved` |
 | chat | `message.sent` |
@@ -50,10 +50,11 @@ An event is thin: a kind in the form `aggregate.past_tense`, the ID of what chan
 | deal | `deal.moved` | Posts the move into the pair's conversation |
 | catalog | listing deleted; listing changes | Releases the deleted listing's photos; queues the change for IndexNow |
 | discovery | listing published, updated | Records first publications for search watches, and checks saved listings for a price drop |
-| trust | `message.sent` | Runs the scam check on the conversation |
+| trust | `message.sent` | Runs the scam check on the conversation, when scam checks are on |
 | support | `message.sent` | Moves the ticket of a support chat: a person's message reopens it, a staff answer marks it answered |
 | chotot | listing sold, updated, deleted | Reminds the seller to hide the listing on Chợ Tốt, or updates or forgets the import |
 | boost | `payment.*` | Starts the boost of a paid payment, closes it on a failed or expired one |
+| erasure | `account.created` | Starts the timer that erases a quick account when its time is up |
 | notification | deal moves, messages, listing published or rejected, reviews and replies, suspensions, price drops, search watch matches, feedback, Chợ Tốt imports, boosts | Writes notices and sends push and mail |
 | every module with data about a person | `account.deleted` | Clears or ends what it holds of the account |
 
@@ -61,7 +62,7 @@ A subscriber reads the current state through the source module's service. Order,
 
 ## Delivery
 
-The bus runs in the server. It wakes on a Postgres notification at each commit, and also once a second. Each round claims up to 100 pending rows for a minute, hands each one to Restate with the event ID as the idempotency key, then marks what Restate took. No transaction stays open while it sends, so a slow Restate holds no row lock and no database connection; a bus that dies mid-round leaves its claim to expire, and another bus sends those rows again. Restate then starts one invocation per subscriber and retries each alone until it succeeds. A failing subscriber holds up no other subscriber and no other event.
+The bus runs in the server. It wakes on a Postgres notification at each commit, and also once a second. Each round claims up to 100 pending rows for a minute, hands them to Restate 16 at a time, each with the event ID as the idempotency key and 5 seconds to answer, then marks what Restate took. No transaction stays open while it sends, so a slow Restate holds no row lock and no database connection; a bus that dies mid-round leaves its claim to expire, and another bus sends those rows again. Restate then starts one invocation per subscriber and retries each alone until it succeeds. A failing subscriber holds up no other subscriber and no other event.
 
 - Delivery to the bus's Restate service is at least once, and Restate drops a repeated event ID for 24 hours.
 - Every event is sent, with or without a subscriber. Restate runs the delivery on the newest server version, which alone knows the subscribers, so an old version still draining after a deploy never drops a kind it does not know.

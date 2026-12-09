@@ -7,13 +7,13 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 4
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/operations/local-stack", "/en/operations/cluster/secrets", "/en/get-started/troubleshooting"]
 ---
 
 ## No defaults
 
-No server setting has a default, in the Go code, the Compose files, the Makefile or the test helpers. The one exception is `SERVER_ROLE`, which is `all` when unset. At start the server checks every variable and exits with one line per variable that is missing, empty or invalid.
+No server setting has a default, in the Go code, the Compose files, the Makefile or the test helpers. There are two exceptions: `SERVER_ROLE` is `all` when unset, and `CONSOLE_SKIP_TOTP` is false when unset. At start the server checks every variable and exits with one line per variable that is missing, empty or invalid.
 
 Some variables mean something when empty: no OTLP export, no previous JWT key, no trusted proxies, pushes written to the log. They are still set, to the empty string, everywhere.
 
@@ -27,7 +27,7 @@ Some variables mean something when empty: no OTLP export, no previous JWT key, n
 
 A variable is either in `server.env` or in the per-stack settings, never both: `infra/check.sh` and the chart's render fail when a key is in both places. A new variable goes into `.env.example` and into one of those places in the same change.
 
-The generated keys are the JWT signing key, the console key, the OTP key, the carrier token key and Restate's identity key. A key already set stays.
+The generated keys are the JWT signing key, the console key, the OTP key, the carrier token key and Restate's identity key. A key already set stays. The key that seals the console agent's conversation secrets is derived from the carrier token key, so a new carrier token key makes sellers link their carriers again and loses those secrets too.
 
 On the server alone, `GATEWAY_ADMIN_PASSWORD` is left for you to copy from the dev stack (see [Local stack](/en/operations/local-stack#the-server-alone)).
 
@@ -42,11 +42,13 @@ Tests read their own file, `.env.test`, which points at the test stack. Its vari
 | Restate | ingress and admin URLs, where the server serves its endpoint, a service name prefix, whether the server registers itself, the identity key |
 | Keys | JWT issuer, audience, signing key and an optional previous key during a key change; the console, OTP and carrier token keys |
 | Origins and hosts | the console's, the website's and the docs' origins, the dashboard hosts, the IndexNow key, the GeoIP database |
+| Console sign-in | `CONSOLE_SKIP_TOTP`: `true` lets members sign in with email and password alone, with no TOTP step; every stack sets it in `server.env` |
 | Object store | the Garage endpoint, the public endpoint clients reach, region, credentials, bucket and the base URL for media |
-| Gateway and vectors | Bifrost's URL and admin account, reasoning effort, the text and photo embedding models with their versions and similarity floors |
-| Module ai | the speech, voice detection and photo embedding models, and the limits on threads, audio length, frames and image size |
+| Gateway and vectors | Bifrost's URL and admin account, reasoning effort, the text and photo embedding models with their versions and similarity floors, the embedding timeout and how many embedding calls run at once |
+| Module ai | the speech, voice detection and photo embedding models, and the limits on threads, concurrent work, audio length, embedding batch size, image size, video frames and frame sharpness |
 | Assist and trust | timeouts of listing reads and scam checks, Chợ Tốt's gateway and CDN, whether chat messages go to the scam check |
 | Console agent | the agent runtime's address, `AGENT_URL`; the runtime holds no key of the server's, and its own settings are `infra/stack/env/agent.env` |
+| Monitoring | `MONITORING_METRICS_URL` and `MONITORING_LOGS_URL`, the Prometheus and Loki the console's monitoring queries; empty answers 503 |
 | Carriers | `CARRIER_GHTK` and `CARRIER_GHN` (live, fake or off), how often shipments are read, and each carrier's API settings, set only when it is live |
 | Payments | `PAYMENT_VNPAY` (live, fake or off), the server's public origin `API_PUBLIC_URL`, VNPay's terminal settings, set only when it is live, and the boost packages `BOOST_PACKAGES` |
 | Firebase and Google | the project, the key URLs for phone and Google tokens, whether PNV test numbers pass, push credentials |
@@ -64,4 +66,4 @@ Tests read their own file, `.env.test`, which points at the test stack. Its vari
 - a carrier set to `fake`, whose dev endpoint would let anyone move a shipment;
 - `PAYMENT_VNPAY=fake`, whose dev page would let anyone mark a payment paid.
 
-In every environment the server also refuses to start while migrations are pending.
+In every environment the server also refuses to start while migrations are pending. A process with `SERVER_ROLE=ai` runs module ai alone, with no database, so of these checks it makes only the one on the identity key.

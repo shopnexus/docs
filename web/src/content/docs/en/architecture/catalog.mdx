@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/architecture/listings-lifecycle", "/en/architecture/media", "/en/architecture/search-and-discovery", "/en/marketplace/listings"]
 ---
 
@@ -27,7 +27,7 @@ Each subcategory lists the specs a listing must fill, such as model, capacity, c
 
 - A spec is sent by key, or by name, matched in any language, case aside.
 - A missing required spec, an unknown or repeated key, or neither key nor name is `invalid_listing` on `specs`.
-- A name that matches nothing stays the seller's own spec. At most 20 specs in all.
+- A name that matches nothing stays the seller's own spec. At most 20 specs in all, each name and value 1 to 50 characters.
 - The listing stores Vietnamese names, so embeddings and search read one language.
 
 Specs are keyed because some names mean different things by category: "Kích thước" is screen size on monitors and dimensions elsewhere.
@@ -36,13 +36,15 @@ Specs are keyed because some names mean different things by category: "Kích th�
 
 ## Regions
 
-Regions are the 34 provinces and 3,321 communes after the 2025 merger, each commune with one point. A listing stores its commune, and distance is measured from that point, never the seller's GPS. See [Search and discovery](/en/architecture/search-and-discovery).
+Regions are the 34 provinces and 3,321 communes after the 2025 merger, each commune with one point. `GET /v1/regions` lists the provinces and `GET /v1/regions/{province_code}/communes` a province's communes.
+
+A listing stores its commune and one point, which distance is measured from. When the app sends the seller's GPS, the server blurs it at once and keeps it only within 30 km of the chosen commune's point (else `invalid_listing` on `gps`). Without GPS the point is the commune's; an edit that changes the commune and sends no GPS moves the point to the new commune. See [Search and discovery](/en/architecture/search-and-discovery#filters-and-position).
 
 `GET /v1/regions/nearest?lat=&lng=` returns the commune nearest the phone. Past 30 km from every commune it is `no_commune_near` (404). The point is neither stored nor logged.
 
 ## Seller pages
 
-`GET /v1/sellers/{id}/listings` is public: active and reserved listings, newest first, as search cards. Each card carries the commune and its province, which a card says from 10 km on, and the first five thumbnails for hover. Trust and screens read a seller's counts from catalog. "Đã bán" counts every sale, by order or by hand, and deletion keeps the sale, so it erases none.
+`GET /v1/sellers/{id}/listings` is public: active and reserved listings, newest first, as search cards. Discovery serves it, so a signed-in reader's cards leave out the listings they hid and are marked saved, and a position adds `distance_km`. Each card carries the commune and its province, which a card says from 10 km on, and the first five thumbnails for hover. Trust and screens read a seller's counts from catalog. "Đã bán" counts every sale, by order or by hand, and deletion keeps the sale, so it erases none.
 
 ## Sitemaps and IndexNow
 
@@ -51,11 +53,15 @@ Regions are the 34 provinces and 3,321 communes after the 2025 merger, each comm
 | `GET /v1/sitemap` | Public listings and their sellers in parts of 10,000, newest first, each with a cursor and its latest change |
 | `GET /v1/sitemap/listings`, `/sellers` | One part by cursor; listings carry their photo URLs for the image sitemap |
 | `GET /v1/sitemap/areas` | Root category and province pairs with at least 5 active listings, for landing pages |
+| `GET /v1/sitemap/categories` | Subcategories with at least 5 active listings, so thin category pages stay out |
+| `GET /v1/sitemap/indexnow` | The IndexNow key, for the website to publish as its key file |
 
 The website caches these for an hour.
 
-With an IndexNow key on an https site, a worker queues each listing on every listing event except reservation. A minute after the first add, a flush posts up to 10,000 current addresses. A 429 or 5xx is retried 5 times from 10 seconds, doubling; then the batch is dropped and logged. Listing changes never wait on it.
+With an IndexNow key on an https site, a worker queues each listing on every listing event except reservation, release and rejection. A minute after the first add, a flush posts up to 10,000 current addresses. A 429 or 5xx is retried 5 times from 10 seconds, doubling; then the batch is dropped and logged. Listing changes never wait on it.
 
 ## Search vectors
 
-Catalog keeps one text vector per listing (title, category, condition, specs and description, cut at 2,000 characters) and one vector per processed photo. A vector from another model version counts as missing, so a new model re-embeds everything. Active, reserved, hidden and sold listings are embedded. Vectors stay after hiding, sale or deletion; search filters by status.
+Catalog keeps one text vector per listing (title, category, condition, specs and description, cut at 2,000 characters) and one vector per processed photo. A vector from another model version counts as missing, so a new model re-embeds everything. Active, reserved, hidden and sold listings are embedded. Vectors stay after hiding, sale or deletion; search filters by status. A photo the listing no longer has loses its vector.
+
+One refresh runs per listing at a time, so a burst of edits embeds the newest content once. When the gateway answers that the model budget is spent, the text vector stays as it was and the listing is refreshed again 6 hours later.

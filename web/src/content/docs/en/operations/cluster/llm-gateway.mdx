@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/architecture/ai", "/en/operations/cluster/secrets", "/en/operations/cluster/data", "/en/operations/cluster/runbook", "/en/agent/setup", "/en/architecture/search-and-discovery"]
 ---
 
@@ -89,7 +89,7 @@ The pod's annotations carry a checksum of `config.json`, `start.sh`, `env/bifros
 
 ## Keys and budgets
 
-The server's reconciler writes Bifrost's governance objects. It runs at startup (retrying until it succeeds), after every AI settings write, every 5 minutes, and when a caller finds no key for itself. It holds a Postgres advisory lock, so two replicas never create the same key twice. The design is on [AI layer](/en/architecture/ai).
+The server's reconciler writes Bifrost's governance objects. It runs after every AI settings write, as a Restate job every 5 minutes, and as the same job when a caller finds no key for itself (at most once a minute), which is also how a fresh stack gets its first keys. It holds a Postgres advisory lock, so two replicas never create the same key twice. The design is on [AI layer](/en/architecture/ai).
 
 <Steps>
 <Step title="List what the server owns">
@@ -139,7 +139,7 @@ The server stores `EMBED_TEXT_VERSION` and `EMBED_IMAGE_VERSION` with every vect
 
 Bifrost keeps its config store and its logs in the database `bifrost` on the stack's CNPG cluster `postgres`. `templates/postgres.yaml` declares the managed role `bifrost`, with its password from the basic-auth Secret `bifrost-db` (`username` and `password`), and a CNPG `Database` `bifrost` owned by that role in wave 1.
 
-The chart gives Bifrost `BIFROST_DB_HOST=postgres-rw`, `BIFROST_DB_USER=bifrost` and `BIFROST_DB_PASSWORD` from `bifrost-db`. LiteLLM's spend history was not carried over. CNPG does not drop a database or role the chart stops declaring, so the old `litellm` database and role must be dropped by hand once; see [Runbook](/en/operations/cluster/runbook#after-the-switch-to-bifrost).
+The chart gives Bifrost `BIFROST_DB_HOST=postgres-rw`, `BIFROST_DB_USER=bifrost` and `BIFROST_DB_PASSWORD` from `bifrost-db`. CNPG does not drop a database or role the chart stops declaring, so a stack that ran LiteLLM before drops its `litellm` database and role by hand once; see [Runbook](/en/operations/cluster/runbook#after-the-switch-to-bifrost).
 
 ## Secrets
 
@@ -157,7 +157,7 @@ The chart gives Bifrost `BIFROST_DB_HOST=postgres-rw`, `BIFROST_DB_USER=bifrost`
 A new `BIFROST_ENCRYPTION_KEY` makes everything Bifrost stored unreadable. On dev it was sealed on the cluster host. Copy it and `BIFROST_ADMIN_PASSWORD` into your `dev.env` before any full `seal dev`; [Runbook](/en/operations/cluster/runbook#bifrosts-encryption-key) has the commands.
 </Callout>
 
-The server reads `GATEWAY_URL=http://bifrost:8080` and `GATEWAY_ADMIN_USERNAME=admin` from `infra/stack/env/server.env`. The agent reads `MODEL_BASE_URL=http://bifrost:8080/v1` from `infra/stack/env/agent.env`, and gets each turn's model and key from the server. The caller keys of the LiteLLM days (`LLM_API_KEY`, `ASSIST_LLM_API_KEY`, `TRUST_LLM_API_KEY`, `EMBED_*_API_KEY`, `AGENT_LLM_API_KEY`) are gone from `server-secrets`, and the agent has no Secret at all.
+The server reads `GATEWAY_URL=http://bifrost:8080` and `GATEWAY_ADMIN_USERNAME=admin` from `infra/stack/env/server.env`. The agent reads `MODEL_BASE_URL=http://bifrost:8080/v1` from `infra/stack/env/agent.env`, and gets each turn's model and key from the server. `server-secrets` holds no caller key, and the agent has no Secret at all.
 
 ## Network
 
@@ -172,7 +172,7 @@ A NetworkPolicy names no host, so the chart reads the upstream's port from `LLM_
 
 ## Metrics and alerts
 
-Grafana's platform dashboard and the cluster alerts read Bifrost's metrics: `bifrost_success_requests_total`, `bifrost_error_requests_total`, `bifrost_upstream_latency_seconds`, `bifrost_cost_total` and `bifrost_provider_key_up`, labelled by `team_name`, the agent. Two alerts watch them: `sn-bifrost-failing`, the share of failed calls over 10 minutes, and `sn-bifrost-key-down`, a provider key whose last call failed for 10 minutes.
+Grafana's platform dashboard and the cluster alerts read Bifrost's metrics: `bifrost_success_requests_total`, `bifrost_error_requests_total`, `bifrost_upstream_latency_seconds`, `bifrost_cost_total` and `bifrost_provider_key_up`, labelled by `team_name`, the agent. Three alerts watch them: `sn-bifrost-failing`, the share of failed calls over 10 minutes, held for 5 minutes; `sn-bifrost-key-down`, a provider key whose last call failed for 10 minutes; and `sn-bifrost-budget-spent`, an agent whose calls were refused with `policy_budget_exceeded` in the last 10 minutes.
 
 ## Dashboard
 

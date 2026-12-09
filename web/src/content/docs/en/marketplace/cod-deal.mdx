@@ -7,11 +7,11 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 3
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/marketplace/money-and-cancellation", "/en/marketplace/listings", "/en/architecture/deal", "/en/architecture/shipping"]
 ---
 
-A deal is a buyer and a seller agreeing a price on one listing. The buyer can buy at the listed price with **Mua ngay**, or make an offer of at least half of it, and the seller can counter. Several buyers may agree a price on the same listing, and agreeing reserves nothing.
+A deal is a buyer and a seller agreeing a price on one listing. The buyer can buy at the listed price with **Mua ngay**, or make an offer of at least half of it, in steps of 1.000 ₫, and the seller can counter between the offer and the listed price. Several buyers may agree a price on the same listing, and agreeing reserves nothing.
 
 The parcel goes by GHTK or GHN, on the seller's own carrier account, which the seller links once in the COD setup. The carrier collects the money from the buyer and pays it to the seller. ShopNexus never holds it.
 
@@ -19,11 +19,11 @@ The parcel goes by GHTK or GHN, on the seller's own carrier account, which the s
 
 <Steps>
 <Step title="The buyer asks for COD">
-The buyer taps **Mua ngay**, or **Chọn giao COD** on an agreed price, picks an address from their address book and sends the request. The order now waits for the seller. Until the seller ships, other buyers can ask for COD on the same listing.
+The buyer taps **Mua ngay**, or **Chọn giao COD** on an agreed price or on the seller's counter, which agrees it in the same step, picks an address from their address book and sends the request. The order now waits for the seller. Until the seller ships, other buyers can ask for COD on the same listing.
 </Step>
 
 <Step title="The seller ships">
-The seller picks the carrier, the service, the weight and where the shipper takes the parcel. ShopNexus creates the waybill on the seller's carrier account, with the price collected on delivery and the recipient paying the shipping. The listing is reserved for this buyer, and every other buyer's waiting order on it is cancelled with "Người bán đã gửi cho người khác".
+The seller picks the carrier, standard or express, the weight (up to 20 kg) and the pickup: the shipper collects at the seller's address, or, with GHTK only, the seller drops the parcel at a post office. ShopNexus creates the waybill on the seller's carrier account, with the price collected on delivery and the recipient paying the shipping. The listing is reserved for this buyer, and every other buyer's waiting order on it is cancelled with "Người bán đã gửi cho người khác".
 </Step>
 
 <Step title="The carrier delivers">
@@ -58,7 +58,10 @@ A completed order closes the deal. After a failure or a cancel, the deal goes ba
 - Either side can cancel an order until the seller ships it.
 - A seller who does not ship within 3 days loses the order: it is cancelled.
 - A parcel the carrier has not picked up 3 days after the seller shipped is cancelled, and so is its waybill.
+- A parcel still on its way 30 days after it set off is checked with the carrier. If the carrier no longer knows it, or reports it cancelled or lost, it counts as lost.
 - While the seller is away, buyers cannot make offers, accept a price or ask for COD; orders already placed go on.
+
+When the seller changes the listing, waiting deals follow it. A new price or offers turned off takes back the open offer or counter. Hiding, deleting or marking the listing sold takes it back too, and cancels a waiting order; a deleted or sold listing also ends an agreed price. A shipped order goes on whatever the listing does.
 
 ## Sales outside the app
 

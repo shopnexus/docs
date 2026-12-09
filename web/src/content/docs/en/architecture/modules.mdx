@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/architecture", "/en/architecture/events", "/en/architecture/data"]
 ---
 
@@ -33,10 +33,11 @@ The server is one binary made of modules. <Req id="ADR-0005" /> The modules foll
 | support | Support tickets, answered in a chat with ShopNexus |
 | feedback | What people tell ShopNexus without asking for an answer |
 | console | Moderator and admin accounts, their sessions and roles, and the console's API |
-| agent | The console agent's conversations and turns, the gate its turns call the API through, the approvals of its changes, and the AI settings |
+| agent | The console agent's conversations and turns, their files, workspaces, secrets and internet asks, the gate its turns call the API through, the approvals of its changes, and the AI settings with their sync to Bifrost |
 | ai | The models the server runs itself: speech to text, photo vectors, video frames |
-| erasure | Deleting an account |
+| erasure | Deleting an account, and erasing a quick account when its time is up (development stacks only) |
 | beacon | Script errors, page speed and other reports from the clients, as metrics and logs |
+| monitoring | An admin's questions about the system's health, answered from the stack's metrics and logs |
 | screen | One read per app or website view, built from the other modules |
 
 There is no identity-check module: a verified phone is enough, since the carrier checks a seller's identity when it opens their account. Reputation has no module or table either; screen reads the figures from the modules that hold them. Seller plans, if they come, would be another product of module payment.
@@ -62,7 +63,7 @@ flowchart TB
 - The handler turns an HTTP request into one service call and adds no rules of its own.
 - The worker, in a module that reacts to events, holds one Restate handler per event kind it hears.
 
-Screen, erasure and beacon own no table, so they have only a service and a handler.
+Screen, erasure, beacon and monitoring own no table. Screen and beacon have only a service and a handler. Erasure adds a worker for the quick-account timer, and monitoring's repository reads Prometheus and Loki instead of Postgres.
 
 ## Rules between modules
 

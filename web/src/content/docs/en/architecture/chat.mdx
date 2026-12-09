@@ -6,8 +6,8 @@ order: 5
 groupOrder: 4
 audience: [developers]
 type: concept
-readingTime: 7
-updated: 2026-11-27
+readingTime: 8
+updated: 2026-12-09
 related: ["/en/architecture/deal", "/en/architecture/notifications", "/en/api/live-updates", "/en/architecture/trust", "/en/architecture/media", "/en/architecture/account"]
 ---
 
@@ -38,15 +38,28 @@ Text and photo counts are checked first (422 `invalid_message` with fields). The
 | The listing does not exist | 404 `listing_not_found` |
 | The listing is the caller's | 409 `own_listing` |
 | The listing is not on sale | 409 `listing_unavailable` |
-| The quoted message is not allowed | 422 `invalid_message` on `reply_to` |
 | A block stands between the two | 403 `blocked` |
+| The seller deleted their account | 409 `account_deleted` |
 | A photo is not the caller's, not uploaded or already used | 422 `invalid_upload` |
 
-Sending in an existing conversation (`POST /v1/conversations/{id}/messages`) skips the listing checks. It answers 409 `account_deleted` when the other person deleted their account.
+A caller whose account was deleted gets 401 `session_revoked` instead of `account_suspended`.
+
+Sending in an existing conversation (`POST /v1/conversations/{id}/messages`) skips the phone and listing checks. After the caller's status it checks, in order:
+
+| Check | Error |
+|---|---|
+| The conversation is not the caller's | 404 `conversation_not_found` |
+| The named listing is not one of either member's | 422 `invalid_message` on `listing_id` |
+| The quoted message is not allowed | 422 `invalid_message` on `reply_to` |
+| A block stands between the two | 403 `blocked` |
+| The other person deleted their account | 409 `account_deleted` |
+| A photo is not the caller's, not uploaded or already used | 422 `invalid_upload` |
+
+`GET /v1/conversations/{id}/messages` pages what the caller may read, newest first, deal messages included.
 
 ### Blocks
 
-Blocks live in the account module, because both chat and deal check them <Req id="FR-ACC-06" />. `POST /v1/blocks`, `GET /v1/blocks` and `DELETE /v1/blocks/{account_id}` add, page and remove them. Blocking oneself is `invalid_block`, and ShopNexus cannot be blocked (`account_is_system`). Blocking again changes nothing.
+Blocks live in the account module, because both chat and deal check them <Req id="FR-ACC-06" />. `POST /v1/blocks`, `GET /v1/blocks` and `DELETE /v1/blocks/{account_id}` add, page and remove them. Blocking oneself is `invalid_block`, ShopNexus cannot be blocked (`account_is_system`), and a deleted account cannot be blocked (`account_deleted`). Blocking again changes nothing.
 
 A block changes what each side sees:
 
@@ -58,7 +71,7 @@ A block changes what each side sees:
 
 A follow lets a buyer hear when a seller puts a new listing on sale <Req id="FR-DSC-03" />. `POST /v1/follows`, `GET /v1/follows` and `DELETE /v1/follows/{account_id}` work like the block endpoints.
 
-- Any account can be followed. One account follows at most 1,000 others (`follow_limit_reached`).
+- Any account can be followed, except oneself (`invalid_follow`) and a deleted account (`account_deleted`). One account follows at most 1,000 others (`follow_limit_reached`).
 - A suspended account cannot follow (`account_suspended`).
 - While a block stands, following is 403 `blocked`. Blocking deletes the follows between the two, both ways, and unblocking restores none.
 - A follow and a block of the same two people take one lock on the pair, so a follow written at the same moment as a block cannot outlive it.
@@ -74,11 +87,11 @@ A message holds text of 1 to 1,000 characters, up to 4 photos, or both. It may n
 
 ### Sending a message
 
-Every send is a durable flow, text-only messages included, keyed by the sender and the request's `Idempotency-Key`. A retried tap therefore sends one message <Req id="NFR-IDEM-01" />.
+Every send is a durable flow, text-only messages included. The message claims the sender's `Idempotency-Key`: a repeated key answers the first message (or, on opening, its conversation), and a retry that races the first finds its message and answers that. A retried tap therefore sends one message <Req id="NFR-IDEM-01" />.
 
 ```mermaid title="Sending a message"
 flowchart TD
-  A[Read what the send depends on: status, phone, listing, conversation, block] --> B{Allowed?}
+  A[Read what the send depends on: status, phone, listing, conversation, quote, block, the other's status] --> B{Allowed?}
   B -- no --> X[Answer the error, write nothing]
   B -- yes --> C[Open the pair's conversation if needed]
   C --> D[Add the message]
@@ -97,7 +110,10 @@ When a message becomes sent, the same transaction:
 1. moves the conversation's last message, only forward, so a late write never displaces a newer one;
 2. brings the conversation back from both members' archives, and out of the sender's ignored box;
 3. writes the `message.sent` event, whose ID is the message's ID, so writing it twice adds no second event;
-4. logs a `message` update to the [live stream](/en/api/live-updates) of each member who can see it.
+4. records the reply-time sample when the message answers a wait ([Trust](/en/architecture/trust));
+5. logs a `message` update to the [live stream](/en/api/live-updates) of each member who can see it.
+
+A message that is added still processing, or that fails, logs its update to the sender's stream only.
 
 `message.sent` drives the push to the other member ([Notifications](/en/architecture/notifications)) and the scam check ([Trust](/en/architecture/trust)) <Req id="FR-TRS-04" />.
 
@@ -111,7 +127,7 @@ A deal message is a sent message for everything that reads messages, with three 
 - It writes no `message.sent`. The deal's own notice already pushes the move, so a chat push would tell it twice.
 - It counts as unread for every member who did not make the move. A move by the system is made by ShopNexus, so it counts for both.
 
-The reply rate on a seller's profile leaves deal messages out, so it still measures answers in chat.
+The reply rate and reply time on a seller's profile leave deal messages out, so they still measure answers in chat.
 
 ## Read state and the inbox
 
@@ -132,7 +148,7 @@ stateDiagram-v2
 - **Archive.** An archived conversation leaves the main inbox and comes back with the next message someone writes.
 - **Ignore.** An ignored conversation lists only in the ignored box, counts as unread nowhere, and pushes nothing for its messages, offers or counters. Order moves still notify. The other member is not told. Writing in it, or unignoring, ends it.
 
-The inbox is the screen `GET /v1/screens/inbox`, paged by each conversation's last sent message. It shows the main box, the archived box (`archived=true`) or the ignored box (`ignored=true`), and leaves out conversations with no sent message and conversations with someone the reader blocks. `GET /v1/me/unread` counts the unread messages over unarchived pair conversations, beside unread notices and waiting offers.
+The inbox is the screen `GET /v1/screens/inbox`, paged by each conversation's last sent message. It shows the main box, the archived box (`archived=true`) or the ignored box (`ignored=true`), and leaves out conversations with no sent message and conversations with someone the reader blocks. `GET /v1/me/unread` counts the unread messages over the main box's pair conversations (not archived, not ignored, no block by the reader), beside unread notices and waiting offers.
 
 ### Inbox search
 
@@ -141,7 +157,7 @@ The inbox is the screen `GET /v1/screens/inbox`, paged by each conversation's la
 - **Threads** match when the other member's name, or the title of a listing a message names, holds every word. Up to 20, on the first page only.
 - **Messages** match when their text holds every word, newest first, paged.
 
-Archived conversations are searched. Conversations with someone the reader blocks are not. A query with no letter or digit, or over 100 characters, is `invalid_query`.
+Archived and ignored conversations are searched. Conversations with someone the reader blocks are not. A query with no letter or digit, or over 100 characters, is `invalid_query`.
 
 ## Support chats
 
@@ -157,7 +173,7 @@ A support chat is one ticket's conversation between a person and ShopNexus. It d
 
 Two signals travel on the [live stream](/en/api/live-updates) and are not messages:
 
-- **Typing.** The app sends a typing frame at most once every 3 seconds per conversation. The server checks that the sender is a member and no block stands, then rings the other member. Nothing is stored.
+- **Typing.** The app sends a typing frame at most once every 3 seconds per conversation, and the server drops frames that come sooner. The server checks that the sender is a member and no block stands, then rings the other member. The socket keeps that check for 30 seconds, so a new block silences typing within half a minute. Nothing is stored.
 - **Last active.** The server records when an account's socket connects and closes, and once a minute while it stays open. The chat view and the seller page show it.
 
 ## Quick replies

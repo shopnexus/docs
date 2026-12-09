@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/marketplace/cod-deal", "/en/architecture/shipping", "/en/architecture/chat", "/en/architecture/durable-flows", "/en/architecture/catalog"]
 ---
 
@@ -49,6 +49,7 @@ Amounts are whole đồng in multiples of 1,000 (<Req id="BR-DEAL-03" />). An of
 
 - A suspended account cannot offer, accept or ask for COD (<Req id="BR-MOD-02" />). Decline, withdraw and cancel take a price back, so they work for a suspended account and on a listing in any state.
 - Offer and accept need an active listing.
+- With offers turned off on the listing, the buyer has no offer range. Buying at the listed price still works.
 - While the seller is away, the buyer's offer, accept and COD request are 409 `seller_away`, because each would bind the seller. The seller's own moves, decline, withdraw, cancel, chat and every step of an order already placed go on.
 
 ### Races
@@ -67,12 +68,22 @@ A worker follows `listing.updated`, `listing.hidden`, `listing.sold` and `listin
 
 | Listing change | Effect on its deals | Move |
 |---|---|---|
-| Hidden, sold or deleted | Drops the open price and cancels pending orders | `listing_closed` |
-| Sold or deleted | Also ends an agreement | `listing_closed` |
+| Hidden, sold or deleted | Drops the open price | `listing_closed` |
+| Sold or deleted | Also ends an agreement that has no order | `listing_closed` |
+| Hidden, sold or deleted | Cancels a pending order, reason `listing_closed` | `order_cancelled` |
+| Shipped to another buyer | Cancels a pending order, reason `shipped_to_another` | `order_cancelled` |
 | New listed price | Drops the open price | `price_changed` |
 | Offers turned off | Drops the open price | `offers_closed` |
 
-These system moves write no chat message. A listing back in processing after a photo edit is not closed. The deal stores the listed price at the time of its open price, so a repeated or late event changes nothing.
+A shipped order stays whatever the listing does. `price_changed`, `offers_closed` and `listing_closed` write no chat message; an order cancel does, like every order step. A listing back in processing after a photo edit is not closed. The deal stores the listed price at the time of its open price, so a repeated or late event changes nothing.
+
+## When a party deletes their account
+
+The deletion is 409 `orders_open` while the account has an order pending or shipped. Once it goes through, a worker follows `account.deleted` and ends what each of the account's active deals still holds, as the system: an agreement is dropped and an open price taken back, with a `listing_closed` move. A pending order that slipped in is cancelled with reason `listing_closed`. A year after the deletion, the account's orders lose the recipient's name, phone and street.
+
+## Deal lists
+
+`GET /v1/me/deals?role=buying|selling` lists the caller's deals on one side, newest first. Each row carries the open price, the agreed price, the order's status and `your_turn`. It is the caller's turn when the other side's open price waits on them, when the buyer of an agreed deal has not ordered yet, or when the seller has a pending order to ship. Nobody's turn comes while an order is shipped.
 
 ## Open offers for the seller
 
@@ -117,7 +128,7 @@ The buyer always reads the recipient in full. The seller reads it in full too, e
 
 ## Durable flows
 
-The COD request, the shipment, the confirmation and the order cancel run as Restate flows (<Req id="NFR-DUR-01" />). Each move keeps the caller's `Idempotency-Key`, unique per deal and party, and a flow whose key already moved answers with the deal read anew (<Req id="NFR-IDEM-01" />). The key is optional; without one each request moves on its own. A flow that replays after a crash writes nothing twice, because the save recognises its own earlier commit.
+The COD request, the shipment, the confirmation and the order cancel run as Restate flows (<Req id="NFR-DUR-01" />). Each move keeps the caller's `Idempotency-Key`, unique per deal and party, and a flow whose key already moved answers with the deal read anew (<Req id="NFR-IDEM-01" />). The shipment and the confirmation require the key. The COD request and the order cancel take it optionally; without one each request moves on its own. A flow that replays after a crash writes nothing twice, because the save recognises its own earlier commit.
 
 | Flow | Steps |
 |---|---|
@@ -158,7 +169,7 @@ The timers are delayed Restate sends. Each names its order, reads the deal when 
 | Seller | COD request | 3 days | Cancels a still pending order with `seller_timeout`. |
 | Pickup | Shipment | 3 days | Reads the carrier first. Picked up since: moves the order on. Still waiting: cancels with `pickup_timeout`, releases the listing, then calls the parcel off at the carrier. |
 | Complete | Delivered report | 3 days | Completes the order as the system (<Req id="BR-DEAL-11" />). |
-| Transit | Parcel in transit | 30 days | Reads the carrier. Gone, cancelled or lost fails the order with the shipment `lost` and hides the listing. A new status moves it and the timer waits again. |
+| Transit | Parcel in transit | 30 days | Reads the carrier. Gone, cancelled or lost fails the order with the shipment `lost` and hides the listing. A parcel still known moves the order on any new status or fee, and the timer waits again; so does a read that tells nothing, such as a carrier to link again. |
 | Poll | Shipment | every 2 hours | Reads the carrier while the order is shipped. See [Shipping](/en/architecture/shipping). |
 
 A pickup timeout leaves the order cancelled even when the carrier already has the parcel or no longer knows it. The order shows the next deadline as `due_at`: the seller timer while pending, the pickup timer while the parcel waits for pickup, and the complete timer once delivered. It is computed, not stored.
@@ -168,5 +179,6 @@ A pickup timeout leaves the order cancelled even when the carrier already has th
 Every carrier report, from a webhook, the poll or the dev endpoint, goes through one entry point with the carrier, the tracking code, the status, its time and the newest fee. It moves every shipped order with that code and changes nothing on a closed order. An unknown code changes nothing: the webhook still answers 200, and only the dev endpoint answers 404 `shipment_not_found`. How statuses map to the order is on [Shipping](/en/architecture/shipping#tracking).
 
 - A report no newer than the stored one changes nothing, so a late webhook never lands an older status last. A newer report of the same status moves only the time, with no move or event.
-- A carrier failure or return fails the order at once and releases the listing (<Req id="BR-DEAL-08" />). A parcel lost after the pickup fails it with the shipment `lost` and hides the listing (<Req id="BR-DEAL-11" />).
+- A carrier failure or return fails the order at once and releases the listing (<Req id="BR-DEAL-08" />). A parcel lost after the pickup fails it with the shipment `lost` and hides the listing (<Req id="BR-DEAL-11" />). A parcel cancelled or lost before the pickup moves nothing, so the pickup timer cancels the order.
+- A delivered report starts the complete timer, and a report into transit starts the transit timer.
 - A report's fee replaces the order's fee without a move, unless the report is older than the stored one. A closed order keeps its fee.

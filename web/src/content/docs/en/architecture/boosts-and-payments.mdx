@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 7
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/marketplace/boosts", "/en/marketplace/revenue", "/en/architecture/feeds", "/en/architecture/durable-flows", "/en/operations/configuration"]
 ---
 
@@ -28,6 +28,7 @@ Two modules share the work:
 
 | Check | Error |
 |---|---|
+| The caller is not a dev stack's quick account | 403 `quick_account` |
 | The server takes payments | 503 `payment_unavailable` |
 | The package exists | 422 `unknown_boost_package` |
 | The account may write | 403 `account_suspended` |
@@ -37,9 +38,9 @@ Two modules share the work:
 | No package runs on the listing | 409 `boost_active`, with `details.boost_id` |
 | No other package awaits payment on the listing | 409 `boost_pending`, with `details.boost_id` |
 
-Then it opens a payment for the price and saves the boost as `awaiting_payment`, answering 201 with `payment_url` and `payment_expires_at`. The app opens `payment_url` in the browser.
+Then it opens a payment for the price and saves the boost as `awaiting_payment`, answering 201 with `payment_url` and `payment_expires_at`. The app opens `payment_url` in the browser. When the browser comes back, the app reads `GET /v1/boosts/{id}` until the status leaves `awaiting_payment`, since VNPay's notification can land a few seconds after the return. Another seller's boost is 404 `boost_not_found`.
 
-A repeated key answers 200 with the boost the first call made. A listing has at most one boost awaiting payment or running, which a partial unique index holds. A second purchase of the same package while one awaits payment answers 200 with that boost, so the seller picks the payment up again. A purchase of another package is refused until the waiting one is paid or lapses, so no paid purchase is ever left without its package.
+A repeated key answers 200 with the boost the first call made; the key is looked up right after the package check, before the account and listing checks. A listing has at most one boost awaiting payment or running, which a partial unique index holds. A second purchase of the same package while one awaits payment answers 200 with that boost, so the seller picks the payment up again. A purchase of another package is refused until the waiting one is paid or lapses, so no paid purchase is ever left without its package.
 
 The seller's listing view and Tin của bạn carry `boostable`: true when a purchase now would pass every check above. The boost service works it out with the purchase's own checks, so the app never repeats the rule.
 
@@ -90,7 +91,7 @@ These lists sort by `fresh_at`:
 
 Relevance, nearby and price sorts do not move. A bump is not a publication: watched searches and followers hear nothing.
 
-Each tick is a delayed Restate call keyed by the boost and the tick's time. The next tick is sent before the current one is saved, so a crash loses none, and a repeat with the same key is dropped. A tick bumps the listing only while it is on sale. A hidden, reserved or held listing skips that day, and the package gets no extra day for it (<Req id="BR-LST-06" />). The tick at `ends_at` ends the boost and notifies the seller.
+Each tick is a delayed Restate call naming the boost and the tick's time. The first tick is sent before the boost is saved `active`, keyed by both, so a crash loses none and a repeat is dropped. Each later tick is sent by the tick before it, after its save, and Restate's journal sends it once. A tick whose time is not the boost's next one does nothing. A tick bumps the listing only while it is on sale. A hidden, reserved or held listing skips that day, and the package gets no extra day for it (<Req id="BR-LST-06" />). The tick at `ends_at` ends the boost and notifies the seller.
 
 ## No refunds
 
@@ -114,7 +115,7 @@ A payment is `pending`, `paid`, `failed` or `expired`. A payment that failed or 
 
 ## Notices
 
-The seller gets one notice per boost, updated in place: `boost_started`, `boost_ended`, `boost_failed` and `boost_expired`. They sit with the listing notices, push under that switch, and never go by mail.
+The seller gets one notice per boost, updated in place: `boost_started`, `boost_ended`, `boost_failed` and `boost_expired`. They sit with the listing notices and open the listing. Like them they have no push switch, so they push whenever quiet hours allow, and they never go by mail.
 
 ## The fake gateway
 
@@ -132,6 +133,6 @@ With `PAYMENT_VNPAY=fake` the payment page is the server's own `GET /v1/dev/paym
 | `API_PUBLIC_URL` | The server's public origin, for VNPay's return URL and the fake's page |
 | `VNPAY_TMN_CODE`, `VNPAY_PAY_URL`, `VNPAY_API_URL`, `VNPAY_SERVER_IP` | The terminal, the payment page, the merchant API and the address the server calls it from; live only |
 | `VNPAY_HASH_SECRET` | The terminal's checksum secret, live only, sealed in `server-secrets` and never logged |
-| `BOOST_PACKAGES` | The packages as `days:price` pairs, shortest first |
+| `BOOST_PACKAGES` | The packages as `days:price` pairs, each 1 to 30 days and at least 1.000 ₫, strictly longer each |
 
 VNPay's IPN URL is set on the terminal at VNPay as `https://api.<domain>/v1/payments/vnpay/ipn`.

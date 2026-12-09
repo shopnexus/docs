@@ -7,11 +7,11 @@ order: 4
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/architecture/modules", "/en/architecture/durable-flows", "/en/api/idempotency"]
 ---
 
-Every module keeps its data in one Postgres database running ParadeDB, which adds the full-text index search uses and vector support. Photos live in Garage; the database keeps their object keys.
+Every module keeps its data in one Postgres database running ParadeDB, which adds the full-text index search uses and vector support. Photos, videos and the console agent's files live in Garage; the database keeps their object keys.
 
 ## Aggregates and transactions
 
@@ -20,7 +20,7 @@ An aggregate is the unit a module reads and saves whole: an account, a listing, 
 Two writes cover more, because a half-done version would be wrong:
 
 - **Sign-up** inserts the account and its credentials together. A sign-up that loses the phone number or email to another one writes neither, and the client gets `try_again`.
-- **Erasure** saves the deleted account and, in the same transaction, deletes its credentials, addresses, blocks and follows and revokes its sessions. A deletion that loses a race leaves the account whole.
+- **Erasure** saves the deleted account and, in the same transaction, deletes its credentials, email codes, addresses, blocks and follows and revokes its sessions. A deletion that loses a race leaves the account whole.
 
 A few tables are not aggregates. Notification settings and quick replies are one row per account, and the last save wins. Search history, view counts and helpful marks are rows without a write ID. Where such rows must stay consistent as a group, the write takes a lock on the group.
 

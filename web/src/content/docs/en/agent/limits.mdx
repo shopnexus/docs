@@ -7,7 +7,7 @@ order: 3
 audience: [developers, admins]
 type: reference
 readingTime: 5
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/agent/control", "/en/agent/setup", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -20,10 +20,10 @@ The server refuses a question before its turn opens; the runtime ends a turn whi
 | The picked agent is unknown or not a console agent | 404 `ai_agent_not_found` |
 | The picked agent is turned off | 409 `ai_agent_disabled` |
 | The chat is unknown, or another member's own | 404 `agent_conversation_not_found` |
-| Over 30 questions and steers in a minute from one member, counted by each server replica | 429 `agent_rate_limited` |
+| Over 30 questions, steers, compactions and asides in a minute from one member, counted by each server replica | 429 `agent_rate_limited` |
 | The question is empty once cleaned | 422 `agent_input_rejected` |
-| A file it attaches is not the member's, was sent before or is gone, or the files are over 10 or 64 MB in all | 422 `agent_files_invalid` |
-| The question is over 8000 characters, or a steer over 4000 | 400 `invalid_request` |
+| A file it attaches is not the member's, was sent before or is gone, or the files are over 64 MB in all | 422 `agent_files_invalid` |
+| The question is over 8000 characters, a steer over 4000, or either names more than 10 files | 400 `invalid_request` |
 | The chat has a turn running | 409 `agent_turn_in_progress` |
 | The agent has no route in Bifrost, or the runtime refuses the run, is full or cannot be reached | 503 `agent_unavailable`; the new turn is deleted, and the rest of the console works on |
 
@@ -63,7 +63,7 @@ A compaction that fails is not fatal: `compacted` carries its error, the turn go
 
 ## Rate limits
 
-When Bifrost keeps refusing a model call for its rate limit, the runtime waits as long as the gateway says and asks again, up to 3 times in a turn. Each wait sends a `rate_limit` event with when it asks again, and the console shows that the model is busy and when it tries again. A turn whose calls are still refused after that ends `failed` with the stop reason `rate_limit`, keeping what it found; the member resumes it in a moment.
+When Bifrost keeps refusing a model call for its rate limit, the runtime waits as long as the gateway says, at most 90 seconds (20 when it does not say), and asks again, up to 3 times in a turn. Each wait sends a `rate_limit` event with when it asks again, and the console shows that the model is busy and when it tries again. A turn whose calls are still refused after that ends `failed` with the stop reason `rate_limit`, keeping what it found; the member resumes it in a moment.
 
 ## Budgets
 
@@ -86,10 +86,10 @@ The console shows a strip under a turn that did not simply answer, and offers **
 | `failed` | `budget` | the month's budget is spent | no |
 | `failed` | none, with an error | it broke on the way, with the error | yes |
 
-A turn fails with an error when a model call fails, the runtime's stream breaks or ends without a result, the server stops while it runs, or the server finds it still running a minute past its deadline. In each case the finished steps stay. Only the chat's latest turn can resume.
+A turn fails with an error when a model call fails, the runtime's stream breaks or ends without a result, the server stops while it runs, or the server finds it still running a minute past its deadline. In each case the finished steps stay. Only the chat's latest turn can resume. A compaction's turn that fails says the chat was not summed up, and offers no **Resume**.
 
 ## Known limits
 
 - The rate limit is counted in each server replica's memory, so with several replicas a member may send a little more.
 - A command that already reached the server's API runs to its end there, even when the turn is stopped.
-- A sandbox has no memory or CPU limit of its own in the cluster, only the runtime pod's ([The runtime and its sandbox](/en/agent/runtime#the-runtimes-pod)).
+- A sandbox has no memory or CPU limit of its own, in the cluster or in Compose, only the runtime container's ([The runtime and its sandbox](/en/agent/runtime#the-runtimes-pod)).

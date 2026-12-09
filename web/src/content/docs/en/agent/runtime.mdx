@@ -7,7 +7,7 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/agent/tools", "/en/agent/a-question", "/en/agent/internet", "/en/operations/cluster/networking", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -52,7 +52,7 @@ A long chat is compacted instead: the model sums up the history so far, and the 
 
 Each turn runs in one bubblewrap sandbox, started for the turn and killed at its end. The sandbox has its own process, network, IPC and user namespaces, an empty environment and no network but loopback. The system's programs are read-only; `/workspace` is read-write; `/tmp` starts empty each turn.
 
-One sandbox lasts the whole turn. Each bash call starts in the directory the last one ended in, with the variables it exported. A process started in the background keeps running between calls until the turn ends, so a server the model starts in one call answers in the next. The tools at hand are bash, coreutils, `rg`, `jq`, `fzf`, git, curl, Python, Node with npm, and Go.
+One sandbox lasts the whole turn. Each bash call starts in `/workspace`, so a `cd` lasts to the end of its command, but the variables a call exported carry over. A process started in the background keeps running between calls until the turn ends, so a server the model starts in one call answers in the next. The tools at hand are bash, coreutils, `rg`, `jq`, `fzf`, git, curl, Python, Node with npm, and Go.
 
 | What happens | What the model reads |
 |---|---|
@@ -105,7 +105,8 @@ The reason is the data. A listing's description or a buyer's message can carry a
 An admin can let an agent start helpers (subagents) in its settings. The model starts one with a task when its instructions or the member ask for it, for work too long to read in one pass, and goes on while it runs. Each helper is a model loop of its own:
 
 - It reads its task alone, not the chat.
-- It reads the turn's workspace and cannot change it. It gets the shopnexus commands that only read (the ones that need no approval), but none that change something, no internet and no helpers of its own. What it is to read from the internet the agent fetches into the workspace first.
+- It has bash alone, and `/tmp` of its own. It reads the turn's workspace and cannot change it. It gets the shopnexus commands that only read (the ones that need no approval), but none that change something, no package mirror, no internet and no helpers of its own. What it is to read from the internet the agent fetches into the workspace first.
+- At most four run at once. The agent can add to a helper's task while it runs, or stop it.
 - Its answer comes back to the agent as a message, and the turn waits for every helper it started before it ends.
 
 The turn's stream sends `subagent.started` with the helper's id and task, `subagent.step` for each step it finishes, and `subagent.ended` with its answer or error, and the console shows each helper as a line of the run. A helper's own steps stay out of the chat's history.
@@ -116,4 +117,4 @@ The sandbox's limits do not depend on the cluster, but the pod adds its own:
 
 - **Egress.** A NetworkPolicy lets the runtime reach only DNS, Bifrost, the package proxy, the object store's S3 port, its traces' collector, and public addresses on ports 443 and 80 for the internet proxy. A turn that got out of the sandbox into the runtime therefore still reaches no database, Restate, dashboard, server or Kubernetes API ([Networking](/en/operations/cluster/networking#networkpolicy)). Only the server may reach the runtime, and only the runtime the package proxy.
 - **Namespaces.** Bubblewrap needs to create namespaces and mount a fresh `/proc`. The pod therefore runs in a user namespace of its own, with a seccomp profile that allows those calls and an unmasked `/proc`; root in the pod is an unprivileged user on the node.
-- **Memory.** A sandbox has no memory limit of its own in the cluster, only the pod's. The nodes kill the largest process when a pod runs out of memory, which is the sandbox's, so one turn filling memory does not take down the runtime and the other turns.
+- **Memory.** A sandbox has no memory or CPU limit of its own, only the pod's. The nodes kill the largest process when a pod runs out of memory, which is the sandbox's, so one turn filling memory does not take down the runtime and the other turns.

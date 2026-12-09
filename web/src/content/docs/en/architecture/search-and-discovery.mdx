@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/architecture/feeds", "/en/architecture/catalog", "/en/architecture/ai", "/en/architecture/notifications"]
 ---
 
@@ -34,7 +34,7 @@ Every response carries a fresh `search_id`, which the clients send back with imp
 
 ## Reading the query
 
-A signed-in person's `q` goes to a language model through the [AI gateway](/en/architecture/ai) with a strict JSON schema. The model answers with signals, not weights: phrase, category, price, condition, place, near me, fresh and offers, each with up to three values in priority order. It also gives a rewrite of the query in correct Vietnamese, for the text vectors, and a short English description of what the item looks like, for the photo vectors. Every value is resolved against real rows (the category tree, provinces and communes by name) or dropped. Each resolved signal becomes a chip the person can turn off. The model only reads the query; it never acts for the person. <Req id="BR-DSC-01" /> <Req id="FR-DSC-01" />
+A signed-in person's `q` goes to a language model through the [AI gateway](/en/architecture/ai) with a strict JSON schema. The model answers with signals, not weights: phrase, category, price, condition, place, near me, fresh and offers, each with up to three values in priority order. Boosts say what the search should prefer and demotes what it should push down, such as accessories when the person wants the device; a demote counts against a listing and shows no chip. It also gives a rewrite of the query in correct Vietnamese, for the text vectors, and a short English description of what the item looks like, for the photo vectors. Every value is resolved against real rows (the category tree, provinces and communes by name) or dropped. Each resolved signal becomes a chip the person can turn off. The model only reads the query; it never acts for the person. <Req id="BR-DSC-01" /> <Req id="FR-DSC-01" />
 
 ```mermaid title="A signed-in text search"
 flowchart TD
@@ -100,7 +100,7 @@ Each list takes at most 500 listings under the person's filters. A listing joins
 
 `like` takes a listing on sale or reserved. It searches with that listing's text vector, the mean of its photo vectors, its title as a phrase, and boosts for its subcategory and a price band of ±30 %. It leaves out the source listing and the viewer's own. <Req id="FR-DSC-02" />
 
-`photo` takes one of the caller's waiting uploads. It goes alone, needs a signed-in caller, and answers 503 `search_unavailable` when the photo cannot be embedded.
+`photo` takes one of the caller's waiting uploads. It goes alone, needs a signed-in caller, and answers 503 `search_unavailable` when the photo cannot be embedded or the image model is off.
 
 An embedding model that fails leaves its list out, so a text search falls back to BM25.
 
@@ -110,7 +110,7 @@ Query text vectors are cached by the embedding model and the normalized text, an
 
 - `province` keeps listings whose commune is in that province. An unknown code is 400 `invalid_province`. The index holds no province, so this filter runs beside the index query and is slower on large browses.
 - `seller` keeps one seller's listings, for the website's search of a seller page. Such a search keeps no history entry and cannot be watched.
-- The searcher sends `near_lat` and `near_lng`, or `near_commune`. Neither is stored or logged. `distance_km` is whole kilometres, truncated, with 0 meaning under 1 km. `radius_km` is 1 to 200, 50 when absent, and `nearest` or `nearby` without a position is `position_required`.
+- The searcher sends `near_lat` and `near_lng`, or `near_commune`. Neither is stored or logged. `distance_km` is whole kilometres, truncated, with 0 meaning under 1 km. `radius_km` is 1 to 200. `nearest` and `nearby` take 50 when it is absent; they, and any `radius_km`, need a position, else `position_required`.
 - A listing's point is the seller's GPS blurred (a random offset of up to 500 m, then a grid of about 1 km), or its commune's point. The exact point reaches no row or log.
 
 ### What a search leaves out
@@ -143,7 +143,7 @@ A save tells at each new low below its level, and only then. Discovery hears `li
 
 ## Search watches
 
-A watch follows a `q` with its filters (category, price range, conditions, offers only) and a place. `POST /v1/search/watches` creates one (201), or, for the same folded words, updates the filters, keeps the ID, resets the count and answers 200. An account has at most 20 watches (`watch_limit_reached`). A watch keeps a commune, never a point: a GPS point is turned into the nearest commune. It stores the phrases the model read when it was made, so a sweep calls no model. <Req id="UC-DSC-06" />
+A watch follows a `q` with its filters (category, price range, conditions, offers only) and a place with its radius. `GET /v1/search/watches` lists them with their new counts. `POST /v1/search/watches` creates one (201), or, for the same folded words, updates the filters, keeps the ID, resets the count and answers 200. An account has at most 20 watches (`watch_limit_reached`). A watch keeps a commune, never a point: a GPS point is turned into the nearest commune. It stores the phrases the model read when it was made, so a sweep calls no model. <Req id="UC-DSC-06" />
 
 Discovery logs each listing's first publication in an arrivals table, numbered in order, and deletes arrivals older than 2 days. It does not sweep by publish time, because that time is set before the photos are processed and a late listing would be missed. A durable sweep per watch reads the arrivals:
 
@@ -161,7 +161,7 @@ sequenceDiagram
   S->>S: next run at once after a full batch, else in 30 minutes
 ```
 
-The first run is scheduled with the watch's ID as the idempotency key. A deleted watch ends the chain, and a watch made again gets a new ID and a chain of its own. `/mute` and `/unmute` turn the alert off and on; a muted watch still counts.
+The first run is scheduled with the watch's ID as the idempotency key. A deleted watch ends the chain, and a watch made again gets a new ID and a chain of its own. `/mute` and `/unmute` turn the alert off and on; a muted watch still counts. The new count stops at 99, which the app shows as "99+".
 
 `GET /v1/search?watch=<id>` runs the watch as a full search; only `cursor`, `limit`, `sort` and `off` may go with it. Its first page resets the new count. Another account's watch is `watch_not_found`. A text search's response names the viewer's watch of that query in `watch_id`.
 
@@ -173,10 +173,11 @@ When a seller drafts a listing, the price guide asks how many watches would matc
 |---|---|
 | 400 `search_conflict` | `photo` with `q` or `like`; `nearby` with `q`, `photo` or `like`; `watch` with other parameters; `province` or `seller` on a watch |
 | 400 `invalid_province`, `invalid_position`, `position_required` | Bad or missing place |
+| 400 `invalid_price_range`, `invalid_cursor` | `price_min` above `price_max`; a cursor this endpoint did not give |
 | 401 `unauthenticated` | `photo` or `watch` signed out |
 | 404 `listing_not_found`, `watch_not_found` | Unknown `like` listing or another account's watch |
 | 409 `own_listing`, `listing_unavailable` | Saving or hiding one's own listing; saving one not on sale or reserved |
 | 409 `saved_limit_reached`, `watch_limit_reached` | Past 500 saves or 20 watches |
 | 422 `invalid_upload` | The photo upload is not usable |
 | 429 `rate_limited` | A guest's text searches past the limit |
-| 503 `search_unavailable` | A search photo could not be embedded |
+| 503 `search_unavailable` | A search photo could not be embedded, or the image model is off |

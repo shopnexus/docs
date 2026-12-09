@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/modules", "/en/api/live-updates", "/en/architecture/search-and-discovery", "/en/architecture/trust"]
 ---
 
@@ -32,10 +32,10 @@ Views open to everyone also take a signed-in reader and then add that reader's o
 | Home | `/v1/screens/home` | anyone | Category tree, the nearby feed's first page, For you, Recently viewed, unread notices |
 | Listing | `/v1/screens/listing/{id}` | anyone | The public listing, the seller summary, the distance, the reader's save, deal and conversation |
 | Sold listing | `/v1/screens/sold-listing/{id}` | anyone | What sold, for old links |
-| Seller | `/v1/screens/seller/{id}` | anyone | Seller profile, first page of listings and reviews, block and follow state |
+| Seller | `/v1/screens/seller/{id}` | anyone | Seller profile, first page of listings, reviews as seller and as buyer, block and follow state |
 | Inbox | `/v1/screens/inbox` | signed in | A page of conversations, each with one deal, and the unread total |
 | Inbox search | `/v1/screens/inbox/search` | signed in | Matching threads with the pair's deals |
-| Chat | `/v1/screens/chat/{conversation_id}` | members | The conversation, the pair's deals, the first page of messages |
+| Chat | `/v1/screens/chat/{conversation_id}` | members | The conversation, the pair's deals, the first page of messages, a support chat's ticket |
 | Offers | `/v1/screens/offers` | signed in | Open offers waiting on the seller, with each buyer |
 | Your listings | `/v1/screens/my-listings` | signed in | The seller's listings by pane |
 | Orders, order | `/v1/screens/orders`, `/v1/screens/order/{order_id}` | signed in | The caller's orders as buyer or seller |
@@ -48,15 +48,15 @@ The order, COD and listing-management views are described with the [deal](/en/ar
 
 ### Listing and sold listing
 
-The listing view shows only a public listing (active or reserved). Any other listing is 404 for everyone, its seller included; the seller reads their own through `GET /v1/listings/{id}`. For a signed-in reader who is not the seller it adds `viewer`: saved or not, the reader's deal on the listing, and their conversation with the seller. With a position (`near_lat`/`near_lng` or `near_commune`) it adds `distance_km`.
+The listing and sold-listing views take the listing's ID or the slug of its web address. The listing view shows only a public listing (active or reserved). Any other listing is 404 for everyone, its seller included; the seller reads their own through `GET /v1/listings/{id}`. For a signed-in reader who is not the seller it adds `viewer`: saved or not, the reader's deal on the listing, and their conversation with the seller. When the seller reads it, it adds the listing's live boost and whether a boost can be bought now. With a position (`near_lat`/`near_lng` or `near_commune`) it adds `distance_km`.
 
-The seller summary carries the rating, `reply_time` and `phone_verified`. The phone number itself never appears. These figures are explained in [Trust](/en/architecture/trust#reputation).
+The seller summary carries the rating, the sold count, `reply_time`, `phone_verified` and, while the seller is away, `away_until`. The phone number itself never appears. These figures are explained in [Trust](/en/architecture/trust#reputation).
 
 The sold-listing view keeps an old link useful. It shows the title, price, category, condition, place, photos and when it sold, and leads to similar listings. It has no seller, description, specs or viewer fields, and counts no view. Any other status is 404. So is a listing ShopNexus hid after the sale, and a sold listing whose seller deleted their account: erasure keeps that listing for the buyer's order, not for the public. It is a separate view because the app reads the listing view's 404 as "maybe my own listing" and falls back to the seller's read.
 
 ### Seller
 
-The seller view holds the public profile (name, avatar, bio, join date, rating, on-sale and sold counts, follower count, reply time, phone verified), the first page of the seller's public listings as search cards and the first page of reviews. A signed-in reader also gets `blocked`, `following` and their conversation with the seller. `blocked` is true for a block in either direction.
+The seller view holds the public profile (name, avatar, bio, join date, last active time, rating as seller and as buyer, on-sale and sold counts, follower count, reply time, phone verified, away mode), the first page of the seller's public listings as search cards, and the first page of reviews in each role. A deleted account's seller view is `account_not_found`. A signed-in reader also gets `blocked`, `following` and their conversation with the seller. `blocked` is true for a block in either direction.
 
 Listing cards behave as on search: `saved` for a signed-in reader, `distance_km` with a position, and listings the reader hid left out.
 
@@ -70,7 +70,7 @@ Each inbox row carries one deal of the pair, picked in this order:
 
 "Newest" means the newest move; a deal without moves counts from when it opened. The turn rule belongs to the deal module. On an agreed deal it is the buyer's turn only while the listing is still active, since a COD request on a hidden or reserved listing is refused. Each row also counts the pair's other active deals.
 
-The chat view lists the pair's deals newest first, by when they opened. It adds `blocked` (either way), so the app can turn off the composer, and the other member's read marker, so the app can show "Seen". The marker shows even under a block. Anyone who is not a member gets `conversation_not_found`.
+The chat view lists the pair's deals newest first, by when they opened. It adds `blocked` (either way), so the app can turn off the composer, and the other member's read marker, so the app can show "Seen". A support chat carries its ticket. When the caller is the seller in one of the pair's deals, it adds the other member's rating as a buyer. The marker shows even under a block. Anyone who is not a member gets `conversation_not_found`.
 
 The inbox, inbox search and chat views carry the [scam warning](/en/architecture/trust#scam-warnings) for each conversation, read once per page.
 
@@ -94,12 +94,12 @@ It also returns the caller's account and default address. The app counts the ste
 Home works signed in or not. It returns:
 
 - The category tree, with no listing counts. Counting every active listing on each open was the busiest query in a load test, for numbers people do not read.
-- The first page of the nearby feed, the same as `GET /v1/search?sort=nearby` with the same position and `radius_km` (1 to 200, default 50). Without a position, `nearby` is empty and has no next page.
+- The first page of the nearby feed, the same as `GET /v1/search?sort=nearby` with the same position and `radius_km` (1 to 200, default 50). Without a position, `nearby` is empty and has no next page; a `radius_km` without a position is `position_required`.
 - **For you**: one page of 20 listing cards that does not page.
 - **Recently viewed**: one subcategory and up to 10 cards from it.
 - The unread notice count, 0 signed out.
 
-Both personal lists leave out what search leaves out (the reader's hides and anyone on either side of a block) and the reader's own listings.
+Both personal lists leave out what search leaves out (the reader's hides and anyone on either side of a block) and the reader's own listings. A seller's listings with the same title show once. With a position, their cards carry `distance_km`.
 
 ### For you
 

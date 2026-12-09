@@ -7,7 +7,7 @@ order: 4
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/agent/a-question", "/en/agent/control", "/en/agent/runtime", "/en/agent/limits"]
 ---
 
@@ -34,6 +34,12 @@ sequenceDiagram
 A file uploads as soon as the member picks it, pastes it or drops it on the chat; the ask box shows its progress, and send waits until every file is in. The body is the file's bytes, at most 20 MB. The server works out the file's type from its first bytes, not from what the browser says, and keeps the bytes' SHA-256.
 
 Until a message names it, a file is its uploader's alone. Removing it from the ask box deletes it; one no message names within 24 hours is deleted by the agent's file sweep.
+
+| Endpoint | What it does | Refused with |
+|---|---|---|
+| `POST /v1/console/agent/files?name=…` | Uploads a file. | `413 agent_file_too_large` over 20 MB, `422 agent_file_empty` for no bytes |
+| `GET /v1/console/agent/files/{id}` | Downloads it ([Downloading](#downloading)). | `404 agent_file_not_found` |
+| `DELETE /v1/console/agent/files/{id}` | Deletes the uploader's file before a message names it. | `409 agent_file_sent` once one does, `404 agent_file_not_found` |
 
 ## Sending
 

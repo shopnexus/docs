@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 7
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/deal", "/en/marketplace/cod-deal", "/en/architecture/account", "/en/architecture/screens", "/en/architecture/durable-flows"]
 ---
 
@@ -25,13 +25,15 @@ A seller links GHTK and GHN, at most one account at each (<Req id="FR-ACC-05" />
 | GHN, by token | Token and ShopId | The token, once the ShopId is one of its shops. |
 | GHN, by phone | Phone, then the code GHN texts to it | A GHN shop with ShopNexus as staff. GHN's affiliate API makes a new shop, or rejoins the newest shop of that phone where ShopNexus is already staff, so linking again makes no second shop. |
 
-The phone code is sent by `POST /v1/carrier-accounts/ghn/otp`, under the rate limit for codes. A wrong login is `carrier_login_failed`, a wrong or expired code `carrier_otp_invalid`.
+The phone code is sent by `POST /v1/carrier-accounts/ghn/otp`, under the rate limit for codes. A wrong login, or a ShopId that is not one of the token's shops, is `carrier_login_failed`; a wrong or expired code `carrier_otp_invalid`; a phone that is not a mobile or has no GHN account `carrier_phone_unknown`.
+
+A shop linked by phone keeps no token of its own: ShopNexus reaches it as staff. It offers no pickup points, so a shipment or quote that names no pickup uses the seller's saved pickup, and is `pickup_not_configured` without one.
 
 Tokens are sealed with a key of their own and a fresh nonce per seal, and never returned or logged (<Req id="NFR-PRIV-01" />). A token sealed under another environment's key does not open: the call fails, the error carries no token, and linking again replaces it.
 
 ### Unlinking and switching shops
 
-Unlinking is 409 `shipments_open` while one of the seller's shipped orders is at that carrier. So is linking a different shop there: the new shop's token would not know the open parcels, so the poll and the timeouts would read them as gone while the COD parcel moved on. Linking the same shop again is free.
+Unlinking a carrier with no account is 404 `carrier_account_not_found`. Unlinking is 409 `shipments_open` while one of the seller's shipped orders is at that carrier. So is linking a different shop there: the new shop's token would not know the open parcels, so the poll and the timeouts would read them as gone while the COD parcel moved on. Linking the same shop again is free.
 
 Linking, unlinking and the save that ships an order take the same lock on the seller and carrier, and the order stores the shop its shipment was made at. An unlink that lands while a shipment is being made either sees the shipped order and refuses, or makes the ship save refuse with `carrier_not_linked`. Deleting an account drops its carrier accounts.
 
@@ -43,17 +45,17 @@ The fake carrier is for development. It links any account but the password or to
 
 ## Making a shipment
 
-The seller sends `POST /v1/orders/{order_id}/shipment` with a draft: the carrier, the service (`standard` or `express`), the weight (1 to 20,000 g) and how the carrier takes the parcel (`home`, or `post_office` at GHTK only). `GET /v1/shipments/quote` previews the fee first. Every rule past the schema is 422 `invalid_shipment` with fields.
+The seller sends `POST /v1/orders/{order_id}/shipment` with a draft: the carrier, the service (`standard` or `express`), the weight (1 to 20,000 g) and how the carrier takes the parcel (`home`, or `post_office` at GHTK only). GHN goes by its standard service whichever is asked. `GET /v1/shipments/quote` previews the fee first. Every rule past the schema is 422 `invalid_shipment` with fields.
 
 The pickup comes from one of three places, exactly one per request:
 
-- one of the carrier's pickup points on the seller's account (`GET /v1/carrier-accounts/{carrier}/pickups`);
-- one of the seller's addresses;
+- one of the carrier's pickup points on the seller's account (`GET /v1/carrier-accounts/{carrier}/pickups`: GHTK's pickup addresses, or the shop itself at GHN);
+- one of the seller's addresses, which must be the caller's (`address_not_found`);
 - the saved pickup (`saved_pickup: true`), resolved before the listing is reserved. Without one saved, the request is `pickup_not_configured`.
 
-Sending none keeps the carrier's default point. The order copies the pickup, so later edits leave it as it was.
+Naming two is `invalid_shipment` on `pickup_from`. Sending none keeps the carrier's default point, except at a GHN shop linked by phone. The order copies the pickup, so later edits leave it as it was.
 
-The waybill collects the item's price as COD and sets the recipient to pay the shipping fee. At GHN it also marks the parcel as open to inspection without trying it on (<Req id="BR-DEAL-02" />). The carrier's order reference is the ShopNexus order code, so a retried create finds the first one instead of making a second waybill.
+The waybill collects the item's price as COD and sets the recipient to pay the shipping fee. At GHN it also marks the parcel as open to inspection without trying it on (<Req id="BR-DEAL-02" />). The shipper's note follows the kind of the buyer's address: a home says so, and a work address asks for delivery in office hours. The carrier's order reference is the ShopNexus order code, so a retried create finds the first one instead of making a second waybill.
 
 The fee is the carrier's newest, and null while the carrier has told none. It comes from the create's answer when there is one, then from the newest fee each report and poll carries.
 
@@ -75,7 +77,7 @@ Each carrier's status maps to a shared step (`ready_to_pick` through `delivered`
 
 | Shipment status | Steps | Effect on the order |
 |---|---|---|
-| `pending_pickup` | Waiting for the shipper | None. The pickup timer runs. |
+| `pending_pickup` | Waiting for the shipper, a failed pickup attempt | None. The pickup timer runs. |
 | `in_transit` | Picked up, moving, a failed delivery attempt | Starts the transit timer. The carrier tries again after a failed attempt. |
 | `delivered` | Delivered | Starts the 3-day complete timer. |
 | `failed` | Returning, returned | Fails the order and releases the listing. |
@@ -85,10 +87,10 @@ Each carrier's status maps to a shared step (`ready_to_pick` through `delivered`
 
 Reports arrive two ways (<Req id="FR-DEAL-04" />):
 
-- **Webhooks** at `POST /v1/carriers/{ghtk|ghn}/webhook/{secret}`. The secret in the path is the only check, compared in constant time; a wrong one is 404. Once it matches the answer is 200, even for an unknown code or an unreadable body, since GHTK resends on anything else and the poll covers a lost report.
+- **Webhooks** at `POST /v1/carriers/{ghtk|ghn}/webhook/{secret}`. The secret in the path is the only check, compared in constant time; a wrong one is 404. Once it matches the answer is 200, even for an unknown code or an unreadable body, since GHTK resends on anything else and the poll covers a lost report. Only a failure to keep or move a readable report answers an error, so the carrier sends it again.
 - **The poll** every 2 hours while an order is shipped. It reads the parcel through the seller's account, keeps the carrier's history and fee in the timeline, and moves the order when the status or fee differs.
 
-Shipping keeps everything the carriers report in `shipment_events`, by carrier and tracking code: steps with the carrier's own status, reason, hub, shipper and delivery photo, and changes to weight, fee, COD and payout. An event that repeats a kept one is dropped under the parcel's lock, so a webhook and a poll reading the same status keep one row.
+Shipping keeps everything the carriers report in `shipment_events`, by carrier and tracking code: steps with the carrier's own status, reason, hub, shipper and delivery photo, and changes to weight, fee, COD and payout. An event that repeats a kept one is dropped under the parcel's lock, so a webhook and a poll reading the same status keep one row. A repeat has the same kind, step, carrier status and amount, and is either within ten minutes of the kept one or the same as the newest of its kind.
 
 A webhook's events are kept even for a code no order has yet. An early `ready_to_pick` can race the save of the shipment, and GHTK's poll returns only the current status, so that step would otherwise be lost. Only the order's move waits; the next report moves it.
 

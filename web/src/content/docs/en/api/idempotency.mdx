@@ -7,11 +7,11 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 2
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/data", "/en/architecture/durable-flows", "/en/api/errors"]
 ---
 
-An endpoint that starts a durable flow takes an `Idempotency-Key` header, a UUID. The key becomes the request key of the row the request creates or moves. A repeated key finds that row and answers with the first request's result, so a tap retried after a timeout gets the same answer, and no second listing, message or order appears. <Req id="NFR-IDEM-01" />
+An endpoint whose retry could create a second record or run a durable flow twice takes an `Idempotency-Key` header, a UUID. The key becomes the request key of the row the request creates or moves. A repeated key finds that row and answers with the first request's result, so a tap retried after a timeout gets the same answer, and no second listing, message or order appears. <Req id="NFR-IDEM-01" />
 
 ```http
 Idempotency-Key: 0192a4e1-7b3c-7d2e-9f10-5a6b7c8d9e0f
@@ -49,11 +49,12 @@ The spec marks each one.
 | Area | Endpoints that require it |
 |---|---|
 | Sign-in and identity | `POST /v1/auth/sign-in`, `POST /v1/auth/email-codes`, `POST /v1/auth/sessions/current/reauthenticate`, `POST /v1/accounts/me/identities`, `POST /v1/accounts/me/email-codes` |
-| Listings | `POST /v1/listings`, `POST /v1/listings/{id}/photo-copies`, `POST /v1/listing-reads` |
+| Listings | `POST /v1/listings`, `POST /v1/listings/{id}/photo-copies`, `POST /v1/listing-reads`, `POST /v1/boosts` |
 | Orders | `POST /v1/orders/{order_id}/shipment`, `POST /v1/orders/{order_id}/confirm` |
 | Chat and help | `POST /v1/conversations`, `POST /v1/conversations/{id}/messages`, `POST /v1/support/tickets`, `POST /v1/feedback`, `POST /v1/addresses` |
 | Console | a staff reply to a support ticket |
+| Dev stacks | `POST /v1/dev/quick-accounts` |
 
 Two deal endpoints take the key as optional, because app versions from before send none: `POST /v1/deals/{id}/cod` and `POST /v1/orders/{order_id}/cancel`. Without a key every request moves on its own. The console agent's creates (a conversation, a question) take it as optional too.
 
-`PUT /v1/listings/{id}` takes no key: an edit writes the whole listing, so a retry writes the same content again. Endpoints without the header dedupe by what they write, such as one save per person and listing.
+`PUT /v1/listings/{id}` takes no key: an edit writes the whole listing, so a retry writes the same content again. Endpoints without the header dedupe by what they write, such as one save per person and listing. Some keyed endpoints dedupe by content too: buying the same boost package again while one awaits payment on the listing answers that boost, so the seller picks the payment up again.

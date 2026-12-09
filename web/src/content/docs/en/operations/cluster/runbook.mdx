@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: reference
 readingTime: 9
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/operations/cluster/bootstrap", "/en/operations/cluster/networking", "/en/operations/cluster/data", "/en/operations/cluster/secrets", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -18,7 +18,7 @@ Run the commands on the machine where `kubectl` points at the k3d cluster `shopn
 | Argo CD Application | `stack-dev` | `stack-prod` |
 | Stack namespace | `shopnexus-dev` | `shopnexus-prod` |
 | Restate namespace and cluster | `restate-dev` | `restate-prod` |
-| Domain | `dev.shopnexus.id.vn` | `shopnexus.id.vn` |
+| Domain | `dev.shopnexus.id.vn`; `shopnexus.id.vn` while prod has no release | `shopnexus.id.vn` |
 | Server pods | 1 | 3 |
 | Postgres instances | 1 | 2 |
 | Restate nodes | 1 | 3 |
@@ -68,7 +68,7 @@ Check every public host of a stack:
 hurl --test --continue-on-error --variable domain=dev.shopnexus.id.vn infra/smoke.hurl
 ```
 
-Hurl reports the file as a success and exits with 0. Add `--insecure` if the certificates come from Let's Encrypt staging.
+Hurl reports the file as a success and exits with 0. Add `--insecure` if the certificates come from Let's Encrypt staging. While dev serves `shopnexus.id.vn`, test dev with `domain=shopnexus.id.vn`: on the alias `dev.shopnexus.id.vn` the console host redirects to the main domain, so the console request fails.
 
 ## Logs
 
@@ -243,7 +243,7 @@ CNPG reads the Postgres major version from the image tag, and ParadeDB's tags su
 `/readyz` answers 503 and the server logs `not ready` with `check restate: ...`. Readiness pings Postgres and Restate's admin API at `http://restate.restate-dev:9070`. restate-operator admits traffic to Restate's ingress and admin ports only from the peers in `spec.security.networkPeers` of the `RestateCluster`, which the chart sets to the server and `server-ai` pods of the stack namespace. Check that the Restate pods run (`kubectl -n restate-dev get pods`) and that the operator's policies name the server (`kubectl -n restate-dev get networkpolicy -o yaml`). Restate can call back only pods labelled `allow.restate.dev/restate-dev: "true"`, which the server's pod template carries.
 </Accordion>
 <Accordion title="The seal command stops on a missing restate.pem, or Restate's calls are refused">
-The seal command keeps Restate's signing key in `infra/stack/secrets/<stack>.restate.pem` and its public half in `RESTATE_IDENTITY_KEY` in `<stack>.env`. When the `.env` has the public key but the `.pem` is gone, the seal command stops with `restore dev.restate.pem from the backup`. Restore the file from the backup. A new pair would make Restate sign its requests with a key the running server does not know: the server refuses those requests, and durable flows stop while Restate retries them. A deliberate rotation deletes both the line and the `.pem` and restarts the Restate pods afterwards; [Secrets](/en/operations/cluster/secrets#the-restate-key) has the steps.
+The seal command keeps Restate's signing key in `infra/stack/secrets/<stack>.restate.pem` and its public half in `RESTATE_IDENTITY_KEY` in `<stack>.env`. When the `.env` has the public key but the `.pem` is gone, the seal command stops with `… has RESTATE_IDENTITY_KEY but … dev.restate.pem is missing: restore it from the backup, or delete the line to make a new key`. Restore the file from the backup. A new pair would make Restate sign its requests with a key the running server does not know: the server refuses those requests, and durable flows stop while Restate retries them. A deliberate rotation deletes both the line and the `.pem` and restarts the Restate pods afterwards; [Secrets](/en/operations/cluster/secrets#the-restate-key) has the steps.
 </Accordion>
 <Accordion title="The server crash-loops with GATEWAY_* or another variable not set">
 The server has no defaults. At start it exits with one line per variable that is missing or empty, such as `GATEWAY_ADMIN_PASSWORD is not set`. `GATEWAY_URL` and `GATEWAY_ADMIN_USERNAME` come from the ConfigMap `server-env`; `GATEWAY_ADMIN_PASSWORD` comes from `bifrost-secrets`, and the other keys from the sealed `server-secrets`. A missing key means the SealedSecrets were made before the seal command knew that key: run `go -C infra run ./cmd/seal dev` again (it keeps the existing keys and adds the new ones), commit and push. Copy Bifrost's keys into `dev.env` first ([Bifrost's encryption key](#bifrosts-encryption-key)).
@@ -255,9 +255,9 @@ The server has no defaults. At start it exits with one line per variable that is
 In direct mode Traefik's log shows ACME errors about rate limits. Let's Encrypt's production endpoint limits how many certificates a domain gets per week, and repeated bring-ups use them up. Traefik uses the production endpoint by default. For repeated test bring-ups, add `caServer: https://acme-staging-v02.api.letsencrypt.org/directory` under `acme` in `infra/cluster/k3d-direct.yaml` before you create the cluster, and run the smoke test with `--insecure`. Behind a proxy, the proxy holds the certificates and this does not apply.
 </Accordion>
 <Accordion title="The host runs out of memory">
-Pods are `OOMKilled` or `Pending`, or the host swaps. `server-ai` is the largest pod, 6Gi requested in prod. Scale dev down when it is not in use: in `infra/stack/values-dev.yaml`, set `replicas.server`, `replicas.website`, `replicas.docs`, `replicas.console` and `replicas.agent` to 0, then commit and push. `server-ai`, Bifrost, imgproxy, Grafana, pgweb and the data services keep one pod each. `kubectl scale` does not last, because Argo CD's self-heal puts the replica count from git back. Another fallback is a cluster with two agents.
+Pods are `OOMKilled` or `Pending`, or the host swaps. `server-ai` is the largest pod, 6Gi requested in prod. Scale dev down when it is not in use: in `infra/stack/values-dev.yaml`, set `replicas.server`, `replicas.website`, `replicas.docs` and `replicas.console` to 0 and `agent.enabled` to false, which removes `agent` and `package-proxy`, then commit and push. `server-ai`, Bifrost, imgproxy, Grafana, pgweb and the data services keep one pod each. `kubectl scale` does not last, because Argo CD's self-heal puts the replica count from git back. Another fallback is a cluster with two agents.
 </Accordion>
 <Accordion title="Pods cannot pull ghcr.io/shopnexus images">
-Pods are in `ImagePullBackOff` and `kubectl describe pod` shows an unauthorized or denied error from `ghcr.io`. The cluster pulls without credentials, so every package it uses must be public: `ghcr.io/shopnexus/server`, `docs` and `agent`, and `ghcr.io/shopnexus/clients/website` and `clients/console`. On GitHub, open the package, then <UI>Package settings</UI>, then <UI>Change visibility</UI>. A fork that pushes to another owner also changes the image names in the values files and `infra/argocd/stacks.yaml`.
+Pods are in `ImagePullBackOff` and `kubectl describe pod` shows an unauthorized or denied error from `ghcr.io`. The cluster pulls without credentials, so every package it uses must be public: `ghcr.io/shopnexus/server` and `docs`, and `ghcr.io/shopnexus/clients/website` and `clients/console`. The agent runtime's image, `ghcr.io/den-agent/den`, is den's own public package. On GitHub, open the package, then <UI>Package settings</UI>, then <UI>Change visibility</UI>. A fork that pushes to another owner also changes the image names in the values files and `infra/argocd/stacks.yaml`.
 </Accordion>
 </AccordionGroup>

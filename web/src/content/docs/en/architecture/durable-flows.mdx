@@ -7,7 +7,7 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/events", "/en/architecture/data", "/en/api/idempotency"]
 ---
 
@@ -29,6 +29,8 @@ Most use cases are plain calls: a handler calls the module's service and the ser
 | payment | Expiring an unpaid payment after 15 minutes |
 | boost | A running boost's daily tick |
 | ai | Speech to text, photo vectors, video frames |
+| erasure | The timer that erases a quick account (development stacks only) |
+| agent | Its periodic jobs: closing lost turns, deleting old reads, files and workspaces, reconciling Bifrost |
 
 Event delivery, every module's event handlers and the periodic sweeps also run on Restate (see [Events](/en/architecture/events)).
 
@@ -54,9 +56,9 @@ sequenceDiagram
   end
 ```
 
-The service method in front of a flow invokes it through Restate's ingress and waits for the answer, so the handler sees the same result and errors as a plain call. A flow does not rely on a Restate idempotency key. It dedupes by the keys of the rows it writes: the first insert claims the caller's request key, so a retry that races the first run finds that row and answers with it. [Data](/en/architecture/data#retries-and-duplicates) has the full standard.
+The service method in front of a flow invokes it through Restate's ingress and waits for the answer, so the handler sees the same result and errors as a plain call. A long flow, such as a listing read or a Chợ Tốt import, is sent instead: the request answers 202 and the client reads the result later. A flow does not rely on a Restate idempotency key. It dedupes by the keys of the rows it writes: the first insert claims the caller's request key, so a retry that races the first run finds that row and answers with it. [Data](/en/architecture/data#retries-and-duplicates) has the full standard.
 
-A few internal flows do keep a Restate key, because the key is the natural ID of the work: processing an upload runs once per upload, publishing a listing once per listing and write, publishing a message once per message, and delivering an event once per event.
+Internal flows and timers do keep a Restate key, because the key is the natural ID of the work: processing an upload runs once per upload, publishing a listing once per listing and write, publishing a message once per message, a listing read or a Chợ Tốt import once per row, a payment's expiry once per payment, and delivering an event once per event.
 
 ## Rules inside a flow
 

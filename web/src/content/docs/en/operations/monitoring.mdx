@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-12-02
+updated: 2026-12-09
 related: ["/en/operations/local-stack", "/en/operations/cluster/llm-gateway", "/en/architecture/console", "/en/api/errors"]
 ---
 
@@ -42,9 +42,10 @@ Metrics are exported every 10 seconds. Each process exports under its own instan
 | Metric | What it measures |
 |---|---|
 | `http.server.request.duration` | API requests, by route pattern, method, status and client app |
+| `http.server.rate_limited` | requests refused with 429, by tier, route and what was counted |
 | `http.client.request.duration` | calls the server makes, by host, method and status, or the error when no answer came |
 | `restate.invocation.duration` | Restate handler attempts, by service and handler |
-| `db.client.connection.*` | the database pool: in use, idle, maximum and waits |
+| `db.client.connection.*` | the database pool: in use, idle, open, maximum and time spent waiting for a connection |
 | runtime and container | CPU and memory against the container's limits, goroutines, heap and scheduler wait |
 | business counters | sign-ins by result, codes sent, reused refresh tokens, events handed to Restate |
 | inventory gauges | what the marketplace holds now; see below |
@@ -84,11 +85,11 @@ There is no gauge of recent chat messages, because messages have no index on the
 
 The page is never a label. The server reads a request's route from its path itself, so a client cannot invent label values; a path no route serves counts as `other`.
 
-The app sends its crashes to Crashlytics instead, because its release build is minified and Crashlytics can map the stack back.
+The app sends its crashes to Crashlytics instead.
 
 ### The app's network time in a trace
 
-The app exports no spans, and Tempo accepts none from outside. The server exports the app's span for it, so a slow call shows where the time went.
+The app exports no spans, and Tempo accepts none from outside. The server exports the app's span for it, so a slow call shows where the time went. It does so only for an event whose call started within the last hour, and not more than five minutes ahead of the server's clock.
 
 ```mermaid title="How an app call gets its root span"
 sequenceDiagram
@@ -114,8 +115,8 @@ The dashboards and alert rules are one set of files in `infra/stack/grafana`. Th
 
 | Dashboard | What it answers |
 |---|---|
-| Server | Is the server near its CPU, memory or pool limits? Which routes, outgoing hosts, Restate handlers and SQL statements are slow or failing? How are sign-ins, codes and events going, and what are the latest warnings? |
-| Marketplace | How much is on sale, sold and published in the range, how many orders are shipping, and how many people go from search to sale? It reads the inventory gauges. |
+| Server | Is the server near its CPU, memory or pool limits, and how many requests does the rate limit turn away? Which routes, outgoing hosts, Restate handlers and SQL statements are slow or failing? How are sign-ins, codes and events going, and what are the latest warnings? |
+| Marketplace | How much is on sale, sold and published in the range, how many orders are shipping, how much waits for staff, and how many people go from search to sale? It reads the inventory gauges, the events handed to Restate and the search requests and clicks. |
 | Users | Who is online now, signed in or not, from which app and country, and how much traffic is bots? It counts from the access lines in Loki. |
 | Clients | How fast do website pages load (LCP, INP, CLS), which script errors happen, how long app calls take by network, and which result positions get clicked? |
 | Platform | Are the public hosts up and their certificates valid? How are Traefik, Postgres, Restate and Bifrost doing, and what do the agents spend on models? |

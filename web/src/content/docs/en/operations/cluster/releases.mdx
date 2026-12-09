@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [developers, admins]
 type: how-to
 readingTime: 10
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/data", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -157,7 +157,7 @@ The workflow checks the version, then runs the plan and finds each image's diges
 
 | File | What the workflow writes |
 |---|---|
-| `infra/stack/values-prod.yaml` | `tag: <digest>, commit: <sha>` for each of the five images |
+| `infra/stack/values-prod.yaml` | `tag: <digest>, commit: <sha>` for `server`, `website`, `docs` and `console`; den's line stays as it is |
 | `infra/argocd/stacks.yaml` | `targetRevision: v0.2.0` on `stack-prod` |
 
 Run `git pull` in your umbrella checkout afterwards, because the workflow has committed on `main`.
@@ -190,7 +190,7 @@ The `migrate` Job applies the new version's migrations while the old server pods
 </Callout>
 
 <Callout type="note" title="First release">
-Before the first release, `values-prod.yaml` names `0.1.0` for every image and `stack-prod` the tag `v0.1.0`, which does not exist, so `stack-prod` cannot render. Seal prod's secrets (`go -C infra run ./cmd/seal prod`) before the first run of the Release workflow.
+Before the first release, `values-prod.yaml` names `0.1.0` for the four images a release pins and `stack-prod` the tag `v0.1.0`, which does not exist, so `stack-prod` cannot render. Seal prod's secrets (`go -C infra run ./cmd/seal prod`) before the first run of the Release workflow.
 </Callout>
 
 ### Hotfix
@@ -292,7 +292,7 @@ The plan names a commit with no `sha-<commit>` image in GHCR. Either CI has not 
 </Accordion>
 
 <Accordion title="The Release workflow cannot tag an image">
-The workflow's `GITHUB_TOKEN` writes a package only when that package grants the umbrella repository write access. This is a one-time step in the GitHub UI for each of the five packages: open the package settings, then <UI>Manage Actions access</UI>, add `shopnexus/shopnexus` and give it the Write role. The workflow also reads the private `clients` repo with the deploy key in the secret `CLIENTS_DEPLOY_KEY`.
+The workflow's `GITHUB_TOKEN` writes a package only when that package grants the umbrella repository write access. This is a one-time step in the GitHub UI for each of the four packages it tags (server, docs, website, console): open the package settings, then <UI>Manage Actions access</UI>, add `shopnexus/shopnexus` and give it the Write role. The workflow also reads the private `clients` repo with the deploy key in the secret `CLIENTS_DEPLOY_KEY`.
 </Accordion>
 
 <Accordion title="The Release workflow refuses the version">

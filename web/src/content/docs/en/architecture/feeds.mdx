@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/search-and-discovery", "/en/architecture/screens", "/en/architecture/catalog", "/en/architecture/deal"]
 ---
 
@@ -27,7 +27,7 @@ Home carries no listing counts per category. Counting every active listing on ea
 
 ### Nearby
 
-The nearby feed is the first page of `GET /v1/search?sort=nearby` with the same position and radius: active listings within the radius (50 km by default, 1 to 200), scored by distance rings and freshness. Home's `next_cursor` pages on through search. Without a position, Home answers with an empty `nearby` and no cursor instead of an error.
+The nearby feed is the first page of `GET /v1/search?sort=nearby` with the same position and radius: active listings within the radius (50 km by default, 1 to 200), scored by distance rings and freshness. Home's `next_cursor` pages on through search. Without a position, Home answers with an empty `nearby` and no cursor instead of an error; only a `radius_km` sent without a position is `position_required`.
 
 ### For you
 
@@ -50,11 +50,11 @@ flowchart LR
   I --> R[20 cards, no repeats]
 ```
 
-Each stream lists its active listings nationwide, newest first, where a [boost](/en/architecture/boosts-and-payments)'s bump counts as new. The k-th listing of a stream takes the slot (k − ½) / weight, and the page orders by slot, then the later of publish and bump time, then ID. The square root keeps one interest read many times from crowding out the rest. One interest alone fills half the page and the newest listings the other half; two equal interests take a third each. A guest, or an account with no signals, gets the newest listings. For you also leaves out the viewer's own listings.
+Each stream lists its active listings nationwide, newest first, where a [boost](/en/architecture/boosts-and-payments)'s bump counts as new. The k-th listing of a stream takes the slot (k − ½) / weight, and the page orders by slot, then the later of publish and bump time, then ID. The square root keeps one interest read many times from crowding out the rest. One interest alone fills half the page and the newest listings the other half; two equal interests take a third each. A guest, or an account with no signals, gets the newest listings. For you also leaves out the viewer's own listings, and a seller's listings with the same title show once, so a listing posted twice takes one slot.
 
 ### Recently viewed
 
-`viewed` reads the same 100 opened listings. It takes the latest day among them and the subcategory most of that day's listings belong to; on a tie, the subcategory of the newest listing. Its cards are that subcategory's active listings the person has not opened, newest first. It is absent for a guest, with no opened listing in the window, or when no such listing exists.
+`viewed` reads the same 100 opened listings. It takes the latest day among them and the subcategory most of that day's listings belong to; on a tie, the subcategory of the newest listing. Its cards are that subcategory's active listings the person has not opened, newest first, with the same exclusions as For you. It is absent for a guest, with no opened listing in the window, or when no such listing exists.
 
 ## Listing views
 
@@ -90,6 +90,7 @@ Each item is the listing as its seller reads it, with:
 | `saves` | Saves that stand now |
 | `order` | The order the seller has to act on, if any |
 | `from_chotot` | The listing was brought over from the seller's Chợ Tốt profile, for the app's badge |
+| `boost`, `boostable` | The [boost](/en/architecture/boosts-and-payments) awaiting payment or running, and whether one can be bought now |
 
 Every response also has `week`: the views, askers and saves of the last seven days over all the seller's listings on sale, whichever pane and page was read. The week is the seven UTC days that end today, the days views are stored by. The screen reads the clock once and counts every number from the same start.
 
@@ -97,7 +98,7 @@ An asker is a person who has a deal on the listing, or who wrote to the seller a
 
 `order` is the shipped order, which holds the listing, else the pending order requested first, whose seller deadline ends first. It carries the deal, the order and its status.
 
-A page costs the same five or six service calls whatever it holds: the page itself, the IDs of every listing on sale (for the week), then views and saves from discovery, buyers from deal and askers from chat at the same time, and the Chợ Tốt marks for the page.
+A page costs the same six or seven service calls whatever it holds: the page itself, the IDs of every listing on sale (for the week, skipped when the page already holds them all), then views and saves from discovery, buyers from deal and askers from chat at the same time, the Chợ Tốt marks and the boosts for the page.
 
 ### Repost (Đăng lại)
 

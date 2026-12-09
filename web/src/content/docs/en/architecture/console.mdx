@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/sign-in", "/en/agent", "/en/marketplace/moderation"]
 ---
 
@@ -22,17 +22,18 @@ There are two roles, and an admin can do everything a moderator can. Each consol
 | Accounts | Search, read one with its suspension history, suspend, unsuspend | |
 | Support tickets | Read the queue and a ticket's chat, reply, resolve, reopen | |
 | Report cases | Read, dismiss, resolve, reopen; hide and unhide a listing | |
-| Feedback | Read, group, reply, set the status | |
-| Console agent | Ask, read every shared chat, manage their own chats, approve or reject the changes the agent asks for | Rename or delete any chat, AI settings; an admin's turns also read the audit log and monitoring |
+| Feedback | Read, group, reply, heart, set the status | |
+| Console agent | Ask with files attached, read every shared chat, manage their own chats, give a chat secrets and answer its internet asks, approve or reject the changes the agent asks for that their role allows | Rename or delete any chat, AI settings; an admin's turns also read the audit log and monitoring |
 | Members | Change their own password | Create, rename, disable, enable, unlock, reset a moderator's password or TOTP |
 | Audit log | | Read it |
+| Monitoring | | The health summary and bounded metric and log queries, which the console reaches through an admin's agent turns |
 | Ops dashboards | Those whose floor is moderator (Grafana by default) | The rest, and set each dashboard's floor |
 
 Admins exist only through the server's command-line tool, which runs with database access. The API manages moderators and refuses any change whose target is an admin. The same tool clears the sign-in lock on an admin's email, which anyone can set by sending five wrong passwords.
 
 ## Sign-in
 
-Members sign in with email, password and a TOTP code, and TOTP is required from the first sign-in. Every call to `POST /v1/console/login` sends the email and password again. The server reads the member and answers `428` with the step the call still lacks; the client cannot skip a step, because the server works it out from the member.
+Members sign in with email, password and a TOTP code, and TOTP is required from the first sign-in. A server setting can drop the TOTP step, so the email and password alone sign a member in; the shared stack settings drop it today. Every call to `POST /v1/console/login` sends the email and password again. The server reads the member and answers `428` with the step the call still lacks; the client cannot skip a step, because the server works it out from the member.
 
 ```mermaid title="The sign-in steps"
 flowchart LR
@@ -46,7 +47,7 @@ flowchart LR
 ```
 
 - An unknown email, a wrong password and a disabled member all get the same `invalid_credentials`, so the answer does not tell whether an email is a member's.
-- A password has 12 to 128 characters and is not the email; there are no composition rules. An admin's reset gives a temporary password the member must replace.
+- A password has 12 to 128 characters and is neither the email nor the current password; there are no composition rules. An admin's reset gives a temporary password the member must replace.
 - A TOTP code whose time step is not later than the last accepted one is refused, so a code cannot be replayed.
 - There are no recovery codes; an admin resets a moderator's password or TOTP.
 
@@ -79,7 +80,9 @@ The member counts against the route's rate limit, by member id rather than by IP
 
 The sign-in routes need only the header. Because the cookie is `SameSite=Strict`, the console and the API must be on the same site, such as `console.x.vn` and `api.x.vn`. CORS lets only the console's origin call `/v1/console/`, with credentials. The docs site's API playground may call the customer API without credentials, since that API takes a bearer token; the console cookie never leaves its own origin.
 
-Another module can serve a console route behind the same checks; the console agent's routes and the order and listing pages work this way.
+Another module can serve a console route behind the same checks; the console agent's routes, the order and listing pages and monitoring work this way.
+
+A console agent's turn passes the same role check and rate limit without a cookie: the agent's gate puts the turn in the request, and the guard runs it as the member who asked, who must still be active ([The gate](/en/agent/tools#the-gate)).
 
 ## Ops dashboards
 
@@ -107,7 +110,7 @@ A dashboard session ends with the console session it came from. The check runs o
 
 ## Audit
 
-Every member's write is a row in `console_actions`, written in the same transaction as the change, so a change never lands without its row. That covers suspensions, member changes, ticket replies and status changes, report case decisions, listing hides, feedback, AI settings and dashboard floors. A row names the member (or the command-line tool), the action, the target, the member's IP address and details the action does not say, such as a suspension's reason and end. Adding an action means adding it to the API's list of actions as well.
+Every member's write is a row in `console_actions`, written in the same transaction as the change, so a change never lands without its row. That covers suspensions, member changes, ticket replies and status changes, report case decisions, listing hides, feedback, AI settings and dashboard floors. A member's change of their own password, and the agent's chats, files, secrets and internet answers, are not actions. A row names the member (or the command-line tool), the action, the target, the member's IP address and details the action does not say, such as a suspension's reason and end. Adding an action means adding it to the API's list of actions as well.
 
 Finished sign-ins are rows in the sessions table; refused ones are in the security log. What the console agent calls for a member is recorded apart, in [the agent's call record](/en/agent/tools#what-is-recorded).
 

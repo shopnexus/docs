@@ -7,11 +7,11 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/events", "/en/architecture/chat", "/en/api/live-updates", "/en/architecture/sessions", "/en/architecture/deal", "/en/architecture/trust"]
 ---
 
-The notification module tells people about their deals, orders, listings, reviews, searches and account <Req id="FR-SHR-02" />. Every use case that tells someone something includes this one shared flow <Req id="UC-SHR-03" />. It reaches them three ways:
+The notification module tells people about their deals, orders, listings, boosts, reviews, searches, feedback and account <Req id="FR-SHR-02" />. Every use case that tells someone something includes this one shared flow <Req id="UC-SHR-03" />. It reaches them three ways:
 
 - **The list**: the notices in the app's notification screen, with an unread count.
 - **Push**: Firebase Cloud Messaging to Android phones and to browsers on the website.
@@ -56,14 +56,17 @@ Each step is journaled, so a crash resumes after the last finished step and repe
 | `review.posted` | the reviewed person, once the review shows | `review` | reviews | no |
 | `review.replied` | the reviewer | `review_reply` | reviews | no |
 | `account.suspended`, `account.unsuspended` | the account | `suspended`, `unsuspended` | none | always |
-| `search_watch.matched` | the watch's owner | `watch_matched` | the watch's own bell | no |
+| `search_watch.matched` | the watch's owner, only while the watch's bell is on | `watch_matched` | none | no |
 | `saved.price_dropped` | whoever saved the listing | `price_dropped` | price_cuts | no |
 | `feedback.moved`, `feedback.replied` | the feedback's author | `feedback_moved`, `feedback_replied` | none | no |
 | `chotot_link.imported`, `chotot_import.sold` | the seller | `chotot_imported`, `chotot_sold_here` | none | no |
+| `boost.started`, `boost.ended`, `boost.failed`, `boost.expired` | the seller | `boost_started`, `boost_ended`, `boost_failed`, `boost_expired` | none | no |
 
 A withdrawn offer tells no one. A suspended account still gets notices, so it learns of its suspension.
 
-Each notice carries a target, the screen it opens: an order notice opens its own order (a deal can have earlier orders besides the latest), a price notice opens the deal, a listing notice the listing, a watch notice the saved search.
+`account.deleted` tells no one: its handler deletes the account's notices, push tokens and settings. A notice a later event writes for the gone account is never read.
+
+Each notice carries a target, the screen it opens: an order notice opens its own order (a deal can have earlier orders besides the latest), a price notice opens the deal, a listing or boost notice the listing, a watch notice the saved search, a feedback notice the feedback.
 
 ### Chat messages
 
@@ -92,6 +95,9 @@ Notices about one thing collapse on a key, so the list does not fill with stale 
 | the seller | new listings from a followed seller |
 | the saved search | watch matches |
 | the saved listing | price drops |
+| the boost | that boost's started, ended, failed and expired |
+| the feedback | its status moves and replies |
+| the account's Chợ Tốt link | imports from it |
 
 A new notice replaces the recipient's **unread** notice with the same key, keeps its ID and moves it to the top. A notice already read stays, and the new one starts a fresh row. At most one unread notice per key exists <Req id="BR-SHR-02" />.
 
@@ -145,13 +151,13 @@ Without FCM credentials the server only logs pushes, and production refuses to s
 | quiet hours `{on, from, to}` | on, 22:00 to 07:00 | no push inside the window |
 
 - A switch that is off stops the push only. The notice is still listed <Req id="BR-SHR-01" />. Since chat messages are never listed, a message with `messages` off reaches no phone.
-- Notices with no switch (listing live or rejected, suspension, feedback, Chợ Tốt) always push, subject to quiet hours. Search watch pushes follow each watch's own bell.
+- Notices with no switch (listing live or rejected, boosts, suspension, feedback, Chợ Tốt, search watches) always push, subject to quiet hours. A watch whose bell is off raises no match event, so it writes no notice at all.
 - Quiet hours use Vietnam time, as HH:MM, and may cross midnight. A push held back by quiet hours is dropped, not delayed; the notice stays in the list. `from` equal to `to` is 400 `invalid_quiet_hours`.
 - An account that never saved settings reads the defaults, and reading them saves nothing.
 
 ## Mail
 
-Only two groups are mailed. Order notices (COD requested, shipped, completed, failed, parcel lost, cancelled) are mailed while `order_emails` is on. Suspension notices are always mailed. Every other notice matters for minutes only, and mailing it would teach mail providers to file ShopNexus mail, sign-in codes included, as spam.
+Only two groups are mailed. Order notices (COD requested, shipped, completed, failed, parcel lost, cancelled) are mailed while `order_emails` is on. Suspension and unsuspension notices are always mailed. Every other notice matters for minutes only, and mailing it would teach mail providers to file ShopNexus mail, sign-in codes included, as spam.
 
 Mail ignores the push switches and quiet hours. An account without an email address (phone only, or erased) gets no mail. The send runs in its own step keyed by event, recipient and notice, so it is sent once; a refusal is logged and dropped, other failures retry for an hour. Advertising mail, if it ever comes, must start switched off and ask for consent.
 

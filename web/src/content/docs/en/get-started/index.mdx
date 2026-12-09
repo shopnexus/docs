@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [everyone]
 type: overview
 readingTime: 2
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/get-started/quick-start", "/en/marketplace", "/en/get-started/glossary"]
 ---
 
@@ -17,13 +17,13 @@ A deal has one path, <Term id="cod-inspection">COD đồng kiểm</Term>. The bu
 
 Trust is a set of facts people see before they deal: ratings both ways, items sold, how soon a seller answers. Staff step in only for banned or fake goods, organised scams, requests from the authorities and support tickets.
 
-People sign in with a phone number that Firebase verifies, a Google account or a code sent by email. Posting a listing, opening a deal and opening a chat need a phone number.
+People sign in with a phone number that Firebase verifies, a Google account or a code sent by email. Posting a listing, opening a deal, opening a chat, an AI read of a photo or video and a boost need a phone number.
 
 ## The pieces
 
 - A Go server on Postgres (ParadeDB), Restate and Garage, with an OpenAPI contract. Every model call goes through Bifrost, a gateway in each stack.
 - A native Android app and a website for buyers and sellers.
-- A web console for staff, with an AI agent that answers their questions from the records.
+- A web console for staff, with an AI agent that answers their questions from the records and proposes changes a staff member approves. Its turns run in den, a separate agent runtime.
 - These docs.
 
 <Cards cols={2}>

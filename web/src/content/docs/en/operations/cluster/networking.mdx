@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/data", "/en/operations/cluster/runbook"]
 ---
 
@@ -79,9 +79,11 @@ The helper `sn.host` builds every host from `domain`: an empty prefix gives the 
 |---|---|---|---|---|
 | `<domain>` | `website`; `/_img` to `imgproxy-cache` | 3000 | `shopnexus.id.vn` | `dev.shopnexus.id.vn` |
 | `api.<domain>` | `server-api` | 8080 | `api.shopnexus.id.vn` | `api.dev.shopnexus.id.vn` |
-| `media.<domain>` | `imgproxy-cache`, only `/shopnexus/` | 80 | `media.shopnexus.id.vn` | `media.dev.shopnexus.id.vn` |
+| `media.<domain>` | `imgproxy-cache`, only `/shopnexus/`, `/robots.txt` and `/healthz` | 80 | `media.shopnexus.id.vn` | `media.dev.shopnexus.id.vn` |
 | `docs.<domain>` | `docs` | 80 | `docs.shopnexus.id.vn` | `docs.dev.shopnexus.id.vn` |
 | `console.<domain>` | `console` | 80 | `console.shopnexus.id.vn` | `console.dev.shopnexus.id.vn` |
+
+The table shows each stack on its own domain. While prod has no release, dev serves `shopnexus.id.vn` and keeps the `dev.shopnexus.id.vn` hosts as an alias ([Cluster overview](/en/operations/cluster#stacks)).
 
 The API and the console carry `X-Robots-Tag: noindex`, and every host does while the stack's `indexed` is false. The media host sends only the bucket's path to `imgproxy-cache`. Its nginx sends `GET /shopnexus/media/*` to Garage's web endpoint and the rest of `/shopnexus/` to Garage's S3 API, which wants a presigned URL. Garage's admin API and other buckets stay off the internet.
 
@@ -195,7 +197,7 @@ flowchart TB
   RS -->|"to-garage"| RFS
   SRV -->|"from-stack"| PG
   SRV -->|"to-bifrost"| LLM
-  WEB -->|"from-stack"| SRV
+  WEB -->|"to-server"| SRV
   SRV -->|"networkPeers"| RS
   DEV --x|"no policy"| PG
 ```
@@ -237,6 +239,6 @@ A `*` wildcard answers only for names that do not exist in the zone. Creating `*
 
 ## Website and console API addresses
 
-The website is Astro with server-side rendering, and it calls the API while it renders a page. It reads `API_URL` at runtime, and its image sets `API_URL=http://server-api:8080`. A short Service name resolves in the pod's own namespace, so the same image calls the dev server in `shopnexus-dev` and the prod server in `shopnexus-prod`. That call stays inside the cluster and is admitted by `from-stack`.
+The website is Astro with server-side rendering, and it calls the API while it renders a page. It reads `API_URL` at runtime, and its image sets `API_URL=http://server-api:8080`. A short Service name resolves in the pod's own namespace, so the same image calls the dev server in `shopnexus-dev` and the prod server in `shopnexus-prod`. That call stays inside the cluster and is admitted by `to-server`, which takes port 8080 from any pod of the stack.
 
 The console is a static app that calls the API from the browser. The console takes the page's own host, drops a leading `console.` and puts `api.` in front: a page on `console.shopnexus.id.vn` calls `https://api.shopnexus.id.vn/v1`, and one on `console.dev.shopnexus.id.vn` calls `https://api.dev.shopnexus.id.vn/v1`. `VITE_API_URL` overrides this for local development. Requests carry cookies (`credentials: 'include'`), and the server accepts them from `CONSOLE_ORIGIN`, which the chart sets to `https://console.<domain>`.

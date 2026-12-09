@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: tutorial
 readingTime: 12
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/operations/cluster", "/en/operations/cluster/networking", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -20,7 +20,7 @@ This tutorial takes a fork of the umbrella repo to one k3d cluster named `shopne
 - kubectl (tested with v1.37.2), Helm (v4.3.1) and kubeseal (0.41.2).
 - Go, to run the seal command in `infra/cmd/seal`. `infra/go.mod` asks for Go 1.27.
 - Hurl, to run the smoke test in `infra/smoke.hurl`.
-- yq (v4.54.1) and the Helm plugin helm-unittest (v1.2.1), which only `infra/check.sh` needs, to check the chart before you push a change. Install the plugin with `helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.1 --verify=false`.
+- yq (v4.54.3), kubeconform (v0.8.0) and the Helm plugin helm-unittest (v1.2.1), which only `infra/check.sh` needs, to check the chart before you push a change. Install the plugin with `helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.1 --verify=false`.
 - A domain whose DNS you control, and a GitHub account to hold the fork.
 </Prereqs>
 
@@ -37,8 +37,8 @@ flowchart TD
   seal --> sm1["Stack wave -1<br/>Namespace restate-#lt;stack#gt;"]
   sm1 --> s0["Stack wave 0<br/>postgres, garage, lgtm, SealedSecrets"]
   s0 --> s1["Stack wave 1<br/>migrate, objectstore-init,<br/>RestateCluster, database bifrost"]
-  s1 --> s2["Stack wave 2<br/>server, server-ai, agent, bifrost,<br/>docs, imgproxy, pgweb, Ingresses"]
-  s2 --> s3["Stack wave 3<br/>website, console,<br/>server-api, server-mcp"]
+  s1 --> s2["Stack wave 2<br/>server, server-ai, agent, package-proxy,<br/>bifrost, docs, imgproxy, pgweb, Ingresses"]
+  s2 --> s3["Stack wave 3<br/>website, console,<br/>server-api"]
 ```
 
 The `root` Application syncs `infra/platform` and `infra/argocd` from your fork. Its wave 0 installs the six platform charts, and its wave 1 creates one Application per stack. Each stack Application renders the Helm chart in `infra/stack` and applies it in its own waves. Bifrost, the stack's model gateway, starts in wave 2, after wave 1 has made its `bifrost` database.
@@ -122,7 +122,7 @@ Replace the names with your domain, then run `caddy validate --adapter caddyfile
 </Tab>
 </Tabs>
 
-The cluster has one server node and three agents, with the port mapping of the edge mode. `agent-0` carries the label `role=stateful`, and `agent-1` and `agent-2` carry `role=app`. The config's `files:` list puts three manifests into the k3s manifests directory on the server node, and k3s applies them at its first start:
+The cluster has one server node and three agents, with the port mapping of the edge mode. `agent-0` carries the label `role=stateful`, and `agent-1` and `agent-2` carry `role=app`. The config's `files:` list gives every node's kubelet `singleProcessOOMKill: true`, so a container out of memory loses only its largest process. It also puts three manifests into the k3s manifests directory on the server node, and k3s applies them at its first start:
 
 1. A `HelmChartConfig` that reconfigures the Traefik k3s ships. It is written inline in the k3d config of each mode.
 2. `infra/cluster/argocd.yaml`, a k3s `HelmChart` that installs the `argo-cd` chart, version 10.11.7, into the namespace `argocd`. Its values add a health check for Applications, without which `root` would not wait for the platform to be healthy before starting the stacks.
@@ -172,7 +172,7 @@ Run the seal command once per stack, from the umbrella root. It needs Docker, Go
 go -C infra run ./cmd/seal dev
 ```
 
-The first run copies `infra/stack/secrets/example.env` to `infra/stack/secrets/dev.env` with mode 600 and generates every key the stack needs, filling an empty `KEY=` line in place or adding a line: the JWT, console, OTP and carrier token keys, the two agent tokens and the Restate signing key (from the server image's `/envgen`), Garage's RPC secret and admin token and the Garage keys of the server, Restate and the agent runtime, and Bifrost's admin password, encryption key and database password. The Restate private key goes to `dev.restate.pem` beside it. Then it stops:
+The first run copies `infra/stack/secrets/example.env` to `infra/stack/secrets/dev.env` with mode 600 and generates every key the stack needs, filling an empty `KEY=` line in place or adding a line: the JWT, console, OTP and carrier token keys and the Restate signing key (from the server image's `/envgen`), Garage's RPC secret and admin token and the Garage keys of the server and Restate, and Bifrost's admin password, encryption key and database password. The agent runtime gets no key. The Restate private key goes to `dev.restate.pem` beside it. Then it stops:
 
 ```text
 seal: .../infra/stack/secrets/dev.env: set OPENROUTER_API_KEY
@@ -187,6 +187,7 @@ Open `dev.env` and fill the values the script cannot make:
 | `FCM_CREDENTIALS` | optional; empty logs push notifications instead of sending them | required; `APP_ENV=prod` refuses it empty, and so does the seal command for prod |
 | `RESEND_API_KEY` | optional; dev logs the mailed sign-in codes | required, because prod mails through Resend |
 | `GHTK_*`, `GHN_*` | empty while the carrier is fake | only for a carrier the stack runs live |
+| `VNPAY_HASH_SECRET` | empty while VNPay is fake | only when the stack runs VNPay live |
 
 `OPENROUTER_API_KEY` is the stack's OpenRouter key, which Bifrost sends for the provider `openrouter`; give it a daily credit limit on OpenRouter. `LLM_UPSTREAM_API_KEY` is the key of the upstream. `FCM_CREDENTIALS` is a Firebase service account's JSON, encoded in base64.
 

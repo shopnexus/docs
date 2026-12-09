@@ -7,11 +7,11 @@ order: 1
 audience: [developers, admins]
 type: reference
 readingTime: 6
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/agent/approvals", "/en/agent/runtime", "/en/agent/setup", "/en/api/playground"]
 ---
 
-The model has three tools, all inside its sandbox: `bash` runs a command, `write` writes a whole file and `edit` replaces one exact piece of a file. It reaches ShopNexus through one of the commands bash runs, `shopnexus`, which calls the console's REST API. The agent has no API of its own: it uses the same endpoints, checks and audit log as the console. <Req id="UC-MOD-08" />
+The model has three tools, all inside its sandbox: `bash` runs a command, `write` writes a whole file and `edit` replaces one exact piece of a file. A model that sees images has a fourth, `view`, which looks at an image file. It reaches ShopNexus through one of the commands bash runs, `shopnexus`, which calls the console's REST API. The agent has no API of its own: it uses the same endpoints, checks and audit log as the console. <Req id="UC-MOD-08" />
 
 ## The shopnexus command
 
@@ -32,21 +32,21 @@ A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or
 
 ## The tool list
 
-The system prompt lists every tool the turn may call, so the model needs no call to learn them. The runtime writes the list after its harness. Each line has the tool, its fields (`?` marks an optional one), the shape of its answer after `→`, and the operation's summary. Nothing marks a change: the model learns that one waits for a member when it calls it ([Changes and approvals](/en/agent/approvals#the-steps)).
+The system prompt lists every tool the turn may call, so the model needs no call to learn them. The runtime writes the list after its harness. Each line has the tool, its fields (`?` marks an optional one, `=a|b` the values a field takes and `=1..100` its range), the shape of its answer after `→`, and the operation's summary. Nothing marks a change: the model learns that one waits for a member when it calls it ([Changes and approvals](/en/agent/approvals#the-steps)).
 
 ```text
-listTickets status kind? cursor? limit? → {items[], next_cursor?}: The ticket queue, newest activity first.
+listTickets status=open|resolved kind?=not_received|carrier_request|other cursor? limit?=1..100 → {items[], next_cursor?}: The ticket queue, newest activity first.
 suspendAccount id reason until? → {approval_id, status}: Suspend a customer account.
 ```
 
-A field's allowed values and the answer's full schema stay behind `shopnexus help`. The list follows the agent's capabilities and the member's role, so it reads the same on every turn of the same agent for the same role, which keeps it in the prompt cache.
+A field's description and the answer's full schema stay behind `shopnexus help`. The list follows the agent's capabilities and the member's role, so it reads the same on every turn of the same agent for the same role, which keeps it in the prompt cache.
 
 ## Capabilities
 
 Every console operation in the API spec names a capability in `x-capability`:
 
 - `none`: no agent ever calls it. Sign-in, members, the AI settings and the agent's own chats, turns and decisions are `none`.
-- `turn`: every turn may call it: listing its own commands and its chat's approvals.
+- `turn`: every turn may call it: today only listing its chat's approvals.
 - anything else: the agents that hold that capability.
 
 | Capability | Grants |
@@ -81,7 +81,7 @@ Every request with a turn token passes the same checks, in order:
 
 <Steps>
 <Step title="The token">
-The token must belong to a turn that is running and not past its deadline, or the call is `401 agent_token_invalid`. It is the request's only credential: the server drops any cookie that came with it.
+The token must belong to a turn that is running and not past its deadline, or the call is `401 agent_token_invalid`. Only a tool's request, made inside the server's own process, may carry it: the same token from outside is refused the same way, so a leaked one is worth nothing. It is the request's only credential: the server drops any cookie that came with it.
 </Step>
 <Step title="The operation">
 The route must be an operation the turn's capabilities grant, and for a moderator not an admin-only one, or the call is `403 agent_operation_forbidden`. The gate looks at the operation, never at its parameters.
@@ -90,7 +90,7 @@ The route must be an operation the turn's capabilities grant, and for a moderato
 The request is validated against the API spec, as any request is. A bad parameter or body is `400 invalid_request` with the fields at fault, which the model reads and fixes.
 </Step>
 <Step title="The member">
-The console's guard reads the member again on every call. A member who is no longer active gets nothing, and one whose role is below the route's gets `403 console_forbidden`. The call counts against the member's own rate limit.
+The console's guard reads the member again on every call. A member who is no longer active gets `401 unauthenticated`, and one whose role is below the route's gets `403 console_forbidden`. The call counts against the member's own rate limit.
 </Step>
 <Step title="The handler">
 A read runs as the member, so the handler's own checks apply: a record the member may not see is `404`, as in the console. A change, an operation the catalog marks `approval` (every method but GET), becomes an approval request instead ([Changes and approvals](/en/agent/approvals)). The gate alone decides which calls are held, from that mark, and the guard holds what the gate tells it to.

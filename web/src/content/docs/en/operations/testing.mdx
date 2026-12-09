@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 5
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/operations/local-stack", "/en/architecture/durable-flows", "/en/architecture/data"]
 ---
 
@@ -61,7 +61,11 @@ The end-to-end suite runs the real server with only the outside world replaced:
 
 - phone sign-in tokens and Google tokens are signed by test issuers;
 - emails land in an inbox the test reads, and pushes are captured by a fake sender;
-- the phone number verification keys stay unreachable, so that path answers 503.
+- the phone number verification keys stay unreachable, so that path answers 503;
+- Bifrost is a stub, and the models behind it (search reads, text vectors, listing reads, scam checks) answer from stubs;
+- module ai's speech, frames and photo vectors are fakes, so no model files load;
+- Chợ Tốt, the agent runtime, and the Prometheus and Loki the console's monitoring queries are stubs;
+- the carriers and VNPay run in fake mode.
 
 Every call goes through one helper that checks the response, status included, against the OpenAPI spec. At the end, the run fails if a status the spec declares for an operation was never observed, so every documented error has a test.
 
@@ -78,8 +82,18 @@ Every test and subtest runs in parallel, and the linter enforces it. A test that
 
 A push or pull request on the server runs one check job: golangci-lint, `go vet`, govulncheck, and sqlfluff on the migrations the push adds. The image is built only after it passes. The tests need the test stack, so they are not part of CI; run them before you push.
 
-The umbrella adds two cross-repo checks. The API contract job checks that the website's generated types match the server's OpenAPI at the pinned commits. `make trace` checks that server code, tests, OpenAPI and the docs name only requirement IDs that exist.
+In `clients`, the website's job runs `astro check` and its unit tests, and the console's runs oxlint, the type check and vitest; each image is built only after its job passes. The Android jobs are below.
+
+Every repo also runs the shared Security workflow: actionlint and zizmor on the workflows, and gitleaks on the commits a push adds.
+
+The umbrella adds cross-repo checks:
+
+- the API contract job checks that the website's generated types match the server's OpenAPI at the pinned commits;
+- the infra job runs `infra/check.sh`, which lints and renders the chart for each stack, runs its unit tests and checks that Compose and the chart agree, and then the Go tests in `infra/`;
+- `make trace`, run by hand, checks that server code, tests, OpenAPI and the docs name only requirement IDs that exist, and `make i18n` checks the products' wording.
 
 ## Android app
 
-`./gradlew check` in `clients/app-android` runs the unit and ViewModel tests, a few Robolectric UI tests, Android Lint, detekt, ktlint and a check that no screen uses a raw colour. `./gradlew spotlessApply` fixes formatting.
+`./gradlew check` in `clients/app-android` runs the unit and ViewModel tests, a few Robolectric UI tests, Android Lint, detekt, ktlint, a check that no screen uses a raw colour and a check that the live flavor binds no fake. `./gradlew spotlessApply` fixes formatting.
+
+CI runs `check` on every push that touches the app, without Android Lint; a daily run adds Lint when the app changed that day. A second job checks, on a push and daily, that the app's generated API client matches the server's OpenAPI on `main`.

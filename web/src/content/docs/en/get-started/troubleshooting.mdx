@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 3
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/get-started/quick-start", "/en/operations/configuration", "/en/api/errors"]
 ---
 
@@ -30,10 +30,10 @@ Restate signs every request with the stack's identity key, and the server accept
 Model calls go through the stack's Bifrost, which needs `LLM_UPSTREAM_API_KEY` and `OPENROUTER_API_KEY` in `infra/stack/secrets/compose.env`. Restart Bifrost after adding them.
 </Accordion>
 <Accordion title="The server will not start with APP_ENV=prod">
-Production refuses development settings: PNV test numbers, an empty `FCM_CREDENTIALS`, mail to the log, a fake carrier and a missing `RESTATE_IDENTITY_KEY`. [Configuration](/en/operations/configuration#production) lists them.
+Production refuses development settings: PNV test numbers, an empty `FCM_CREDENTIALS`, mail to the log, a fake carrier, a fake payment gateway and a missing `RESTATE_IDENTITY_KEY`. [Configuration](/en/operations/configuration#production) lists them.
 </Accordion>
 <Accordion title="A port is already taken">
-The Compose stacks publish only Caddy, on 56481 (dev) and 56480 (prod), and the dev stack's Bifrost on 56482. The server alone uses ports in the 564xx and 565xx range, and its test stack the same ports plus one. Stop whatever else is listening on those ports.
+The Compose stacks publish only Caddy, on 56481 (dev) and 56480 (prod), and the dev stack's Bifrost on 56482. The server alone listens on 8080, and its stack uses ports in the 564xx and 565xx range, plus 563xx for the Grafana stack its `obs` profile adds. Its test stack takes the Postgres, Garage and Restate ports plus one. Stop whatever else is listening on those ports.
 </Accordion>
 </AccordionGroup>
 
@@ -52,7 +52,7 @@ The Compose stacks publish only Caddy, on 56481 (dev) and 56480 (prod), and the 
 The script ignores emulators unless you choose one. Set `ANDROID_SERIAL` to the emulator's serial from `adb devices`.
 </Accordion>
 <Accordion title="The build cannot find the Android SDK">
-Set `ANDROID_HOME`, or put `sdk.dir` in `clients/app-android/local.properties`. The build needs platform 36 and JDK 21. Gradle comes with the repository, so you don't need a system install.
+Set `ANDROID_HOME`, or put `sdk.dir` in `clients/app-android/local.properties`. The build needs platform 37 and JDK 21. Gradle comes with the repository, so you don't need a system install.
 </Accordion>
 <Accordion title="The live app cannot reach the server">
 A debug build calls `127.0.0.1:8080` on the phone, and `run.sh` forwards it and port 56490 to the computer with `adb reverse`. The server must run on the host (`make run` in `server/`), since the dev stack publishes no port 8080. `-Pshopnexus.apiUrl=<url>` points a debug build at another server.

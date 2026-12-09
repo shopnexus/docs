@@ -7,7 +7,7 @@ order: 3
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/agent/tools", "/en/agent/control", "/en/architecture/console"]
 ---
 
@@ -40,7 +40,7 @@ The agent calls a change like any other command; nothing in its command list mar
 </Step>
 
 <Step title="The server holds it">
-The server stores the request as it would have run: the method, the path with its query, the body, and the content type, idempotency key and version headers. It also keeps the call the request came from, the command and its input, so the decision can reach the agent as that call's outcome. The approval's id is the request's idempotency key when the agent sent none, so running it twice is the same request. The turn's stream sends an `approval` event.
+The server stores the request as it would have run: the method, the path with its query, the body, and the content type, idempotency key and version headers. It also keeps the call the request came from, the command and its input, so the decision can reach the agent as that call's outcome. The approval's id is the request's idempotency key, so running it twice is the same request. The turn's stream sends an `approval` event.
 
 The call answers the runtime `awaiting`. The command prints nothing on stdout and exits 1, so a pipe or an `&&` after it stops there and nothing runs on a placeholder. The model reads, on stderr, the approval's id and that the change waits for a person: it has not run, it must not be run again or done another way, the decision will come as a message, and the member should be told it waits.
 </Step>
@@ -54,7 +54,7 @@ The chat shows the turn's changes in one card. Each row reads like the operation
 </Step>
 
 <Step title="Both sides must still hold it">
-Approving checks both people now, not as they were when the agent asked. The member the agent worked for must still be active, and their role must still allow the operation; otherwise the approval is `403 agent_approval_requester_forbidden`. The approver's role must allow it too; otherwise it is `403 agent_approval_forbidden`, so a moderator cannot approve an admin's operation. Either refusal runs nothing and leaves the approval pending: another member with the right may approve the first kind, and the second can only be rejected. <Req id="UC-MOD-08" />
+Approving checks both people now, not as they were when the agent asked. The member the agent worked for must still be active, and their role must still allow the operation; otherwise the approval is `403 agent_approval_requester_forbidden`. The approver's role must allow it too; otherwise it is `403 agent_approval_forbidden`, so a moderator cannot approve an admin's operation. Either refusal runs nothing and leaves the approval pending: the first kind can only be rejected, and another member whose role allows it may approve the second. <Req id="UC-MOD-08" />
 </Step>
 
 <Step title="The request runs as the approver">

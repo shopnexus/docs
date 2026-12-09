@@ -7,7 +7,7 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/agent/a-question", "/en/agent/approvals", "/en/agent/limits"]
 ---
 
@@ -38,7 +38,7 @@ stateDiagram-v2
 | Typing while it runs | `POST …/turns/{id}/steer {text, files}` | The message joins the history before the next model call. |
 | **Resume** | `POST …/turns/{id}/resume` | Runs the chat's latest turn again from the history it left. |
 
-Pause, Stop now and steer need a running turn. Resume needs the chat's latest turn, not running. A control the turn's state does not take, or one that reaches the runtime after the turn ended there, is `409 agent_turn_state`.
+Pause, Stop now and steer need a running turn. Resume needs the chat's latest turn, not running, and its agent still turned on (`409 ai_agent_disabled`). A control the turn's state does not take, or one that reaches the runtime after the turn ended there, is `409 agent_turn_state`.
 
 ## Steering
 
@@ -67,10 +67,12 @@ Two commands of the ask box work on the chat rather than in it. Both count again
 
 A compaction is a turn of its own, run by the agent of the chat's last turn. The model writes a summary of the history so far, keeping in full what the focus names (at most 2000 characters, such as "the refunds of order SN-7"). The summary joins the history as a marker, and later turns start from it, so the chat has room again. The console follows the turn as any other: the stream sends `compacting`, then `compacted`, then the step that stores the marker and `turn.finished`. The chat shows the marker as one line, with the summary behind **Show summary**.
 
+A compaction's turn takes only **Stop now**: Pause, a steer and `/btw` are refused while it runs. One that fails ends `failed` and adds nothing; the console offers no **Resume** for it, and the member asks for it again.
+
 The runtime also compacts by itself once the history nears the model's context ([Limits and failures](/en/agent/limits#compaction)). A compaction is refused while a turn runs (`409 agent_turn_in_progress`), and in a chat with no turn or whose history ends with a marker (`409 agent_nothing_to_compact`).
 
 ### Ask aside
 
-`/btw` asks the agent about the chat without adding to it: what it did, why, or how far it got. The model answers from the history in one call, with no command, and the console shows the answer in a side panel that keeps it nowhere. While a turn runs, the question goes to that turn through the runtime, which answers from the turn so far and lets it go on as it was. With no turn running, the agent of the last turn answers in a run of one model call that the server does not store. The answer takes at most 2 minutes; a failed model call comes back as the answer's error.
+`/btw` asks the agent about the chat without adding to it: what it did, why, or how far it got. The model answers from the history in one call, with no command, and the console shows the answer in a side panel that keeps it nowhere. While a turn runs, the question goes to that turn through the runtime, which answers from the turn so far and lets it go on as it was. With no turn running, the agent of the last turn answers in a run of one model call that the server does not store. That run holds the chat on the runtime, so a question sent meanwhile is `409 agent_turn_in_progress`. The answer takes at most 2 minutes; a failed model call comes back as the answer's error.
 
 A question has at most 8000 characters, and one empty once trimmed is `422 agent_input_rejected`. A chat with no turn yet is `409 agent_conversation_empty`.

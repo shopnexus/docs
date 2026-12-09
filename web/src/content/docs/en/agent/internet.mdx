@@ -7,7 +7,7 @@ order: 5
 audience: [developers, admins]
 type: concept
 readingTime: 6
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/agent/setup", "/en/agent/runtime", "/en/agent/approvals", "/en/operations/cluster/networking"]
 ---
 
@@ -23,6 +23,8 @@ The sandbox still has no network of its own. A command's HTTP and HTTPS connecti
 | One a member allowed for this chat | The connection goes, on every later turn of the chat. |
 | Any other public host | The command waits while a member is asked in the chat. |
 | A private address | Refused. The agent reads why, in the command's result. |
+
+A connection the proxy does not let through fails the command, and its result ends with a line that names the host and why. With the internet on, the sandbox also has `fetch`, which prints a web page's main text as Markdown; curl serves APIs and files.
 
 ## Asking a member
 
@@ -113,7 +115,7 @@ What the runtime does not hide:
 | `PUT /v1/console/agent/conversations/{id}/secrets/{name}` | Adds a secret, or a new value for one: `{value}`. |
 | `DELETE /v1/console/agent/conversations/{id}/secrets/{name}` | Removes a secret from the chat's next turns. |
 
-An ask or a chat the member may not open is `404`, as `agent_egress_ask_not_found` or `agent_conversation_not_found`. A turn's token reaches none of these: only a member answers an ask or gives a secret.
+An ask or a chat the member may not open is `404`, as `agent_egress_ask_not_found` or `agent_conversation_not_found`. An answer that allows without a scope, or declines with one, is `422 agent_egress_answer_invalid`. Taking back a host the chat does not hold is `404 agent_host_not_found`, and removing a secret it does not hold `404 agent_secret_not_found`. A turn's token reaches none of these: only a member answers an ask or gives a secret.
 
 ## Known limits
 

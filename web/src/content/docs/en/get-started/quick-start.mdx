@@ -7,13 +7,13 @@ groupOrder: 1
 audience: [developers]
 type: tutorial
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/get-started/troubleshooting", "/en/operations/local-stack", "/en/operations/configuration"]
 ---
 
 <Prereqs time="30 min" who="Developers">
 - Docker with Compose, and a GitHub account with access to the private `clients` repository.
-- For the Android app: JDK 21, the Android SDK with platform 36, and a phone on Android 12 or later (or an emulator). Go 1.27, to run the server on the host for it.
+- For the Android app: JDK 21, the Android SDK with platform 37, and a phone on Android 12 or later (or an emulator). Go 1.27, to run the server on the host for it.
 - Bun, to preview the docs on their own.
 </Prereqs>
 
@@ -36,7 +36,7 @@ Every model call goes through the stack's Bifrost, which needs the upstream keys
 make dev
 ```
 
-The first start builds the images, writes the stack's keys and fetches about 5 GB of model files, so it takes a while. Later starts reuse all of it. The server, website, console, docs and agent then reload from their source on save.
+The first start builds the images, writes the stack's keys and fetches about 5 GB of model files, so it takes a while. Later starts reuse all of it. The server, website, console and docs then reload from their source on save. The agent runtime runs from its built image, so a change to it needs a rebuild.
 </Step>
 
 <Step title="Open it">

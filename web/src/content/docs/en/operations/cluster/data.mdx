@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 10
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/releases", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -177,7 +177,7 @@ The [Releases](/en/operations/cluster/releases) page covers how a new image reac
 
 ## Garage
 
-Garage is the S3-compatible object store. Each stack runs a StatefulSet `garage` with one replica (`dxflrs/garage:v2.6.0`, started as `garage server --single-node`), a 10Gi volume mounted at `/var/lib/garage`, and a Service `garage` on port 3900 for the S3 API, 3902 for the web endpoint and 3903 for the admin API. Its config is `infra/stack/garage/garage.toml`, which `docker-compose.yml` reads too. The pod prefers nodes labelled `role=stateful`, which is `agent-0`. It reads its RPC secret and admin token from `garage-secrets`. Garage idles near zero CPU; RustFS, which the stacks ran before, used 0.2 to 0.4 cores while idle.
+Garage is the S3-compatible object store. Each stack runs a StatefulSet `garage` with one replica (`dxflrs/garage:v2.6.0`, started as `garage server --single-node`), a 10Gi volume mounted at `/var/lib/garage`, and a Service `garage` on port 3900 for the S3 API, 3902 for the web endpoint and 3903 for the admin API. Its config is `infra/stack/garage/garage.toml`, which `docker-compose.yml` reads too. The pod prefers nodes labelled `role=stateful`, which is `agent-0`. It reads its RPC secret and admin token from `garage-secrets`.
 
 Garage's web UI runs beside it as the Deployment `garage-webui` (`khairul169/garage-webui:1.1.0`, port 3909). It works with the admin token and is the dashboard at `s3.<domain>`, behind the console's sign-in.
 
@@ -200,7 +200,7 @@ Garage key IDs are `GK` and 24 hex digits, and Garage never reuses one. A job gi
 
 The browser and the app upload straight to Garage with presigned PUT URLs. The server signs them for `OBJECT_STORE_PUBLIC_ENDPOINT=https://media.<domain>` and talks to Garage inside the cluster at `OBJECT_STORE_ENDPOINT=http://garage:3900`. A presigned PUT fixes `Content-Type` and `Content-Length`. Public files are read from `MEDIA_PUBLIC_URL=https://media.<domain>/shopnexus`.
 
-The Ingress sends only `media.<domain>/shopnexus/` (and `/robots.txt`) to `imgproxy-cache`. Its nginx sends `GET /shopnexus/media/*` to Garage's web endpoint, with the bucket name `shopnexus` as the `Host` header, and everything else under `/shopnexus/` to the S3 API with the client's host kept for the signature. So `uploads/` stays private, and other buckets and the admin API are not reachable from the internet. imgproxy reads photos from `http://imgproxy-cache/shopnexus/media/`; resized photos come from `imgproxy` through the website's `/_img` path.
+The Ingress sends only `media.<domain>/shopnexus/` (and `/robots.txt` and `/healthz`) to `imgproxy-cache`. Its nginx sends `GET /shopnexus/media/*` to Garage's web endpoint, with the bucket name `shopnexus` as the `Host` header, and everything else under `/shopnexus/` to the S3 API with the client's host kept for the signature. So `uploads/` stays private, and other buckets and the admin API are not reachable from the internet. imgproxy reads photos from `http://imgproxy-cache/shopnexus/media/`; resized photos come from `imgproxy` through the website's `/_img` path.
 
 <Callout type="warning" title="Host header">
 The signature covers the host `media.<domain>`. A proxy in front of Traefik that rewrites the `Host` header breaks every upload with a signature error. On the author's server the shared Caddy must pass `Host` through unchanged; see [Edge and network](/en/operations/cluster/networking).
@@ -216,11 +216,11 @@ Argo CD applies a stack in waves. It starts a wave only after every resource of 
 |---|---|
 | -1 | Namespace `restate-<stack>` |
 | 0 | `ImageCatalog` and `Cluster` `postgres`, StatefulSet `garage`, Deployment `lgtm`, the SealedSecrets; resources without a wave annotation (ConfigMaps, most Services, NetworkPolicies) |
-| 1 | `RestateCluster`, `Database` `bifrost`, Traefik middlewares, Sync hook jobs `migrate`, `objectstore-init` and `objectstore-init-snapshots` |
-| 2 | `RestateDeployment`s `server` and `server-ai` with the volume `models`, Deployments `agent`, `bifrost`, `docs`, `garage-webui`, `imgproxy`, `imgproxy-cache`, `pgweb`, the Ingresses and the dashboards' route |
-| 3 | Deployments `website` and `console`, Services `server-api` and `server-mcp` |
+| 1 | `RestateCluster`, `Database` `bifrost`, Traefik middlewares, the `seccomp-profiles` ConfigMap and DaemonSet (with the agent), Sync hook jobs `migrate`, `objectstore-init` and `objectstore-init-snapshots` |
+| 2 | `RestateDeployment`s `server` and `server-ai` with the volume `models`, Deployments `agent` and `package-proxy` (where the agent is on), `bifrost`, `docs`, `garage-webui`, `imgproxy`, `imgproxy-cache`, `pgweb`, the Ingresses and the dashboards' route |
+| 3 | Deployments `website` and `console`, Service `server-api` |
 
-Bifrost needs its database from wave 1. Wave 3 waits for the server's new version to be Healthy, so the website and the API Services move to it only once its pods are ready.
+Bifrost needs its database from wave 1. Wave 3 waits for the server's new version to be Healthy, so the website and the API Service move to it only once its pods are ready.
 
 The wave-1 jobs run the server image with the server's full environment. Each has `backoffLimit: 6`, `restartPolicy: OnFailure` and `hook-delete-policy: BeforeHookCreation`, so every sync deletes the previous run and runs the job again.
 

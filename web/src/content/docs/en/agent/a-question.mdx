@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 7
-updated: 2026-12-08
+updated: 2026-12-09
 related: ["/en/agent/control", "/en/agent/files", "/en/agent/internet", "/en/agent/runtime", "/en/agent/limits", "/en/api/live-updates"]
 ---
 
@@ -38,7 +38,7 @@ sequenceDiagram
 
 <Steps>
 <Step title="The server takes the question">
-The server checks the console session and reads the picked console agent, the Console assistant when none is picked. It checks that the member may open the chat and that they sent at most 30 questions and steers in the last minute. It cleans the question of control and zero-width characters; a question empty after that is refused. A question has at most 8000 characters. It then reads the agent's route in Bifrost: its model and its virtual key, and claims the files the question attaches ([Files a member attaches](/en/agent/files#sending)). [Limits and failures](/en/agent/limits#before-the-turn-opens) lists each refusal.
+The server checks the console session and reads the picked console agent, the Console assistant when none is picked. It checks that the member may open the chat and that they sent at most 30 questions, steers, compactions and asides in the last minute. It cleans the question of control and zero-width characters; a question empty after that is refused. A question has at most 8000 characters. It then reads the agent's route in Bifrost: its model and its virtual key, and claims the files the question attaches ([Files a member attaches](/en/agent/files#sending)). [Limits and failures](/en/agent/limits#before-the-turn-opens) lists each refusal.
 </Step>
 
 <Step title="The turn opens">
@@ -63,7 +63,7 @@ The server sends the runtime:
 
 The system prompt is the agent's instructions, the console's conventions and what the shopnexus tools are for; the runtime adds its harness and the list of the turn's tools. The turn's token stays with the server, which runs each call.
 
-If the runtime refuses the run or cannot be reached, the server deletes the turn and the console gets `503 agent_unavailable`. Once the runtime takes it, the question is stored and the console gets `202 {conversation_id, turn_id}`.
+If the runtime refuses the run, is full or cannot be reached, the server deletes the turn and the console gets `503 agent_unavailable`; a runtime that already runs a turn in the chat refuses it as busy, which comes back as `409 agent_turn_in_progress`. Once the runtime takes it, the question is stored and the console gets `202 {conversation_id, turn_id}`.
 </Step>
 
 <Step title="The runtime runs the loop">
@@ -99,7 +99,8 @@ The runtime's last event carries why the run stopped, any error, and the tokens 
 | `egress.ask`, `egress.answered` | A command waits to reach a host the agent does not list, and a member answered or the ask expired ([The internet and secrets](/en/agent/internet)). |
 | `steer` | A member wrote to the running turn, with the files they attached. |
 | `turn.pausing` | A member pressed Pause. |
-| `turn.paused`, `turn.finished` | The run ended, with the status, the stop reason, any error and the usage. |
+| `turn.paused` | The run paused, with the usage. |
+| `turn.finished` | The run ended another way, with the status, the stop reason, any error and the usage. |
 
 ## How a turn ends
 
@@ -122,3 +123,5 @@ Opening a chat and sending a question take an optional `Idempotency-Key` header.
 ## Lost turns
 
 Each server replica follows the runs it started. When a replica stops, it cancels them; the runtime ends each run as its stream closes, and the turn fails with "the server stopped while the turn ran". Every minute, the server fails turns still running a minute past their deadline, such as those of a replica that died. Either way the finished steps stay, and the turn can be resumed.
+
+When the runtime itself shuts down, it takes no new turn and waits a while for the running ones to end. It then pauses those still running: each ends `paused` once its commands finish, and a member resumes it.

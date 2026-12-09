@@ -12867,6 +12867,523 @@
         }
       }
     },
+    "/v1/console/agent/conversations/{id}/compact": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentConversationID"
+        }
+      ],
+      "post": {
+        "operationId": "compactConsoleAgentConversation",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Sum up a conversation's history so far, to free the agent's context.",
+        "description": "Opens a turn of the agent of the conversation's last turn that only\ncompacts: the model writes a summary, keeping in full what focus\nnames, and the marker joins the history; later turns start from it.\nThe console follows the turn as any other (compacting, compacted,\nstep, turn.finished). A history is also compacted by itself once it\nnears the model's context.\n",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentCompact"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The compaction's turn is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTurnStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentConversationNotFound"
+          },
+          "409": {
+            "description": "A turn is running (agent_turn_in_progress), the conversation has no turn or ends compacted (agent_nothing_to_compact), or its agent is turned off (ai_agent_disabled).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The member asked too much in a short time (agent_rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/AgentUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/console/agent/conversations/{id}/aside": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentConversationID"
+        }
+      ],
+      "post": {
+        "operationId": "askConsoleAgentAside",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Ask the agent a question aside of the conversation (/btw).",
+        "description": "The model answers from the history in one call, with no tool, and\nnothing joins the history: the console shows the answer apart and\nkeeps it nowhere. A turn running takes the question as it works and\ngoes on as it was; with none, the agent of the last turn answers.\nA failed model call is the answer's error.\n",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentAside"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAsideAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentConversationNotFound"
+          },
+          "409": {
+            "description": "The conversation has no turn yet (agent_conversation_empty), or its agent is turned off (ai_agent_disabled).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The question is empty once trimmed (agent_input_rejected).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The member asked too much in a short time (agent_rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/AgentUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/console/agent/conversations/{id}/hosts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentConversationID"
+        }
+      ],
+      "get": {
+        "operationId": "listConsoleAgentHosts",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "The hosts members allowed for a conversation's turns.",
+        "description": "Besides those its agent lists, every turn of the conversation reaches these without asking. A host is added when a member allows an egress ask for the conversation.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentHostList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentConversationNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/agent/conversations/{id}/hosts/{host}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentConversationID"
+        },
+        {
+          "$ref": "#/components/parameters/AgentHost"
+        }
+      ],
+      "delete": {
+        "operationId": "deleteConsoleAgentHost",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Take a host from a conversation's later turns, which ask for it again.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "No such conversation (agent_conversation_not_found) or host of it (agent_host_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/console/agent/egress-asks/{id}/answer": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentEgressAskID"
+        }
+      ],
+      "post": {
+        "operationId": "answerConsoleAgentEgressAsk",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Allow or decline a host a running turn asked to reach.",
+        "description": "Any member who may open the conversation answers. Allowed once, the\nturn reaches the host until it ends; for the conversation, its later\nturns do too (GET .../hosts). A decline's reason is what the agent\nreads. The turn's stream gets egress.answered.\n",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentEgressAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentEgressAsk"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "No such ask, or one of a conversation this member may not open (agent_egress_ask_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ask was answered already, or its turn ended (agent_egress_answered).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "allow without a scope, or a decline with one or an allow with a reason (agent_egress_answer_invalid).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/console/agent/conversations/{id}/secrets": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentConversationID"
+        }
+      ],
+      "get": {
+        "operationId": "listConsoleAgentSecrets",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "The secrets a conversation's agent has, by name.",
+        "description": "Never their values. Each turn's sandbox has them as environment variables, and the agent sees [hidden: NAME] wherever a value would show.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSecretList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentConversationNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/agent/conversations/{id}/secrets/{name}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentConversationID"
+        },
+        {
+          "$ref": "#/components/parameters/AgentSecretName"
+        }
+      ],
+      "put": {
+        "operationId": "setConsoleAgentSecret",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Give a conversation's agent a secret, or a new value for one.",
+        "description": "Stored sealed and sent on the conversation's next turns, not one already running. A turn with secrets asks before it reaches a host its agent does not list.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSecretValue"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentConversationNotFound"
+          },
+          "409": {
+            "description": "The conversation holds 20 secrets already (agent_secrets_full).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A name that is not an environment variable's, or one the sandbox sets itself, or a value under 8 bytes or over 4KB (agent_secret_invalid).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteConsoleAgentSecret",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Take a secret from a conversation's next turns.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "No such conversation (agent_conversation_not_found) or secret (agent_secret_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/console/agent/turns/{id}": {
       "parameters": [
         {
@@ -15196,6 +15713,44 @@
           "failed"
         ]
       },
+      "AgentAside": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        }
+      },
+      "AgentAsideAnswer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the model gave no answer."
+          }
+        }
+      },
+      "AgentCompact": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "focus": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the summary is to keep in full, such as \"the refunds of order SN-7\"; the rest is summed up as usual."
+          }
+        }
+      },
       "AgentConversation": {
         "type": "object",
         "additionalProperties": false,
@@ -15310,6 +15865,115 @@
           }
         }
       },
+      "AgentEgressAnswer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "allow"
+        ],
+        "properties": {
+          "allow": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "once",
+              "conversation"
+            ],
+            "description": "Required to allow; left out to decline."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Why a decline, which the agent reads; only with allow false."
+          }
+        }
+      },
+      "AgentEgressAsk": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A host a turn's commands tried to reach that its agent does not list.",
+        "required": [
+          "id",
+          "turn_id",
+          "conversation_id",
+          "host",
+          "port",
+          "commands",
+          "secrets",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turn_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "host": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "commands": {
+            "type": "array",
+            "description": "The turn's commands running when the connection came; one of them wants the host.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "secrets": {
+            "type": "array",
+            "description": "The names of the conversation's secrets, which a command could send to the host.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "allowed",
+              "declined",
+              "expired"
+            ],
+            "description": "expired when the turn ended, or no member answered in 10 minutes."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "once",
+              "conversation"
+            ],
+            "description": "How long an allowed host is allowed; once holds for the rest of the turn."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it was declined or expired, as the agent reads it."
+          },
+          "answered_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answered_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AgentFile": {
         "type": "object",
         "additionalProperties": false,
@@ -15339,6 +16003,45 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AgentHost": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A host a member allowed for a conversation's turns.",
+        "required": [
+          "host",
+          "created_by",
+          "created_at"
+        ],
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "A name, with \":port\" for a port other than 443 and 80."
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AgentHostList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentHost"
+            }
           }
         }
       },
@@ -15412,6 +16115,26 @@
           },
           "meta": {
             "$ref": "#/components/schemas/AgentMessageMeta"
+          },
+          "compaction": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Set on a compaction's marker, the user message the model's requests start from once the history was summed up.",
+            "required": [
+              "number",
+              "summary"
+            ],
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Counts the conversation's compactions, from 1."
+              },
+              "summary": {
+                "type": "string",
+                "description": "What the model wrote of the part it summed up."
+              }
+            }
           }
         }
       },
@@ -15580,7 +16303,7 @@
       },
       "AgentRunEvent": {
         "type": "object",
-        "description": "The data of one server-sent event of a turn, `{seq, type, at, ...}`;\nthe event's `id:` is its seq, counted from 1 per turn. The fields\nbeside seq, type and at are those of the type:\n\n- turn.started: agent {id, name}, model\n- turn.resumed: by, the member who resumed it\n- text.delta, reasoning.delta: delta, the model's text as it streams\n- tool.started: call_id, tool, input\n- tool.finished: call_id, tool, output (what the model reads),\n  is_error\n- step: messages, the AgentMessages the step added to the\n  conversation (the model's message, its commands' outputs, and the\n  steers it read)\n- step.failed: error; the text streamed since the last step is void\n- approval: approval, an AgentApproval asked for or decided\n- steer: text, by; a member's steer the runtime took, which a later\n  step carries as a user message once the model reads it. A turn that\n  ends without such a step did not read it\n- turn.pausing: by\n- turn.paused: usage\n- turn.finished: status, stop, error, usage\n\nThe stream ends after turn.paused or turn.finished.\n",
+        "description": "The data of one server-sent event of a turn, `{seq, type, at, ...}`;\nthe event's `id:` is its seq, counted from 1 per turn. The fields\nbeside seq, type and at are those of the type:\n\n- turn.started: agent {id, name}, model\n- turn.resumed: by, the member who resumed it\n- text.delta, reasoning.delta: delta, the model's text as it streams\n- tool.started: call_id, tool, input\n- tool.finished: call_id, tool, output (what the model reads),\n  is_error\n- step: messages, the AgentMessages the step added to the\n  conversation (the model's message, its commands' outputs, and the\n  steers it read)\n- step.failed: error; the text streamed since the last step is void\n- compacting: the history reached its size limit, or a member asked\n  for a compaction, and the model writes a summary\n- compacted: error, empty once the summary is done; its marker comes\n  in the next step\n- rate_limit: until, error; the model gateway refused for its rate\n  limit and the runtime asks again at until\n- subagent.started: agent, task; the turn started a subagent\n- subagent.step: agent; the subagent finished a step\n- subagent.ended: agent, answer, error\n- approval: approval, an AgentApproval asked for or decided\n- egress.ask: an AgentEgressAsk; a command of the turn waits to reach\n  a host its agent does not list, until a member answers it\n- egress.answered: the AgentEgressAsk as a member, or the turn's end,\n  settled it\n- steer: text, by; a member's steer the runtime took, which a later\n  step carries as a user message once the model reads it. A turn that\n  ends without such a step did not read it\n- turn.pausing: by\n- turn.paused: usage\n- turn.finished: status, stop, error, usage\n\nThe stream ends after turn.paused or turn.finished.\n",
         "required": [
           "seq",
           "type",
@@ -15602,7 +16325,15 @@
               "tool.finished",
               "step",
               "step.failed",
+              "compacting",
+              "compacted",
+              "rate_limit",
+              "subagent.started",
+              "subagent.step",
+              "subagent.ended",
               "approval",
+              "egress.ask",
+              "egress.answered",
               "steer",
               "turn.pausing",
               "turn.paused",
@@ -15615,6 +16346,59 @@
           }
         },
         "additionalProperties": true
+      },
+      "AgentSecret": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A secret a conversation's agent has, without its value.",
+        "required": [
+          "name",
+          "created_by",
+          "created_at"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The member who gave the value."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AgentSecretList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSecret"
+            }
+          }
+        }
+      },
+      "AgentSecretValue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "8 bytes to 4KB."
+          }
+        }
       },
       "AgentSteer": {
         "type": "object",
@@ -15688,7 +16472,7 @@
           },
           "stop": {
             "type": "string",
-            "description": "Why the run ended without an error, as the runtime says: done,\nlength (the answer hit the output limit), deadline, paused, stopped,\nloop (the same calls gave the same results three steps running),\ncontext_full, or budget (the model gateway refused: the agent's\nbudget is spent, and the turn failed).\n"
+            "description": "Why the run ended without an error, as the runtime says: done,\nlength (the answer hit the output limit), deadline, paused, stopped,\nor one that fails the turn: loop (the same calls gave the same\nresults three steps running), context_full, budget (the model\ngateway refused: the agent's budget is spent) or rate_limit (the\ngateway kept refusing for its rate limit after the runtime waited).\n"
           },
           "error": {
             "type": "string",
@@ -15797,6 +16581,7 @@
           "instructions_version",
           "capabilities",
           "limits",
+          "runtime",
           "monthly_budget_usd",
           "budget_spent_usd",
           "budget_resets_at",
@@ -15862,6 +16647,9 @@
           },
           "limits": {
             "$ref": "#/components/schemas/AIAgentLimits"
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/AIAgentRuntime"
           },
           "monthly_budget_usd": {
             "type": [
@@ -16170,6 +16958,9 @@
           "limits": {
             "$ref": "#/components/schemas/AIAgentLimits"
           },
+          "runtime": {
+            "$ref": "#/components/schemas/AIAgentRuntime"
+          },
           "monthly_budget_usd": {
             "type": "number",
             "exclusiveMinimum": 0
@@ -16229,6 +17020,9 @@
           "limits": {
             "$ref": "#/components/schemas/AIAgentLimits"
           },
+          "runtime": {
+            "$ref": "#/components/schemas/AIAgentRuntime"
+          },
           "monthly_budget_usd": {
             "type": [
               "number",
@@ -16264,6 +17058,48 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "AIAgentRuntime": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "How a console agent's turns run in the agent runtime, beyond its limits; an app agent's is empty. A field left out takes the runtime's default: the model's effort and temperature, no subagents, no internet.",
+        "properties": {
+          "effort": {
+            "type": "string",
+            "description": "The model's reasoning effort.",
+            "enum": [
+              "none",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ]
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "subagents": {
+            "type": "boolean",
+            "description": "The agent may start helpers that read and report back, and change nothing."
+          },
+          "egress": {
+            "type": "boolean",
+            "description": "The agent may reach the internet: egress_hosts without asking, any other host once the member allows it in the chat."
+          },
+          "egress_hosts": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "Hosts reached without asking, such as api.example.com, *.example.com or host:8443; needs egress.",
+            "items": {
+              "type": "string",
+              "maxLength": 260
+            }
           }
         }
       },
@@ -27193,6 +28029,36 @@
         "schema": {
           "type": "string",
           "format": "uuid"
+        }
+      },
+      "AgentEgressAskID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AgentHost": {
+        "name": "host",
+        "in": "path",
+        "required": true,
+        "description": "The host as GET .../hosts lists it.",
+        "schema": {
+          "type": "string",
+          "maxLength": 260
+        }
+      },
+      "AgentSecretName": {
+        "name": "name",
+        "in": "path",
+        "required": true,
+        "description": "The environment variable the agent reads the value from.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Z_][A-Z0-9_]*$",
+          "maxLength": 64
         }
       },
       "AgentTurnID": {

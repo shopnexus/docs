@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 3
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/api", "/en/api/authentication", "/en/api/idempotency"]
 ---
 
@@ -36,11 +36,12 @@ Every error answer has the same body:
 
 | Field | Sent with | Means |
 |---|---|---|
-| `retry_after` | `rate_limited`, `otp_too_soon`, `otp_limit`, `login_locked` | Seconds to wait, rounded up |
+| `retry_after` | `rate_limited`, `otp_too_soon`, `otp_limit`, `quick_account_limit`, `login_locked` | Seconds to wait, rounded up |
 | `attempts_left` | `invalid_code` | Guesses the code still takes. With 1 left, a wrong guess answers `code_locked` |
 | `reason` | `carrier_refused` | What the carrier answered, in its own words and language |
 | `missing_spec_keys` | `invalid_listing` with `field_codes.specs` = `missing_specs` | The specs the category asks for that the listing lacks, in the category's order |
 | `profile` | `code_not_found` | The Chợ Tốt profile the server read, its name and avatar |
+| `boost_id` | `boost_active`, `boost_pending` | The boost that runs on the listing, or awaits payment on it |
 
 ## Status codes
 
@@ -48,15 +49,15 @@ Every error answer has the same body:
 |---|---|---|
 | 400 | The request does not match the spec | `invalid_request`, `malformed_json`, `invalid_cursor` |
 | 401 | No valid credentials | `unauthenticated`, `invalid_token`, `invalid_refresh_token`, `session_revoked`, `session_expired` |
-| 403 | The account is suspended, or a console role is too low | `account_suspended`, `console_forbidden` |
+| 403 | The caller may not do this: suspended, no phone, blocked, a quick account, or a console role too low | `account_suspended`, `phone_required`, `blocked`, `quick_account`, `wrong_account`, `console_forbidden` |
 | 404 | No such resource for this caller | `listing_not_found`, `deal_not_found`, ... |
-| 409 | The write collided with another | `try_again`, `deal_changed` |
-| 413 | The body is over 1 MB | `body_too_large` |
+| 409 | The write collided with another, or the record's state or a cap refuses it now | `try_again`, `deal_changed`, `listing_state_conflict`, `listing_cap_reached` |
+| 413 | The body is over its limit: 1 MB for JSON, the route's own for a file | `body_too_large`, `agent_file_too_large` |
 | 422 | Well formed, but a rule refuses it | one code per rule, such as `invalid_phone` |
-| 428 | The caller must do something first | `reauth_required` |
+| 428 | The caller must do something first | `reauth_required`; on the console `totp_required`, `totp_enrollment_required`, `password_change_required` |
 | 429 | Rate limited | `rate_limited`, see `details.retry_after` |
 | 500 | Unexpected failure | `internal` |
-| 503 | A service the request needs is down; try again | `unavailable`, `search_unavailable`, `carrier_unavailable`, `chotot_unavailable`, `agent_unavailable` |
+| 503 | A service the request needs is down; try again | `unavailable`, `search_unavailable`, `carrier_unavailable`, `chotot_unavailable`, `payment_unavailable`, `agent_unavailable` |
 
 A resource the caller may not see answers 404, the same as one that does not exist. Another account's session, for example, is 404.
 

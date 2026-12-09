@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/sign-in", "/en/api/authentication", "/en/architecture/notifications"]
 ---
 
@@ -15,7 +15,7 @@ A session is one signed-in device <Req id="UC-ACC-02" />. [Sign-in](/en/architec
 
 ## Access token
 
-A JWT signed with Ed25519, valid for 15 minutes <Req id="NFR-SEC-01" />. It carries the account ID, the session ID and the time of the last sign-in, and no name or number. The middleware checks signature and expiry only and reads no database.
+A JWT signed with Ed25519, valid for 15 minutes <Req id="NFR-SEC-01" />. It carries the account ID, the session ID, the time of the last sign-in and, for a [quick account](/en/architecture/sign-in#quick-accounts-on-dev-stacks), a `quick` mark; no name or number. The middleware checks signature and expiry only and reads no database. The recent sign-in rule and the quick-account refusals are judged from the token alone.
 
 So a deleted person can still read for up to 15 minutes. A suspended person keeps the session and can still read <Req id="BR-MOD-02" />. Every write checks the account's status: suspended is 403 `account_suspended`, deleted is 401 `session_revoked`.
 

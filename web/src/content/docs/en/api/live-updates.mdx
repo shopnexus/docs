@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: how-to
 readingTime: 6
-updated: 2026-11-27
+updated: 2026-12-09
 related: ["/en/architecture/chat", "/en/architecture/notifications", "/en/architecture/deal", "/en/architecture/sessions", "/en/architecture/screens"]
 ---
 
@@ -70,7 +70,7 @@ The app stores the last seq it handled and passes it as `since` next time.
 | `notification` | `notification_id` | a notice is added, or an unread one is bumped | its recipient |
 | `scam_warning` | `conversation_id` | a scam warning is raised, grows or is dismissed | the warned member |
 | `listing_read` | `listing_read_id` | an AI read of a video or photo starts or saves a step | the account reading |
-| `ticket` | `conversation_id` | a support ticket is created, gets its first message, is resolved or reopened | the ticket's owner |
+| `ticket` | `conversation_id` | a support ticket is created, gets its first message, is withdrawn while empty, is resolved or reopened | the ticket's owner |
 
 Opening a deal logs nothing; its first update comes with the first move.
 
@@ -98,6 +98,13 @@ The server pings every 25 seconds and closes a connection whose pong takes longe
 `GET /v1/updates?since=` reads the same log over REST: up to 500 updates after `since`, the current seq, `reset` and `has_more`. An app that cannot hold a socket open, or wants to catch up before opening one, uses it.
 
 Outside production, `POST /v1/dev/updates` appends a made-up update to the caller's own log, so a client can test that an update reaches its socket.
+
+## Event streams
+
+Two views stream as server-sent events instead, because they show text as a model writes it. Neither goes through the update log.
+
+- `GET /v1/listing-reads/{id}/events` follows one listing read. It sends `read` with the read as `GET /v1/listing-reads/{id}` answers it, then `text` with the title and description each time the model has written more, then `read` again when the read ends, and closes. A read that has ended gets one `read`. A comment every 15 seconds keeps it open, and it closes 30 seconds after the read's 2-minute deadline at the latest. A client that loses the stream reads the read again; the `listing_read` update on the socket still says when a step finished.
+- The console agent's turn streams its run with an `id:` per event, so the console resumes with `Last-Event-ID`; see [A question](/en/agent/a-question).
 
 ## How delivery works
 

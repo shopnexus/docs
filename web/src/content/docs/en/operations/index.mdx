@@ -7,11 +7,11 @@ groupOrder: 1
 audience: [developers, admins]
 type: overview
 readingTime: 4
-updated: 2026-11-28
+updated: 2026-12-09
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/releases", "/en/operations/configuration", "/en/operations/local-stack"]
 ---
 
-The server, the website, the docs, the console and the console agent run on one k3d cluster in two stacks, dev and prod. Each stack has its own namespace and its own Postgres, Restate, Garage and Bifrost, the gateway to the remote models. Everything the cluster needs is in `infra/` in the umbrella repo. The Android app is built with Gradle and is not part of the cluster; its live flavor calls the dev API.
+The server, the website, the docs, the console and the console agent's runtime run on one k3d cluster in two stacks, dev and prod. Each stack has its own namespace and its own Postgres, Restate, Garage and Bifrost, the gateway to the remote models. Everything the cluster needs is in `infra/` in the umbrella repo. The Android app is built with Gradle and is not part of the cluster. Its debug build calls a server on the computer, or the dev stack with `-Pshopnexus.apiUrl`; its release build calls `api.shopnexus.id.vn`.
 
 | Stack | Domain | Namespace | Follows |
 |---|---|---|---|
@@ -37,9 +37,11 @@ flowchart TB
   prodns --> traefik
 ```
 
-A push to `main` of `server`, `docs` or the agent builds that repo's image, and a push to `clients` builds the website or the console image when its folder changed. Each image goes to GHCR with the tags `main` and `sha-<commit>`: `ghcr.io/shopnexus/server`, `docs` and `agent`, and `ghcr.io/shopnexus/clients/website` and `console`. For a prod release, the umbrella's Release workflow finds the image of each commit its submodules point at and tags it `X.Y.Z`. The packages are public, because the cluster pulls them without credentials.
+A push to `main` of `server` or `docs` builds that repo's image, and a push to `clients` builds the website or the console image when its folder changed. Each image goes to GHCR with the tags `main` and `sha-<commit>`: `ghcr.io/shopnexus/server` and `docs`, and `ghcr.io/shopnexus/clients/website` and `console`. For a prod release, the umbrella's Release workflow finds the image of each commit its submodules point at and tags it `X.Y.Z`. The packages are public, because the cluster pulls them without credentials.
 
 Argo CD Image Updater watches GHCR for dev. It follows the digest of `:main`, writes the new tag as a Helm parameter on `stack-dev`, and Argo CD syncs the chart in `infra/stack` into `shopnexus-dev`. Prod has no Image Updater: the Release workflow writes each image's digest into `infra/stack/values-prod.yaml`, tags the umbrella `vX.Y.Z`, and `stack-prod` renders `infra/stack` at that tag. `infra/RELEASING.md` is the release process, with hotfixes and rollback. CI never connects to the cluster. Traefik, bundled with k3s, routes each request by its `Host` header to the stack's Services.
+
+The agent runtime is den, an image built outside ShopNexus (`ghcr.io/den-agent/den`). The chart pins one den release for every stack, by hand: Image Updater does not follow it and the Release workflow leaves it alone. `infra/check.sh` fails when that tag differs from the den version in the server's `go.mod`, or when the `agent` submodule, which Compose builds, is not at that release's commit. The runtime runs only in a stack whose values set `agent.enabled`, which is dev; without it the server answers console agent questions with 503.
 
 ## The cluster
 
@@ -56,7 +58,7 @@ Argo CD Image Updater watches GHCR for dev. It follows the digest of `:main`, wr
 
 ## The docs on GitHub Pages
 
-The docs have a second deployment outside the cluster. Every push to the docs repository's `main` runs `.github/workflows/pages.yml`, which builds the Astro site with Bun and publishes it on GitHub Pages at https://shopnexus.github.io/docs/. That build sets `DOCS_BASE` to the Pages path prefix and leaves out the internal Developers tab. The image in each stack is built with `DOCS_BASE=/` and serves the site at the root of `docs.<domain>`.
+The docs have a second deployment outside the cluster. Every push to the docs repository's `main` runs `.github/workflows/pages.yml`, which builds the Astro site with Bun and publishes it on GitHub Pages at https://shopnexus.github.io/docs/. That build sets `DOCS_BASE` to the Pages path prefix. The image in each stack is built with `DOCS_BASE=/` and serves the site at the root of `docs.<domain>`. Both builds leave out the internal tabs (Developers and Delivery), which only a build with `DOCS_INTERNAL=true` includes.
 
 ## Production checks in the server
 
@@ -66,6 +68,7 @@ The server refuses to start with `APP_ENV=prod` when:
 - `FCM_CREDENTIALS` is empty, so pushes would only be logged;
 - `EMAIL_SENDER=log`, so mail would only be logged;
 - `PNV_TEST_NUMBERS=true`, so PNV's test numbers would sign in;
-- `CARRIER_GHTK` or `CARRIER_GHN` is `fake`.
+- `CARRIER_GHTK` or `CARRIER_GHN` is `fake`;
+- `PAYMENT_VNPAY` is `fake`.
 
-It also refuses to start in any environment while migrations are pending, which is why the `migrate` Job runs before the server in each stack. The chart sets `APP_ENV` from `appEnv` in the values file and `LOG_FORMAT=json` in both stacks. Each stack's values file sets the test numbers, the mail sender and each carrier's mode: dev runs the fake carriers, test numbers and mail to the log, and prod turns test numbers off and sends mail through Resend. The other server variables are on the [Configuration](/en/operations/configuration) page.
+It also refuses to start in any environment while migrations are pending, which is why the `migrate` Job runs before the server in each stack. The chart sets `APP_ENV` from `appEnv` in the values file and `LOG_FORMAT=json` in both stacks. Each stack's values file sets the test numbers, the mail sender, each carrier's mode and VNPay's: dev runs the fake carriers, the fake VNPay page, test numbers and mail to the log, and prod turns test numbers off, sends mail through Resend and turns both carriers and VNPay off. The other server variables are on the [Configuration](/en/operations/configuration) page.
