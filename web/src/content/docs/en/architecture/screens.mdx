@@ -133,4 +133,4 @@ It takes the latest day the reader opened listings, and the subcategory most of 
 
 ## Website sitemap
 
-`GET /v1/sitemap/categories` lists the subcategories with at least 5 listings on sale. The website reads it once an hour for its sitemap and links, so thin subcategory pages stay out of search engines.
+`GET /v1/sitemap/categories` lists the subcategories with at least 5 listings on sale. The website reads it once an hour for its sitemap and links, so thin subcategory pages stay out of search engines. With `INDEX_CATALOG=false` (the chart's `indexCatalog`) the sitemap holds only the fixed pages and the root categories, and listing, seller, subcategory and province pages carry `noindex`.

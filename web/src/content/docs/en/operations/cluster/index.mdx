@@ -69,7 +69,7 @@ k3d runs every node as a Docker container on one host, so the agents share one k
 | Console agent | on | off (`agent.enabled`) |
 
 <Callout type="note" title="Before the first prod release">
-While prod has no release, `values-dev.yaml` gives dev the domain `shopnexus.id.vn`, indexed, and serves the `dev.shopnexus.id.vn` hosts as aliases with `noindex`. An alias serves the same website, API, media and docs, and its console and dashboard hosts redirect to the main domain.
+While prod has no release, `values-dev.yaml` gives dev the domain `shopnexus.id.vn`, indexed, and serves the `dev.shopnexus.id.vn` hosts as aliases with `noindex`. An alias serves the same website, API, media and docs, and its console and dashboard hosts redirect to the main domain. Dev's listings are made up, so its `indexCatalog: false` has the website mark listings, sellers and the subcategory and province pages `noindex` and leave them out of the sitemap; only the fixed pages and the root categories are indexed.
 </Callout>
 
 The `RestateCluster` of a stack is named `restate-<stack>`, and restate-operator puts it in a namespace of the same name. The chart creates that namespace in sync wave -1, so the sealed `restate-secrets` land in it before the cluster starts. NetworkPolicy denies all ingress in a stack namespace and opens only the paths the stack needs ([Edge and network](/en/operations/cluster/networking) lists them). No policy opens a path between `shopnexus-dev` and `shopnexus-prod`.
