@@ -230,7 +230,7 @@ Tại thời điểm giao hàng, người mua được quyền mở kiện hàng
 
 Ứng dụng di động Android được phát triển bằng ngôn ngữ Kotlin, sử dụng bộ công cụ giao diện khai báo Jetpack Compose, hỗ trợ các dòng thiết bị chạy từ Android 12 trở lên. Ứng dụng đáp ứng các tiêu chuẩn trải nghiệm người dùng NFR-UX-01 bao gồm việc hỗ trợ giao diện nền tối (Dark Theme) và tự động thích ứng với cấu hình kích thước phông chữ lớn của hệ điều hành.
 
-Trong phiên bản phát hành của giai đoạn 2, ứng dụng Android đã loại bỏ hoàn toàn 100% các thành phần dữ liệu giả lập (mock data). Quy trình đóng gói tự động tích hợp bước kiểm tra mã nguồn (lint check), tự động báo lỗi và ngăn chặn quá trình biên dịch nếu phát hiện còn bất kỳ tham chiếu nào đến dữ liệu giả.
+Trong phiên bản hoàn thiện của hệ thống, ứng dụng Android đã loại bỏ hoàn toàn 100% các thành phần dữ liệu giả lập (mock data). Quy trình đóng gói tự động tích hợp bước kiểm tra mã nguồn (lint check), tự động báo lỗi và ngăn chặn quá trình biên dịch nếu phát hiện còn bất kỳ tham chiếu nào đến dữ liệu giả.
 
 Toàn bộ mã nguồn gọi API phía client được sinh tự động (Code generation) trực tiếp từ bản đặc tả giao tiếp chuẩn OpenAPI v3.2.0 [16] dùng chung, bảo đảm tính thống nhất tuyệt đối giữa ứng dụng di động và hệ thống microservices về định dạng trường dữ liệu cũng như mã lỗi nghiệp vụ. Ứng dụng tích hợp cơ chế tự phục hồi kết nối khi mạng gián đoạn, tự động tải bù thông điệp bị lỡ, tự làm mới phiên đăng nhập, và kiểm soát tính lũy đẳng nhằm ngăn chặn việc gửi yêu cầu trùng lặp khi người dùng bấm phím nhiều lần.
 
@@ -256,31 +256,3 @@ Nhân viên có thẩm quyền có thể thực hiện tạm khóa tài khoản 
 
 Nhân viên xác thực bằng tài khoản email và mật khẩu riêng; hệ thống chặn đăng nhập 15 phút nếu nhập sai quá 5 lần liên tiếp. Thời lượng phiên làm việc cố định 8 giờ và không tự động gia hạn. Phân quyền hệ thống phân chia thành hai vai trò: Điều phối viên và Quản trị viên (UC-MOD-04), trong đó Quản trị viên nắm toàn quyền quản lý tài khoản và phân quyền nhân viên. Mọi hành vi làm thay đổi trạng thái dữ liệu của nhân viên đều được ghi nhận vào nhật ký kiểm toán bất biến (UC-MOD-05) đồng thời với chính thao tác đó, hỗ trợ tra cứu chi tiết theo danh tính nhân viên, loại hành vi và mốc thời gian.
 
-== Kết quả thực nghiệm và đánh giá giai đoạn 2
-
-=== Kết quả vận hành trọn vẹn trên dữ liệu thật
-
-Tính đến thời điểm kết thúc giai đoạn 2 (tuần 8), nhóm nghiên cứu đã vận hành trơn tru chu trình mua bán khép kín trên dữ liệu thật: từ khâu người bán quay video đăng tin, AI trích xuất thuộc tính, người mua tìm kiếm bằng ngôn ngữ tự nhiên, trả giá qua thanh trả giá trong cuộc trò chuyện, cảnh báo lừa đảo chủ động, thiết lập vận đơn COD kết nối hãng vận chuyển, cho tới khâu đồng kiểm nhận hàng tại cửa và hoàn tất đánh giá hai chiều.
-
-Toàn bộ 10 hạng mục công việc đã cam kết trong kế hoạch giai đoạn 2 đều đã được hoàn thành, kiểm chứng qua các kịch bản thực tế.
-
-=== Đánh giá tính nhất quán và loại bỏ mock data
-
-Ứng dụng di động Android và ứng dụng Web đã hoàn tất kết nối đồng bộ 100% với hệ thống dịch vụ nền thực tế. Toàn bộ các luồng màn hình của ứng dụng Android đã gỡ bỏ hoàn toàn dữ liệu giả lập, các kiểm thử giao diện và kiểm thử tích hợp đều chạy trên dữ liệu thật phát sinh từ backend microservices. Tính nhất quán về kiểu dữ liệu và mã lỗi giữa client và server được bảo đảm nhờ cơ chế sinh mã tự động từ OpenAPI.
-
-=== Đánh giá các quyết định tinh giản mô hình nghiệp vụ
-
-Nhóm đã chủ động tinh giản các quy trình nặng nề so với thiết kế ban đầu ở định kỳ 1:
-- Loại bỏ cơ chế tích lũy điểm và bậc uy tín phức tạp, thay thế bằng việc công khai các dữ kiện thống kê hoạt động thực tế khách quan.
-- Loại bỏ yêu cầu xác minh danh tính eKYC bắt buộc và lược bỏ bước khai vết khuyết tật món hàng thủ công.
-
-Các quyết định tinh giản này giúp hệ thống vận hành gọn nhẹ, bám sát hai ràng buộc cốt lõi: hệ thống không giữ tiền của người dùng và không can thiệp phân xử từng vụ việc.
-
-=== Các thách thức kỹ thuật đã giải quyết và kế hoạch chuẩn bị
-
-Trong quá trình thực hiện giai đoạn 2, nhóm đã giải quyết ba thách thức kỹ thuật trọng tâm:
-- Việc điều chỉnh mô hình nghiệp vụ đòi hỏi phải đồng bộ đồng thời mã nguồn ứng dụng di động, các dịch vụ nền và tài liệu đặc tả, dẫn đến khối lượng công việc kiểm thử hồi quy lớn trong tuần 6 và tuần 7.
-- Do tài liệu API của GHN chưa công bố cơ chế đăng ký nhận trạng thái tự động qua webhook, nhóm đã thiết lập giải pháp kết hợp tiến trình quét định kỳ mỗi 2 giờ để cập nhật tiến trình đơn.
-- Sự biến động về độ trễ và chi phí suy luận của các mô hình ngôn ngữ lớn đã được khắc phục bằng giải pháp thiết lập hạn ngạch cuộc gọi theo ngày và tối ưu hóa bộ nhớ đệm kết quả.
-
-Những kết quả đạt được trong giai đoạn 2 là tiền đề vững chắc để nhóm chuẩn bị triển khai các hạng mục của giai đoạn 3, bao gồm việc hoàn thiện tính năng đẩy tin và gói dịch vụ người bán, xử lý kiểm duyệt nội dung chuyên sâu, kiểm thử tải diện rộng và nghiệm thu toàn diện hệ thống.

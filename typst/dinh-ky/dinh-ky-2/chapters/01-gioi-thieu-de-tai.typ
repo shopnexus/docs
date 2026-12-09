@@ -18,6 +18,7 @@ Từ những vấn đề trên, nhóm lựa chọn đề tài “#info.de-tai”
 
 Mục tiêu tổng quát của đề tài là xây dựng hệ thống hỗ trợ giao dịch hàng đã qua sử dụng giữa các cá nhân, đồng thời nghiên cứu cách tổ chức hệ thống theo định hướng kiến trúc microservice, tích hợp trợ lý AI hỗ trợ tìm kiếm bằng ngôn ngữ tự nhiên cho người dùng và hỗ trợ nhân viên. Hệ thống hướng đến việc liên kết các bước từ đăng tin đến theo dõi giao nhận trong một quy trình thống nhất, giúp người dùng tìm kiếm, trao đổi và quản lý giao dịch thuận tiện hơn.
 
+#pagebreak()
 Trên cơ sở đó, đề tài xác định các mục tiêu cụ thể như sau:
 
 - Phân tích và đặc tả yêu cầu: Xác định nhu cầu của người mua, người bán và nhân viên; mô tả các ca sử dụng, quy tắc nghiệp vụ và yêu cầu phi chức năng. Làm rõ quan hệ giữa tin đăng, phiên trả giá, đơn COD và vận chuyển để bảo đảm các chức năng được xây dựng trên cùng một mô hình nghiệp vụ.
@@ -28,22 +29,23 @@ Trên cơ sở đó, đề tài xác định các mục tiêu cụ thể như sa
 
 - Tích hợp vận chuyển: Nghiên cứu kết nối với hãng vận chuyển để hỗ trợ liên kết tài khoản người bán, tra cứu phí, tạo hoặc hủy vận đơn và cập nhật tiến độ giao nhận. Việc tích hợp được triển khai dựa trên tài liệu API, quyền truy cập được cấp và môi trường thử nghiệm sẵn có.
 
-- Ứng dụng trợ lý AI: Hỗ trợ người dùng tìm kiếm tin đăng bằng ngôn ngữ tự nhiên; hỗ trợ nhân viên truy xuất, tổng hợp thông tin, tóm tắt vụ việc và đề xuất hướng xử lý có dẫn chiếu dữ liệu. Trợ lý AI hoạt động trong phạm vi quyền truy cập được cấp; người dùng quyết định lựa chọn món hàng, còn nhân viên kiểm tra đề xuất và thực hiện các thao tác xử lý.
+- Ứng dụng AI: Hỗ trợ người dùng tìm kiếm tin đăng bằng ngôn ngữ tự nhiên; hỗ trợ nhân viên truy xuất, tổng hợp thông tin, tóm tắt vụ việc và đề xuất hướng xử lý có dẫn chiếu dữ liệu. Dịch vụ AI hoạt động trong phạm vi quyền truy cập được cấp; người dùng quyết định lựa chọn món hàng, còn nhân viên kiểm tra đề xuất và thực hiện các thao tác xử lý.
 
 - Hỗ trợ đánh giá và quản lý hoạt động: Xây dựng chức năng ghi nhận đánh giá, phản ánh và lịch sử giao dịch; tổng hợp thông tin phục vụ tham khảo uy tín và kiểm soát hành vi theo các quy tắc nghiệp vụ. Cung cấp chức năng quản lý tài khoản, nội dung và tiếp nhận phiếu hỗ trợ theo phân quyền.
 
 - Kiểm thử và đánh giá hệ thống: Kiểm thử các chức năng và luồng nghiệp vụ, đánh giá mức độ đáp ứng yêu cầu và tính nhất quán trong quá trình xử lý. Ghi nhận kết quả, xác định hạn chế và đề xuất hướng hoàn thiện.
 
-Kết quả kỳ vọng là một hệ thống thử nghiệm có tính thực tiễn, gồm ứng dụng mua bán hàng đã qua sử dụng, giao diện quản lý và trợ lý AI hỗ trợ người dùng. Đề tài phục vụ việc học tập, nghiên cứu kiến trúc phần mềm và ứng dụng trợ lý AI trong thương mại điện tử, đồng thời có thể làm tài liệu tham khảo cho các dự án tương tự trong tương lai.
+Kết quả kỳ vọng là một hệ thống thử nghiệm có tính thực tiễn, gồm ứng dụng mua bán hàng đã qua sử dụng, giao diện quản lý và trợ lý AI hỗ trợ nhân viên. Đề tài phục vụ việc học tập, nghiên cứu kiến trúc phần mềm và ứng dụng trợ lý AI trong thương mại điện tử, đồng thời có thể làm tài liệu tham khảo cho các dự án tương tự trong tương lai.
 
 == Đối tượng và phạm vi đề tài
 Đề tài nghiên cứu và xây dựng hệ thống giao dịch thương mại điện tử hàng đã qua sử dụng giữa các cá nhân (C2C), hỗ trợ xuyên suốt từ đăng tin, tìm kiếm, trao đổi đến đặt hàng và theo dõi giao nhận đồng thời tích hợp trợ lý AI hỗ trợ người dùng trong quá trình sử dụng hệ thống.
 
+
 Đối tượng sử dụng gồm người mua và người bán có nhu cầu giao dịch hàng đã qua sử dụng. Một tài khoản có thể tham gia cả hai vai trò tùy vào nhu cầu sử dụng của từng người.
 #pagebreak()
-Đề tài hướng đến việc kết hợp tìm kiếm từ khóa (Lexical Search) kết hợp tìm kiếm ngữ nghĩa (Semantic Search) và trợ lý AI để hiểu nhu cầu của người dùng về công dụng, tình trạng, mức giá và khu vực. Nhờ đó, người mua tìm được các tin đăng phù hợp cho bản thân. Về kiến trúc, hệ thống được tổ chức theo hướng microservice, tập trung vào phân tách trách nhiệm giữa các phân hệ, quản lý trạng thái giao dịch và tích hợp dịch vụ bên ngoài.
+Đề tài hướng đến việc kết hợp tìm kiếm từ khóa (Lexical Search) kết hợp tìm kiếm ngữ nghĩa (Semantic Search) và đi qua mô hình ngôn ngữ lớn để hiểu nhu cầu của người dùng về công dụng, tình trạng, mức giá và khu vực. Nhờ đó, người mua tìm được các tin đăng phù hợp cho bản thân. Về kiến trúc, hệ thống được tổ chức theo hướng microservice, tập trung vào phân tách trách nhiệm giữa các phân hệ, quản lý trạng thái giao dịch và tích hợp dịch vụ bên ngoài.
 
-Về phạm vi, đề tài giới hạn ở quy mô thử nghiệm, chưa triển khai và vận hành thương mại. Các chức năng cốt lõi của hệ thống gồm quản lý tài khoản, đăng tin, tìm kiếm, trò chuyện, đặt hàng, giao hàng thu tiền hộ có đồng kiểm, đánh giá uy tín, và được xây dựng ở mức đủ để kiểm chứng qua các kịch bản sử dụng, nghiên cứu tập trung vào tích hợp trợ lý AI để phục vụ cho người sử dụng và nhân viên.
+Về phạm vi, đề tài giới hạn ở quy mô thử nghiệm, chưa triển khai và vận hành thương mại. Các chức năng cốt lõi của hệ thống gồm quản lý tài khoản, đăng tin, tìm kiếm, trò chuyện, đặt hàng, giao hàng thu tiền hộ có đồng kiểm, đánh giá uy tín, và được xây dựng ở mức đủ để kiểm chứng qua các kịch bản sử dụng, nghiên cứu tập trung vào tích hợp AI để phục vụ cho người sử dụng và nhân viên.
 
 
 
