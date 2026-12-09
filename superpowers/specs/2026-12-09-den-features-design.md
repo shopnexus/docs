@@ -110,7 +110,7 @@ shipping, sanctions, boosts, the console).
   the build both compose's docs service and the cluster's serve. Internal
   pages (`DOCS_INTERNAL`) stay out.
 - A periodic job on the server (Restate, keyed by the hour) reads them from
-  the docs service, writes a skill `shopnexus-docs`: a SKILL.md with the
+  the docs service, writes a skill `docs`: a SKILL.md with the
   index and `when` ("a staff member asks how ShopNexus works: deals, COD,
   shipping, reports, sanctions, boosts, the console, the agent"), and the
   English pages as files. It packs it with `skills.Bundle`; a new digest is
