@@ -143,6 +143,7 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
   [RRF], [Reciprocal Rank Fusion], [Hợp nhất xếp hạng theo nghịch đảo thứ hạng],
   [SDK], [Software Development Kit], [Bộ công cụ phát triển phần mềm],
   [SMS], [Short Message Service], [Tin nhắn văn bản],
+  [SSE], [Server-Sent Events], [Luồng sự kiện máy chủ gửi về trình duyệt],
   [TC], [Test Case], [Ca kiểm thử (mã TC-xx)],
   [TMĐT], [], [Thương mại điện tử],
   [TOTP], [Time-based One-Time Password], [Mã dùng một lần theo thời gian],
@@ -164,17 +165,13 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
 
 #sechead([MỞ ĐẦU])
 
-Mua bán giữa các cá nhân trên mạng đã thành thói quen của nhiều người dùng Việt Nam, nhưng giao dịch vẫn diễn ra theo cách thủ công: người mua chuyển khoản trước cho người lạ hoặc hai bên tự thỏa thuận giao nhận tiền mặt, trả giá qua nhiều ứng dụng nhắn tin, và khi có sự cố thì không có quy tắc chung nào để dựa vào. Rủi ro nằm ở chỗ không ai biết trước hàng có đúng như mô tả và tiền có đến tay hay không. Đó là lý do nhóm chọn đề tài "#info.de-tai".
+Mua bán đồ giữa các cá nhân trên mạng ngày càng phổ biến, nhưng phần lớn vẫn dựa vào lời hứa của người lạ: người mua chuyển khoản trước hoặc hai bên tự hẹn giao nhận, và khi hàng không đúng mô tả thì không có quy tắc chung nào để dựa vào. Các sàn lớn giải bài toán niềm tin bằng cách giữ tiền của người mua, điều đòi hỏi giấy phép trung gian thanh toán và một bộ phận phân xử khiếu nại. Đề tài "#info.de-tai" đi theo hướng khác: để hãng vận chuyển giữ vai trò trung gian qua hình thức giao hàng thu tiền hộ có đồng kiểm, còn hệ thống chỉ ghi nhận dữ kiện và giúp hai bên tìm thấy nhau.
 
-Mục đích của đồ án là xây dựng một hệ thống mua bán C2C giữa các cá nhân, cho cả hàng mới lẫn hàng đã qua sử dụng, trong đó giao dịch duy nhất trong ứng dụng là giao COD có đồng kiểm qua tài khoản GHTK hoặc GHN của chính người bán. Hệ thống không giữ tiền và không phán xử từng vụ việc. Tin đăng gồm tình trạng, thông tin người bán ghi và ảnh; mọi dữ kiện giao nhận do hãng vận chuyển báo về; uy tín của mỗi người là các số liệu quan sát được, công khai cho người khác xem. AI được dùng ở bốn chỗ: điền tin đăng từ video, ảnh hoặc link, hiểu câu tìm kiếm tự nhiên, cảnh báo dấu hiệu lừa đảo trong trò chuyện, và hỗ trợ nhân viên đọc hồ sơ.
+Mục đích của đồ án là xây dựng một hệ thống mua bán C2C gồm ứng dụng Android, website cho người mua và người bán, trang điều hành cho nhân viên và máy chủ dùng chung. Giao dịch trong hệ thống là đơn COD đồng kiểm tạo trên tài khoản GHTK hoặc GHN của chính người bán; hệ thống không giữ tiền và không phán xử từng vụ việc, uy tín của mỗi người là các số liệu quan sát được. AI được dùng để viết tin đăng từ ảnh hoặc video, hiểu câu tìm kiếm tự nhiên, cảnh báo dấu hiệu lừa đảo trong trò chuyện và hỗ trợ nhân viên tra cứu, xử lý hồ sơ.
 
-Về tình hình nghiên cứu, các nền tảng lớn trong nước giải quyết niềm tin bằng cách giữ tiền của người mua, điều đòi hỏi giấy phép trung gian thanh toán và một bộ phận xử lý khiếu nại có quy mô tăng theo số đơn; các nền tảng rao vặt thì chỉ kết nối thông tin và để hai bên tự lo phần còn lại. Hướng dựa vào dữ kiện do hãng vận chuyển báo về và thống kê hành vi để thay cho phân xử từng vụ chưa được các nền tảng phổ biến trong nước áp dụng cho giao dịch giữa các cá nhân. Ở phía tìm kiếm, việc kết hợp tìm theo ngữ nghĩa với tìm theo từ khóa [4][5] cho phép hiểu câu hỏi tự nhiên của người mua thay vì chỉ khớp chữ.
+Đối tượng nghiên cứu là quy trình mua bán giữa các cá nhân và các quy tắc nghiệp vụ giúp hai bên tin nhau khi hệ thống không giữ tiền. Phạm vi là một hệ thống thử nghiệm; không gồm thanh toán tạm giữ, ứng dụng iOS, gian hàng doanh nghiệp và việc ký hợp đồng với hãng vận chuyển. Nhóm khảo sát các nền tảng hiện có, mô hình hóa nghiệp vụ bằng UML, ghi yêu cầu và quy tắc thành danh mục có mã, rồi xây dựng và kiểm thử hệ thống theo các kịch bản nghiệp vụ.
 
-Đối tượng nghiên cứu là quy trình mua bán giữa các cá nhân, các tác nhân tham gia (người mua, người bán, hãng vận chuyển, điều phối viên, quản trị viên) và các quy tắc nghiệp vụ giúp hai bên tin nhau khi hệ thống không giữ tiền. Phạm vi gồm hệ thống dịch vụ nền, ứng dụng Android và website cho người dùng, và trang điều hành cho nhân viên; không gồm thanh toán tạm giữ, ứng dụng iOS, giao hàng quốc tế, gian hàng doanh nghiệp, và việc ký hợp đồng đối tác, kết nối với hệ thống thật của hãng vận chuyển.
-
-Phương pháp thực hiện gồm các bước sau. Nhóm khảo sát thói quen mua bán giữa các cá nhân và các nền tảng đang có để rút ra những rủi ro chính của người mua và người bán. Từ đó nhóm mô hình hóa nghiệp vụ bằng UML với sơ đồ ca sử dụng, sơ đồ hoạt động và sơ đồ trạng thái, và ghi các quy tắc nghiệp vụ thành danh mục có mã. Hệ thống được chia theo module nghiệp vụ để mỗi nhóm quy tắc có một nơi chịu trách nhiệm. Công việc chia thành ba giai đoạn bốn tuần, mỗi giai đoạn kết thúc bằng một phiên bản chạy được. Ở giai đoạn 2, khi nối ứng dụng với dữ liệu thật, nhóm rút gọn một số phần của mô hình nghiệp vụ (mục 1.3). Cuối cùng, hệ thống được kiểm thử theo kịch bản nghiệp vụ, đi từ đăng tin đến giao nhận và đánh giá.
-
-Ngoài phần mở đầu và kết luận, đồ án gồm sáu chương. Chương 1 trình bày bối cảnh, khảo sát và mô hình nghiệp vụ đề xuất. Chương 2 trình bày cơ sở lý thuyết và công nghệ. Chương 3 phân tích và đặc tả yêu cầu. Chương 4 trình bày thiết kế kiến trúc, dữ liệu và luồng xử lý. Chương 5 mô tả việc hiện thực và triển khai. Chương 6 trình bày kiểm thử và đánh giá.
+Báo cáo gồm sáu chương. Chương 1 giới thiệu đề tài. Chương 2 trình bày khảo sát, mô hình nghiệp vụ và cơ sở lý thuyết. Chương 3 phân tích yêu cầu và thiết kế hệ thống. Chương 4 mô tả việc hiện thực và triển khai. Chương 5 trình bày kiểm thử và đánh giá. Chương 6 nêu kết luận và hướng phát triển.
 
 #pagebreak()
 #sechead([BẢNG PHÂN CÔNG NHIỆM VỤ NHÓM THỰC HIỆN])
@@ -207,13 +204,12 @@ Ngoài phần mở đầu và kết luận, đồ án gồm sáu chương. Chư�
 )
 
 // ---- Các chương (template tự ngắt trang trước mỗi chương) --
-#include "chapters/01-tong-quan.typ"
-#include "chapters/02-co-so-ly-thuyet.typ"
-#include "chapters/03-phan-tich-yeu-cau.typ"
-#include "chapters/04-thiet-ke-he-thong.typ"
-#include "chapters/05-hien-thuc-trien-khai.typ"
-#include "chapters/06-kiem-thu-danh-gia.typ"
-#include "chapters/07-ket-luan.typ"
+#include "chapters/01-gioi-thieu-de-tai.typ"
+#include "chapters/02-khao-sat-va-co-so-ly-thuyet.typ"
+#include "chapters/03-phan-tich-va-thiet-ke-he-thong.typ"
+#include "chapters/04-hien-thuc-va-trien-khai-he-thong.typ"
+#include "chapters/05-kiem-thu-danh-gia.typ"
+#include "chapters/06-ket-luan-va-kien-nghi.typ"
 
 #pagebreak()
 #sechead([DANH MỤC TÀI LIỆU THAM KHẢO])
