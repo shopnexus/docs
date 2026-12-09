@@ -7,7 +7,7 @@ order: 4
 audience: [developers, admins]
 type: how-to
 readingTime: 5
-updated: 2026-12-09
+updated: 2026-12-10
 related: ["/en/agent/tools", "/en/agent/limits", "/en/agent/internet", "/en/agent/memory", "/en/architecture/ai", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -33,6 +33,7 @@ An agent has a display name ("Console assistant") and a slug (`console-agent`), 
 | Deadline | How long a turn may run: 10 to 300 seconds, 60 by default. |
 | Monthly budget | USD a month, enforced by Bifrost on the agent's team. |
 | Callers' rate limits | Requests a minute for the agent's caller in Bifrost. |
+| Skills | The org's skills the agent has on, each turned on or off on the skill's card under **Settings › Skills** ([Skills](/en/agent/skills)). The Console assistant has the `docs` skill on. |
 | On or off | A turned-off agent takes no question (`409 ai_agent_disabled`). |
 
 Every change is checked and stored with an entry in the audit log in one transaction. A save that races another save of the same agent is refused with `try_again`, so neither overwrites the other unseen. The server then writes the agent's team, budget, virtual key and prices into Bifrost ([Bifrost gateway](/en/operations/cluster/llm-gateway#keys-and-budgets)); when Bifrost does not answer, the change stays saved and the next sync, every 5 minutes, applies it.
@@ -59,6 +60,7 @@ When a turn starts, the server reads the agent and takes:
 - **The route**: the agent's model and its virtual key, from the keys the server holds for Bifrost. An agent with no key yet answers `503 agent_unavailable`.
 - **The system prompt**: the agent's instructions, the console's conventions and the commands its capabilities and the member's role grant.
 - **The capabilities and the member's role**, copied onto the turn. A change to the agent's capabilities reaches turns that start or resume after it, not a turn already running. The role leaves admin-only commands out of a moderator's turn ([Roles](/en/agent/tools#roles)).
+- **The skills**, on the chat's first turn only: the skills the agent has on then, which the chat keeps to its end ([Skills](/en/agent/skills#how-a-turn-uses-one)).
 - **The deadline**, the output limit and the context window from the agent's limits, and the settings of [How it runs](#how-it-runs).
 
 The seeded Console assistant reads only: it holds `tickets.read`, `accounts.read`, `reports.read`, `orders.read`, `listings.read`, `feedback.read`, `audit.read` and `monitoring.read`. An admin who wants it to ask for changes grants the capabilities that change things, such as `tickets.reply` or `accounts.suspend`; each change still waits for an approval.

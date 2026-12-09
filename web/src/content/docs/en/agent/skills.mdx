@@ -1,0 +1,57 @@
+---
+title: Skills
+description: The skills an admin installs for the org and turns on per console agent, how a turn loads one, how a member picks one with /name, and the built-in docs skill that answers how the system works.
+group: A turn
+groupOrder: 2
+order: 9
+audience: [developers, admins]
+type: concept
+readingTime: 5
+updated: 2026-12-10
+related: ["/en/agent/setup", "/en/agent/runtime", "/en/agent/tools", "/en/agent/web-search"]
+---
+
+A skill is a folder of instructions and files that teaches an agent one job, such as writing a Word document or answering from the system's docs. It follows the [Agent Skills format](https://agentskills.io/specification): a `SKILL.md` with a name, a description and when to use it, and any scripts and references beside it. An admin installs a skill once for the whole org and turns it on per console agent. The agent never writes or changes a skill. <Req id="UC-MOD-12" />
+
+## Installing a skill
+
+Admins manage skills under **Settings › Skills** in the console.
+
+1. **Upload** a zip of the skill's folder, or one `SKILL.md`. The server reads it, packs it and keeps the upload for review. A zip may hold the skill at its top or in one folder; macOS's `__MACOSX` and `.DS_Store` entries are skipped.
+2. **Review** what the upload holds: its name, version, when to use it, the commands it needs, its `SKILL.md` and its files. An upload of a name already installed says which version it replaces.
+3. **Install** it, or discard it. An upload not installed within 24 hours is deleted.
+4. **Turn it on** for each console agent that should have it, on the skill's card.
+
+A new version is installed the same way: upload it, review it and install it, and every agent that had the skill on gets the new version, from its next chat. **Remove** takes a skill away from every agent. Installing, removing, and turning a skill on or off for an agent each write an entry in the audit log.
+
+| Limit | Value | Refused with |
+|---|---|---|
+| The uploaded file | 20 MB | `413 ai_skill_too_large` |
+| Unpacked | 64 MB and 1000 files | `413 ai_skill_too_large` |
+| When to use it | 200 characters | `422 ai_skill_invalid` |
+| An agent's skill list | 8 KB, one line per skill: its name and when to use it | `422 ai_skill_list_full` |
+
+A file that is no skill, such as a `SKILL.md` without a name or a zip entry outside its folder, is refused with `422 ai_skill_invalid`, and the message says why. The name `docs` is the built-in skill's, so an upload of it is refused with `422 ai_skill_built_in`.
+
+## How a turn uses one
+
+A chat's skills are fixed at its first question: the agent's skills that are on at that moment, each with the version installed then. A skill turned on, changed or removed later reaches the next chat, not this one, so a chat reads the same skills from start to end.
+
+The model reads each skill's line, its name and when to use it, in the system prompt, and loads one with the runtime's `skill` tool when a question calls for it. Only then does the runtime ask the server for the skill's files: the server signs a GET on the object store for 15 minutes, and the runtime fetches the bundle, checks that its digest is the one the turn named and unpacks it read-only at `/skills/<name>` ([The runtime and its sandbox](/en/agent/runtime#skills)). A runtime keeps the bundles it fetched, so a skill already on its disk is not fetched again.
+
+A member can pick skills for a question too: the ask box's `/` menu lists the agent's skills, and a question that starts with `/name` loads that skill before the model answers. The server takes `/name` off the question and keeps the choice with the message, and the chat shows it highlighted at the question's start.
+
+## The docs skill
+
+The built-in `docs` skill is this site. It lets a staff member ask how the system works (deals, COD, shipping and carriers, reports, sanctions, boosts, the console, the agent) and get an answer that links the page it comes from.
+
+- **The server writes it every hour.** It reads the site's index (`/llms.txt`) and every English page as Markdown (`<page>.md`) from the docs service, and packs them as the skill: a `SKILL.md` with the index and the pages as files. Internal pages are not in the index, so they are never in the skill.
+- **Only a change makes a new version.** A bundle of the same files has the same digest, so an hour with no docs change writes nothing. A changed bundle replaces the skill, and chats from then on read it.
+- **An outage keeps the last good one.** When the docs service does not answer or gives no English page, the job logs it and the skill stays as it was.
+- **It is on for the Console assistant** when the server first writes it. An admin can turn it on or off for any console agent like any skill, but cannot upload or remove it (`409 ai_skill_built_in`).
+
+The model searches the pages with `rg`, reads the ones that match, and answers in the member's language. Each page's file starts with its public address, and the index names the Vietnamese page when one exists, so an answer in Vietnamese links the Vietnamese page. The console lists the pages an answer links under it as **From the docs**, apart from the web's **Sources** ([Web search](/en/agent/web-search#what-the-member-sees)).
+
+## Bundles and the sweep
+
+Each skill is one bundle in the object store, a stable `tar.zst` named by its sha256, so the same files are stored once. A bundle stays while an installed skill, an upload or a chat names it, so a chat keeps the version it started with after a new one is installed. The skills sweep, every hour, deletes uploads over 24 hours old and then the bundles nothing names.

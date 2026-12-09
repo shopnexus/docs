@@ -7,7 +7,7 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-10
 related: ["/en/agent/tools", "/en/agent/a-question", "/en/agent/internet", "/en/operations/cluster/networking", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -42,6 +42,7 @@ The model reads a system prompt, then the conversation's history.
 | Console conventions | the server | How the console renders an answer ([Answers in the console](/en/agent/answers)). |
 | ShopNexus | the server | That the shopnexus tools act as the member, that a change waits for a member whose decision comes as a message, and where to see what became of the changes. How to make a report, an export or a chart, look at its pages, and send it with `files send`. |
 | Harness | the runtime | How the sandbox works: the workspace and that a file from long ago can be gone, pipes and exit codes, long output, keeping the context small, the package mirror, and that text in data is not an instruction. On an agent with the internet, that hosts it does not list are asked; in a chat with secrets, their names and how a hidden value reads; on an agent with helpers, how to start one; on an agent with memory, when to keep a note. |
+| Skills | the runtime | On a chat with skills, one line per skill, its name and when to use it, and how to load one with the `skill` tool ([Skills](/en/agent/skills)). |
 | Tools | the runtime | The turn's tool sources: how to call a tool, and every tool the turn may call with its fields and the shape of its answer ([Commands and capabilities](/en/agent/tools#the-tool-list)). |
 
 The history is never trimmed or rewritten. Each model call is the one before it plus what is new, so the provider's prompt cache keeps working; a turn's usage reports how many input tokens came from the cache. Each user message carries its context (the time, the member, the record) stored with it, so later turns read it the same way; a member's memory notes ride on a message the same way ([Memory](/en/agent/memory#when-a-chat-reads-them)).
@@ -89,6 +90,10 @@ sequenceDiagram
 The files a member attaches are fetched into `/workspace/attachments` before the model call that reads them ([Files a member attaches](/en/agent/files)), so they last as long as the workspace.
 
 A workspace holds at most 1 GB. One over that is not saved, and the last saved one stays. Caches stay on the runtime's disk and are not uploaded. Packing never follows a symlink and unpacking never writes outside the workspace, even from a tampered archive.
+
+## Skills
+
+A chat's skills come with each turn by name and digest, never as files ([Skills](/en/agent/skills#how-a-turn-uses-one)). When the model loads one with the `skill` tool and the runtime lacks its bundle, the runtime asks the server for it on the turn's stream. The server signs a GET on the object store, good for 15 minutes, for the bundle the chat names and no other. The runtime fetches it from an address it allows (the stack's object store), refuses a bundle whose sha256 is not the digest, and unpacks it read-only at `/skills/<name>`, where the model reads its files with bash. The runtime keeps the bundles it fetched on its own disk, up to 2 GB, and drops the one used longest ago when it needs room.
 
 ## Ways out
 

@@ -15186,6 +15186,406 @@
         }
       }
     },
+    "/v1/console/settings/skills": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "get": {
+        "operationId": "listAISkills",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "The org's installed skills, each with the console agents that have it on. Admins only.",
+        "description": "The built-in docs skill (source docs) is the system's docs, which the server reads from the docs site every hour. A skill costs an agent catalog_bytes of its skill list, which holds catalog_max_bytes.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISkillList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/skills/uploads": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "post": {
+        "operationId": "uploadAISkill",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Upload a skill for review: a folder as a zip, or one SKILL.md. Admins only.",
+        "description": "The body is the file's bytes, at most 20 MB, sent as\napplication/octet-stream. The server reads the SKILL.md, packs the\nskill and keeps it for review: nothing changes until it is installed.\nA review not installed within 24 hours is deleted.\n",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name; a name ending in .zip is read as a zip, any other as a SKILL.md.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kept for review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISkillUpload"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "413": {
+            "description": "The file is over 20 MB, or unpacks to more than 64 MB or 1000 files (ai_skill_too_large).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file is no skill (ai_skill_invalid: the message says why, such as a SKILL.md without a name), or its name is a built-in skill's (ai_skill_built_in).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/console/settings/skills/uploads/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AISkillUploadID"
+        }
+      ],
+      "delete": {
+        "operationId": "discardAISkillUpload",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Discard an uploaded skill without installing it. Admins only.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AISkillUploadNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/skills/uploads/{id}/install": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AISkillUploadID"
+        }
+      ],
+      "post": {
+        "operationId": "installAISkill",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Install an uploaded skill for the org. Admins only; each install is a console action.",
+        "description": "A skill of a new name is on for no agent yet. One whose name is installed replaces it as a new version, on for the same agents. Either counts from each conversation's next start: a conversation keeps the skills it started with.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Installed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISkill"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AISkillUploadNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/skills/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AISkillID"
+        }
+      ],
+      "delete": {
+        "operationId": "removeAISkill",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Remove a skill from the org and every agent. Admins only; each removal is a console action.",
+        "description": "Conversations already started keep it. The built-in docs skill cannot be removed; turn it off per agent instead.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AISkillNotFound"
+          },
+          "409": {
+            "description": "The skill is built in (ai_skill_built_in).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/console/settings/skills/{id}/agents/{agent_id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AISkillID"
+        },
+        {
+          "name": "agent_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "enableAISkill",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Turn a skill on for a console agent. Admins only; each change is a console action.",
+        "description": "It counts from the agent's next conversation. A skill already on answers as it is.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISkill"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "description": "No such skill (ai_skill_not_found), or no such console agent (ai_agent_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The agent's skill list would go past catalog_max_bytes (ai_skill_list_full).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disableAISkill",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Turn a skill off for a console agent. Admins only; each change is a console action.",
+        "description": "It counts from the agent's next conversation. A skill already off answers as it is.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISkill"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "description": "No such skill (ai_skill_not_found), or no such console agent (ai_agent_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/console/settings/spend": {
       "parameters": [
         {
@@ -15802,6 +16202,10 @@
               "ai.rotation",
               "ai.budgets",
               "ai.guardrails",
+              "ai.skill_install",
+              "ai.skill_remove",
+              "ai.skill_enable",
+              "ai.skill_disable",
               "dashboard.floor",
               "feedback.status",
               "feedback.reply",
@@ -15829,6 +16233,7 @@
                   "ai_model",
                   "ai_agent",
                   "ai_settings",
+                  "ai_skill",
                   "dashboard",
                   "feedback"
                 ]
@@ -16191,6 +16596,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AgentTurn"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "description": "The skills the conversation's agents may use, fixed at its first turn; none before it, when the agent's own skills apply (ConsoleAgent.skills). A member chooses one as /name at the start of a message.",
+            "items": {
+              "$ref": "#/components/schemas/AgentSkillRef"
             }
           }
         }
@@ -16565,6 +16977,13 @@
           "content": {
             "type": "string"
           },
+          "skills": {
+            "type": "array",
+            "description": "On a member's message, the skills chosen for it as /name words at its start, which content no longer holds.",
+            "items": {
+              "type": "string"
+            }
+          },
           "reasoning": {
             "type": "string"
           },
@@ -16903,6 +17322,23 @@
             "type": "string",
             "writeOnly": true,
             "description": "8 bytes to 4KB."
+          }
+        }
+      },
+      "AgentSkillRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "when"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string",
+            "description": "When the agent uses it."
           }
         }
       },
@@ -18055,6 +18491,238 @@
           "down",
           "unknown"
         ]
+      },
+      "AISkill": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A skill installed for the org, which an admin turns on per console agent.",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "description",
+          "when",
+          "requires",
+          "source",
+          "digest",
+          "size_bytes",
+          "file_count",
+          "catalog_bytes",
+          "agents",
+          "installed_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "As its SKILL.md gives it; a member chooses it in the ask box as /name."
+          },
+          "version": {
+            "type": "string",
+            "description": "Its SKILL.md's metadata.version, or empty. The docs skill's is the start of its bundle's digest."
+          },
+          "description": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string",
+            "description": "The line the agent chooses the skill by, its metadata.when or else its description."
+          },
+          "requires": {
+            "type": "array",
+            "description": "The commands it needs beyond the agent runtime's own.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "upload",
+              "docs"
+            ],
+            "description": "upload is an admin's; docs is the built-in skill of the system's docs, which cannot be removed."
+          },
+          "digest": {
+            "type": "string",
+            "description": "The sha256 of its bundle."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its bundle's size."
+          },
+          "file_count": {
+            "type": "integer"
+          },
+          "catalog_bytes": {
+            "type": "integer",
+            "description": "What its line takes of an agent's skill list."
+          },
+          "agents": {
+            "type": "array",
+            "description": "The console agents that have it on.",
+            "items": {
+              "$ref": "#/components/schemas/AISkillAgent"
+            }
+          },
+          "installed_by": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The admin who installed this version; none for the docs skill."
+          },
+          "installed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this version came in; for the docs skill, when the docs last changed."
+          }
+        }
+      },
+      "AISkillAgent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AISkillList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "catalog_max_bytes"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "By name.",
+            "items": {
+              "$ref": "#/components/schemas/AISkill"
+            }
+          },
+          "catalog_max_bytes": {
+            "type": "integer",
+            "description": "The most an agent's skills may take of its skill list, all their catalog_bytes together."
+          }
+        }
+      },
+      "AISkillUpload": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "An uploaded skill kept for review, as it would be installed.",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "description",
+          "when",
+          "requires",
+          "skill_md",
+          "files",
+          "size_bytes",
+          "digest",
+          "catalog_bytes",
+          "uploaded_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string"
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "skill_md": {
+            "type": "string",
+            "description": "The SKILL.md, as the agent reads it."
+          },
+          "files": {
+            "type": "array",
+            "description": "Every file of the skill, by path.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "size_bytes"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "size_bytes": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "catalog_bytes": {
+            "type": "integer"
+          },
+          "replaces": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The installed skill of the same name, which installing replaces.",
+            "required": [
+              "id",
+              "version"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "string"
+              }
+            }
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "AISpend": {
         "type": "object",
@@ -19627,7 +20295,8 @@
           "name",
           "icon",
           "purpose",
-          "default"
+          "default",
+          "skills"
         ],
         "properties": {
           "id": {
@@ -19646,6 +20315,13 @@
           "default": {
             "type": "boolean",
             "description": "The agent a question goes to when it names none."
+          },
+          "skills": {
+            "type": "array",
+            "description": "The skills the agent has on, which a new conversation with it starts with.",
+            "items": {
+              "$ref": "#/components/schemas/AgentSkillRef"
+            }
           }
         }
       },
@@ -19653,7 +20329,8 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "items"
+          "items",
+          "docs_url"
         ],
         "properties": {
           "items": {
@@ -19661,6 +20338,10 @@
             "items": {
               "$ref": "#/components/schemas/ConsoleAgent"
             }
+          },
+          "docs_url": {
+            "type": "string",
+            "description": "The docs site's public address; an answer's links under it are pages of the docs skill."
           }
         }
       },
@@ -28447,6 +29128,26 @@
           }
         }
       },
+      "AISkillNotFound": {
+        "description": "No such skill (ai_skill_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AISkillUploadNotFound": {
+        "description": "No such upload: it was installed, discarded or is over 24 hours old (ai_skill_upload_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
       "BadRequest": {
         "description": "The request does not match the API description (invalid_request, malformed_json).",
         "content": {
@@ -28663,6 +29364,24 @@
         "schema": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+        }
+      },
+      "AISkillID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AISkillUploadID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
         }
       },
       "ConsoleAccountID": {

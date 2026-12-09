@@ -7,11 +7,11 @@ order: 1
 audience: [developers, admins]
 type: reference
 readingTime: 6
-updated: 2026-12-09
+updated: 2026-12-10
 related: ["/en/agent/approvals", "/en/agent/runtime", "/en/agent/files-sent", "/en/agent/setup", "/en/api/playground"]
 ---
 
-The model has three tools, all inside its sandbox: `bash` runs a command, `write` writes a whole file and `edit` replaces one exact piece of a file. A model that sees images has a fourth, `view`, which looks at an image file. It reaches ShopNexus through one of the commands bash runs, `shopnexus`, which calls the console's REST API, and sends a member a file it made with another, `files send`. The agent has no API of its own: it uses the same endpoints, checks and audit log as the console. <Req id="UC-MOD-08" />
+The model has three tools, all inside its sandbox: `bash` runs a command, `write` writes a whole file and `edit` replaces one exact piece of a file. A model that sees images has a fourth, `view`, which looks at an image file, and a chat with skills has `skill`, which loads one of them into `/skills` and shows its `SKILL.md` ([Skills](/en/agent/skills)). It reaches ShopNexus through one of the commands bash runs, `shopnexus`, which calls the console's REST API, and sends a member a file it made with another, `files send`. The agent has no API of its own: it uses the same endpoints, checks and audit log as the console. <Req id="UC-MOD-08" />
 
 ## The shopnexus command
 
