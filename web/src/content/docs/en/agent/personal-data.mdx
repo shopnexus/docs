@@ -35,8 +35,8 @@ sequenceDiagram
   R-->>M: the text, each value as its mark
 ```
 
-- **A console tool's result.** The server runs the call, then finds the personal values in the JSON it returns, replaces each with its mark, and hands the values back with the result. The JSON stays valid; a number it hides becomes a string.
-- **Everything else.** The runtime asks the server's guard about each text before the model reads it: a command's output, a piped or saved copy of a result, a file, a background job's notice. The server answers with the values to hide, and the runtime hides them there and from then on.
+- **A console tool's result.** The server runs the call, then finds the personal values in the JSON it returns, replaces each with its mark, and hands the values back with the result. It reads and changes only the text inside the JSON's strings, never a number or a key, so every value keeps its type, and the words of one field never decide another's. An error the API answers is hidden the same way, with no values handed back.
+- **Everything else.** The runtime asks the server's guard about each text before the model reads it: a command's output, a piped or saved copy of a result, a file, a background job's notice. The server answers with the text, each value found as its mark, and the values to hide from then on. It marks every value it finds, even one the runtime already holds, so a value the runtime never took (a refused or stopped call) does not slip through.
 
 Either way the runtime sets each value as an environment variable of the turn's sandbox, so `$PHONE_1` holds the phone, and hides it wherever it would show again, as it does a member's secret ([Secrets](/en/agent/internet#secrets)).
 
@@ -50,13 +50,13 @@ A value keeps its name for the life of the chat. The second time the agent reads
 | Email | `EMAIL_1` | lower case |
 | Bank account or card | `BANK_ACCOUNT_1` | digits only |
 | ID card (CCCD, CMND) | `ID_CARD_1` | digits only |
-| Street address | `ADDRESS_1` | house number and street, the ward, district and city left visible |
+| Street address | `ADDRESS_1` | house number and street, the ward, district and city left visible; compared in lower case, without a leading `Số` and with its spaces collapsed |
 
-`0912 345 678` and `+84912345678` are one value and one name. A member's own secret may not take a name of this form (`422 agent_secret_invalid`).
+Every value is compared in Unicode NFC. `0912 345 678` and `+84912345678` are one value and one name, as are `Số 12 Nguyễn Trãi` and `12 nguyễn trãi`. A member's own secret may not take a name of this form (`422 agent_secret_invalid`), and the guard skips a name a member's secret already holds in the chat.
 
 ### The 20 secrets of a turn
 
-A turn holds at most 20 secrets in all, a member's and the guard's together. At its start the server sends the chat's own secrets, then the guard's values seen most recently, as many as fit. A value found past the limit still reaches the model only as its mark, but no variable holds it: the agent can compare it, not use it in a command.
+A turn holds at most 20 secrets in all, a member's and the guard's together. At its start the server sends the chat's own secrets, then the guard's values seen most recently, in half the room left, so values new in the turn still get a variable. A value found past the limit still reaches the model only as its mark, but no variable holds it: the agent can compare it, not use it in a command. A value under 8 bytes, such as a short email, is the same: the runtime hides nothing that short, so it is only a mark.
 
 ## What it finds, and what it leaves
 
@@ -78,14 +78,13 @@ Left alone on purpose:
 - numbers in URLs, version strings, and JSON keys;
 - a 9 or 12 digit number with no ID word, and an account number with no bank word;
 - a ward, district or city on its own (`Quận 1, TP. Hồ Chí Minh`);
-- names of people, which the agent needs to answer;
-- a value under 8 bytes, the shortest the runtime hides.
+- names of people, which the agent needs to answer.
 
 The runtime hides any run of 12 bytes or more of a value, so a long street can also cover part of another house number on the same street.
 
 ## Revealing a value
 
-The console draws each name as a chip with a shield. Pressing it opens **Hidden from the AI** with the value and **Copy**. Any member who may open the chat may reveal its values, as they may open the records the agent read.
+The console draws each name as a chip with a shield. Pressing it opens **Hidden from the AI** with the value and **Copy**. Any member who may open the chat may reveal its values, as they may open the records the agent read. Each reveal is logged as a read of personal data, of the chat's record or of the chat when it is about none, and kept 90 days with the agent's reads.
 
 The server keeps each value sealed with the chat, under a key it uses for nothing else, and finds a value seen again by a keyed digest rather than its text. A value unseen for 90 days is erased with the sweep that blanks old command output; its name is not given again. Deleting an account erases the values of the chat about it.
 
