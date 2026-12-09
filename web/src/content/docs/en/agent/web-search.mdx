@@ -96,4 +96,4 @@ The agent links each page its answer rests on, and the console lists the results
 
 The model writes the query, so it can make a search return any host, for example with `site:`. The rules above keep a turn's secrets from such a host: a turn with a secret asks a member first, and the card names the secrets. A turn without secrets is not asked. Its agent can still send a host from the results what it has read in the turn, such as a ticket's text or an order's items, if a page or a message tells it to. A value the guard hid becomes one of the turn's secrets, so a turn that read one asks first; the rest of what it read is not guarded. Turn web search off for an agent whose chats hold what must not leave the stack.
 
-A host allowed in a turn stays allowed for the rest of that turn, as a member's **once** does. A secret the turn gets later, such as a value the guard gives from a tool's result, does not take the host back.
+A host allowed while the turn held no secret is asked of a member again once the turn holds one, such as a value the guard gives from a tool's result, and the card names that secret.
