@@ -12899,7 +12899,7 @@
             }
           },
           "422": {
-            "description": "The message is empty once trimmed (agent_input_rejected), or a file in files is not one the member uploaded and has not sent, or the files are over 64 MB in all (agent_files_invalid).",
+            "description": "The message is empty once trimmed, or holds only /name skill choices (agent_input_rejected), or a file in files is not one the member uploaded and has not sent, or the files are over 64 MB in all (agent_files_invalid).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15306,7 +15306,7 @@
             }
           },
           "422": {
-            "description": "The file is no skill (ai_skill_invalid: the message says why, such as a SKILL.md without a name), or its name is a built-in skill's (ai_skill_built_in).",
+            "description": "The file is no skill (ai_skill_invalid: the message says why, such as a SKILL.md without a name, a when over 200 characters, or a description over 200 characters without a metadata.when), or its name is a built-in skill's (ai_skill_built_in).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15377,7 +15377,7 @@
           "UC-MOD-12"
         ],
         "summary": "Install an uploaded skill for the org. Admins only; each install is a console action.",
-        "description": "A skill of a new name is on for no agent yet. One whose name is installed replaces it as a new version, on for the same agents. Either counts from each conversation's next start: a conversation keeps the skills it started with.",
+        "description": "A skill of a new name is on for no agent yet. One whose name is installed replaces it as a new version, on for the same agents. A new version counts from an agent's first turn in a conversation: a conversation keeps the version the agent started there with.",
         "tags": [
           "console",
           "internal"
@@ -15406,6 +15406,16 @@
           },
           "404": {
             "$ref": "#/components/responses/AISkillUploadNotFound"
+          },
+          "422": {
+            "description": "The new version's line would put an agent that has the skill on past its skill list (ai_skill_list_full).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -15427,7 +15437,7 @@
           "UC-MOD-12"
         ],
         "summary": "Remove a skill from the org and every agent. Admins only; each removal is a console action.",
-        "description": "Conversations already started keep it. The built-in docs skill cannot be removed; turn it off per agent instead.",
+        "description": "Conversations already started lose it from their next turn. The built-in docs skill cannot be removed; turn it off per agent instead.",
         "tags": [
           "console",
           "internal"
@@ -15489,7 +15499,7 @@
           "UC-MOD-12"
         ],
         "summary": "Turn a skill on for a console agent. Admins only; each change is a console action.",
-        "description": "It counts from the agent's next conversation. A skill already on answers as it is.",
+        "description": "It counts from the agent's first turn in a conversation, not in one it already worked in. A skill already on answers as it is.",
         "tags": [
           "console",
           "internal"
@@ -15546,7 +15556,7 @@
           "UC-MOD-12"
         ],
         "summary": "Turn a skill off for a console agent. Admins only; each change is a console action.",
-        "description": "It counts from the agent's next conversation. A skill already off answers as it is.",
+        "description": "Its conversations lose it from their next turn. A skill already off answers as it is.",
         "tags": [
           "console",
           "internal"
@@ -16565,7 +16575,8 @@
           "id",
           "updated_at",
           "messages",
-          "turns"
+          "turns",
+          "skills"
         ],
         "properties": {
           "id": {
@@ -16600,9 +16611,9 @@
           },
           "skills": {
             "type": "array",
-            "description": "The skills the conversation's agents may use, fixed at its first turn; none before it, when the agent's own skills apply (ConsoleAgent.skills). A member chooses one as /name at the start of a message.",
+            "description": "The skills each agent of the conversation may use there: fixed at the agent's first turn in it, less those it no longer has on. An agent not listed has none fixed yet, and its own skills apply (ConsoleAgent.skills). A member chooses one as /name at the start of a message.",
             "items": {
-              "$ref": "#/components/schemas/AgentSkillRef"
+              "$ref": "#/components/schemas/AgentConversationSkills"
             }
           }
         }
@@ -16647,6 +16658,26 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80
+          }
+        }
+      },
+      "AgentConversationSkills": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "agent_id",
+          "skills"
+        ],
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSkillRef"
+            }
           }
         }
       },
@@ -20318,7 +20349,7 @@
           },
           "skills": {
             "type": "array",
-            "description": "The skills the agent has on, which a new conversation with it starts with.",
+            "description": "The skills the agent has on, which its first turn in a conversation fixes there.",
             "items": {
               "$ref": "#/components/schemas/AgentSkillRef"
             }

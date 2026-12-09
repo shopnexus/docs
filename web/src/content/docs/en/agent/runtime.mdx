@@ -93,7 +93,7 @@ A workspace holds at most 1 GB. One over that is not saved, and the last saved o
 
 ## Skills
 
-A chat's skills come with each turn by name and digest, never as files ([Skills](/en/agent/skills#how-a-turn-uses-one)). When the model loads one with the `skill` tool and the runtime lacks its bundle, the runtime asks the server for it on the turn's stream. The server signs a GET on the object store, good for 15 minutes, for the bundle the chat names and no other. The runtime fetches it from an address it allows (the stack's object store), refuses a bundle whose sha256 is not the digest, and unpacks it read-only at `/skills/<name>`, where the model reads its files with bash. The runtime keeps the bundles it fetched on its own disk, up to 2 GB, and drops the one used longest ago when it needs room.
+A turn's skills come with it by name and digest, never as files ([Skills](/en/agent/skills#how-a-turn-uses-one)). When the model loads one with the `skill` tool and the runtime lacks its bundle, the runtime asks the server for it on the turn's stream. The server signs a GET on the object store, good for 15 minutes, for the bundle the chat names and no other. The runtime fetches it from an address it allows (the stack's object store), refuses a bundle whose sha256 is not the digest, and unpacks it read-only at `/skills/<name>`, where the model reads its files with bash. The runtime keeps the bundles it fetched on its own disk, up to 2 GB, and drops the one used longest ago when it needs room.
 
 ## Ways out
 

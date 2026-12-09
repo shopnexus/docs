@@ -60,7 +60,7 @@ When a turn starts, the server reads the agent and takes:
 - **The route**: the agent's model and its virtual key, from the keys the server holds for Bifrost. An agent with no key yet answers `503 agent_unavailable`.
 - **The system prompt**: the agent's instructions, the console's conventions and the commands its capabilities and the member's role grant.
 - **The capabilities and the member's role**, copied onto the turn. A change to the agent's capabilities reaches turns that start or resume after it, not a turn already running. The role leaves admin-only commands out of a moderator's turn ([Roles](/en/agent/tools#roles)).
-- **The skills**, on the chat's first turn only: the skills the agent has on then, which the chat keeps to its end ([Skills](/en/agent/skills#how-a-turn-uses-one)).
+- **The skills**: at the agent's first turn in the chat, the skills it has on then, which the chat keeps for that agent; later turns leave out any the agent no longer has on ([Skills](/en/agent/skills#how-a-turn-uses-one)).
 - **The deadline**, the output limit and the context window from the agent's limits, and the settings of [How it runs](#how-it-runs).
 
 The seeded Console assistant reads only: it holds `tickets.read`, `accounts.read`, `reports.read`, `orders.read`, `listings.read`, `feedback.read`, `audit.read` and `monitoring.read`. An admin who wants it to ask for changes grants the capabilities that change things, such as `tickets.reply` or `accounts.suspend`; each change still waits for an approval.

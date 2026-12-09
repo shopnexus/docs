@@ -233,9 +233,19 @@ function convert(nodes: Node[], lang: Lang): Node[] {
   });
 }
 
-/** A page's MDX body as Markdown, for the page's language. */
-export function mdxToMarkdown(body: string, lang: Lang): string {
+/** Links that hidden says lead nowhere public become their text. */
+function unlink(nodes: Node[], hidden: (url: string) => boolean): Node[] {
+  return nodes.flatMap((n): Node[] => {
+    if (n.type === "link" && hidden(n.url)) return unlink(n.children as Node[], hidden);
+    if (n.type === "definition" && hidden(n.url)) return [];
+    if ("children" in n) (n as { children: Node[] }).children = unlink(n.children as Node[], hidden);
+    return [n];
+  });
+}
+
+/** A page's MDX body as Markdown, for the page's language; hidden names links to drop, keeping their text. */
+export function mdxToMarkdown(body: string, lang: Lang, hidden: (url: string) => boolean = () => false): string {
   const tree = mdxParser.parse(body) as Root;
-  tree.children = convert(tree.children, lang);
+  tree.children = unlink(convert(tree.children, lang), hidden);
   return printer.stringify(tree);
 }
