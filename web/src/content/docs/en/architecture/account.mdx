@@ -83,11 +83,14 @@ flowchart TD
   O -- yes --> O1[409 orders_open]
   O -- no --> S{Suspended?}
   S -- yes --> S1[403 account_suspended]
-  S -- no --> E[Erase in one transaction, account.deleted]
+  S -- no --> F[The agent forgets the account's phones, emails and streets]
+  F --> E[Erase in one transaction, account.deleted]
   E --> W[Each module's worker clears its rows]
 ```
 
 A suspension blocks the deletion, so nobody sheds one by leaving.
+
+First, while they are still stored, the account's phones, emails and streets go to the console agent, which erases them from every chat that hid them ([Personal data hidden](/en/agent/personal-data)). Account knows it only as a small interface the app wires in. A failure stops the deletion, which can be tried again.
 
 The account row stays as a tombstone, because orders, reviews and messages point to it, with no name, bio or avatar. The same transaction deletes the identities, email codes, addresses, blocks and follows, and revokes every session. The phone or email can then sign up as a new account.
 
@@ -98,7 +101,7 @@ On `account.deleted`, each module clears its own rows, and running twice changes
 - notifications delete notices and push tokens; chat deletes quick replies and reply samples; assist deletes listing reads;
 - shipping drops the linked carrier accounts; the Chợ Tốt link goes with its code and imports;
 - support resolves open tickets, feedback deletes the feedback, trust deletes the account's scam warnings and helpful marks and withdraws its unresolved reports;
-- the console agent blanks command outputs in conversations about the account;
+- the console agent blanks command outputs and erases hidden values in conversations about the account;
 - a year later, deal blanks the recipient name, phone and street of the orders the account bought.
 
 Races:
