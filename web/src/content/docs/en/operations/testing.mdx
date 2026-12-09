@@ -25,7 +25,7 @@ The tests run against their own Postgres (ParadeDB), Restate and Garage, apart f
 |---|---|
 | Postgres | 56433 |
 | Restate | ingress 56581, admin 56571 |
-| Garage | S3 56491, admin 56493 |
+| Garage | S3 56491, web (public media) 56492, admin 56493 |
 
 Restate signs every request to a test endpoint with the stack's identity key, and the tests read its public half, as the server does in production. Test packages share one Restate server, so each test registers its services under a fresh name prefix and removes them when it ends.
 
