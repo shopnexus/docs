@@ -87,13 +87,13 @@ AI được dùng ở bốn chỗ: điền tin đăng từ video, ảnh hoặc �
 
 Kiến trúc microservice chia hệ thống thành các dịch vụ nhỏ triển khai độc lập, mỗi dịch vụ sở hữu dữ liệu của mình (database-per-service) và chỉ giao tiếp qua API hoặc sự kiện [10][11]. Lợi ích là ranh giới rõ, mỗi dịch vụ thay đổi và mở rộng riêng. Cái giá là mọi lời gọi thành lời gọi mạng, mọi thay đổi chạm nhiều dịch vụ thành giao dịch phân tán, và chi phí vận hành tăng theo số dịch vụ [8]. Kiến trúc module hóa (modular monolith) giữ cùng các ranh giới đó nhưng chạy trong một tiến trình: ranh giới là quy tắc trong mã, chưa phải ranh giới mạng.
 
-Máy chủ của đề tài theo hướng này (ADR-0005). Mỗi module sở hữu các bảng của mình và đưa ra một service làm hợp đồng. Module khác chỉ gọi qua hợp đồng đó, không đọc hay ghi bảng của module khác, và một module công bố thay đổi bằng sự kiện mà không cần biết ai lắng nghe; một bài kiểm thử chặn mọi import vi phạm. Nhờ vậy một module có thể tách ra chạy riêng phía sau một client mạng có cùng hợp đồng; module AI đã được tách như thế thành một deployment riêng trên cụm. Với nhóm ba người trong mười hai tuần, cách này giữ được giao dịch cục bộ trên một PostgreSQL mà vẫn để ngỏ đường tách dịch vụ, đúng tinh thần kiến trúc microservice của đề tài.
+Máy chủ của đề tài theo hướng này (ADR-0005). Mỗi module sở hữu dữ liệu của mình và đưa ra một hợp đồng dịch vụ. Module khác chỉ gọi qua hợp đồng đó, không đọc hay ghi dữ liệu của module khác, và một module công bố thay đổi bằng sự kiện mà không cần biết ai lắng nghe; một kiểm tra tự động chặn mọi vi phạm ranh giới. Nhờ vậy một module có thể tách ra chạy riêng mà vẫn giữ hợp đồng; module AI đã được tách như thế thành một dịch vụ riêng trên cụm. Với nhóm ba người trong mười hai tuần, cách này giữ được giao dịch cục bộ trên một PostgreSQL mà vẫn để ngỏ đường tách dịch vụ, đúng tinh thần kiến trúc microservice của đề tài.
 
 === Mô hình giao tiếp hướng sự kiện
 
 Trong mô hình hướng sự kiện, bên phát công bố một sự kiện mô tả điều đã xảy ra, các bên quan tâm đăng ký loại sự kiện đó và tự phản ứng. Bên phát không biết bên nhận, nên thêm một phản ứng mới không phải sửa bên phát [8][11]. Đổi lại, bên nhận phải chịu được sự kiện đến trễ, sai thứ tự hoặc lặp lại.
 
-Sự kiện của hệ thống được đặt tên dạng `aggregate.past_tense`, ví dụ `listing.sold` hay `deal.moved`, và chỉ mang mã của đối tượng đã đổi. Bên nhận đọc trạng thái hiện tại qua service của module nguồn, nên thứ tự hay số lần nhận không làm đổi kết quả. Ví dụ, khi tin bị ẩn hoặc đã bán, module trả giá tự hủy các đơn đang chờ trên tin đó, còn module thông báo gửi thông báo đẩy; module tin đăng không gọi trực tiếp module nào trong hai module này.
+Mỗi sự kiện của hệ thống mô tả một việc đã xảy ra, như tin đã bán hay đơn đã đổi trạng thái, và chỉ mang mã của đối tượng đã đổi. Bên nhận đọc trạng thái hiện tại qua service của module nguồn, nên thứ tự hay số lần nhận không làm đổi kết quả. Ví dụ, khi tin bị ẩn hoặc đã bán, module trả giá tự hủy các đơn đang chờ trên tin đó, còn module thông báo gửi thông báo đẩy; module tin đăng không gọi trực tiếp module nào trong hai module này.
 
 === Transactional Outbox và tính idempotent
 
@@ -103,17 +103,17 @@ Nếu một module ghi cơ sở dữ liệu rồi mới gửi sự kiện sang m
   [Sự kiện đi từ một lần ghi đến các module lắng nghe],
   spacing: (26mm, 14mm),
   np((0, 0), [Module ghi \ thay đổi]),
-  ng((1, 0), [Một giao dịch: \ bảng nghiệp vụ + `events`]),
+  ng((1, 0), [Một giao dịch: \ dữ liệu nghiệp vụ + sự kiện]),
   np((2, 0), [Event bus]),
   nt((2, 1), [Restate \ #text(size: 8pt)[khóa = mã sự kiện]]),
   np((1, 1), [Các module lắng nghe \ #text(size: 8pt)[trả giá, thông báo, ...]]),
   edge((0, 0), (1, 0), "-|>", rel[cùng commit]),
-  edge((1, 0), (2, 0), "-|>", rel[báo khi commit, \ quét mỗi giây]),
+  edge((1, 0), (2, 0), "-|>", rel[báo khi commit, \ quét định kỳ]),
   edge((2, 0), (2, 1), "-|>", rel[ít nhất một lần], label-side: left),
   edge((2, 1), (1, 1), "-|>", rel[thử lại riêng \ từng module]),
 ) <c2-outbox>
 
-Hệ thống dùng bảng `events` trong PostgreSQL làm outbox; vì mọi bên nhận đều là module của cùng máy chủ, không cần broker riêng (@c2-outbox). Event bus thức dậy khi có commit và quét định kỳ mỗi giây, chuyển từng sự kiện sang Restate với mã sự kiện làm khóa idempotency; Restate gọi từng bên nhận và thử lại riêng cho đến khi thành công. Bên nhận sinh mã bản ghi của mình từ mã sự kiện nên lần nhận thứ hai không ghi thêm gì. Phía ứng dụng khách, các thao tác có thể tạo bản ghi trùng mang tiêu đề `Idempotency-Key`; khóa trở thành khóa yêu cầu của bản ghi được tạo, nên một lần bấm lại sau khi mất kết nối nhận đúng kết quả của lần đầu.
+Hệ thống dùng một bảng trong PostgreSQL làm outbox; vì mọi bên nhận đều là module của cùng máy chủ, không cần broker riêng (@c2-outbox). Event bus thức dậy khi có commit và quét định kỳ, chuyển từng sự kiện sang Restate với mã sự kiện làm khóa idempotency; Restate gọi từng bên nhận và thử lại riêng cho đến khi thành công. Bên nhận sinh mã bản ghi của mình từ mã sự kiện nên lần nhận thứ hai không ghi thêm gì. Phía ứng dụng khách, các thao tác có thể tạo bản ghi trùng mang theo một khóa yêu cầu, nên một lần bấm lại sau khi mất kết nối nhận đúng kết quả của lần đầu.
 
 === Saga Pattern
 
@@ -129,7 +129,7 @@ Hệ thống chỉ đưa lên Restate những ca sử dụng có nhiều bước
 
 === WebSocket và Server-Sent Events
 
-WebSocket mở một kết nối hai chiều lâu dài sau một yêu cầu HTTP nâng cấp, phù hợp khi cả hai phía cùng gửi dữ liệu. Server-Sent Events (SSE) là luồng một chiều từ máy chủ trên một phản hồi HTTP thường; trình duyệt tự kết nối lại và gửi `Last-Event-ID` để tiếp tục từ sự kiện cuối đã nhận. SSE đơn giản hơn khi chỉ máy chủ có dữ liệu cần đẩy.
+WebSocket mở một kết nối hai chiều lâu dài sau một yêu cầu HTTP nâng cấp, phù hợp khi cả hai phía cùng gửi dữ liệu. Server-Sent Events (SSE) là luồng một chiều từ máy chủ trên một phản hồi HTTP thường; trình duyệt tự kết nối lại và tiếp tục từ sự kiện cuối đã nhận. SSE đơn giản hơn khi chỉ máy chủ có dữ liệu cần đẩy.
 
 Ứng dụng và website giữ một WebSocket để biết tài khoản có gì thay đổi: tin nhắn mới, lượt trả giá, thông báo. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, ghi trong cùng giao dịch với thay đổi; khi kết nối lại, ứng dụng gửi số thứ tự cuối đã thấy và nhận đúng phần còn thiếu, không mất, không trùng. Cập nhật chỉ mang mã, ứng dụng tự tải lại màn hình đang xem; chiều ngược lại mang trạng thái đang gõ. SSE được dùng ở hai chỗ cần hiện chữ khi mô hình đang viết: luồng đọc video thành tin đăng, và lượt trả lời của trợ lý AI trên trang điều hành. Ứng dụng đã đóng nhận thông báo đẩy qua Firebase Cloud Messaging.
 
@@ -137,35 +137,35 @@ WebSocket mở một kết nối hai chiều lâu dài sau một yêu cầu HTTP
 
 Tìm kiếm theo từ khóa xếp hạng tài liệu theo tần suất từ có điều chỉnh độ dài, tiêu biểu là BM25 [12]; cách này chính xác với tên riêng, mã máy nhưng bỏ sót khi người dùng diễn đạt khác chữ trong tin. Tìm kiếm ngữ nghĩa biểu diễn câu hỏi và tài liệu thành vector trong cùng một không gian, rồi tìm lân cận gần nhất theo độ tương đồng cosine; chỉ mục đồ thị HNSW cho phép tìm gần đúng nhanh trên tập lớn [9]. Mô hình ảnh và văn bản dùng chung không gian như SigLIP 2 [13] cho phép tìm bằng ảnh và so khớp mô tả ngoại hình với ảnh tin đăng. Hybrid search chạy song song nhiều danh sách rồi hợp nhất bằng Reciprocal Rank Fusion: mỗi tài liệu nhận tổng các trọng số chia cho $k + "hạng"$ trong từng danh sách, với $k = 60$ [5]. RRF chỉ dùng thứ hạng nên không phải cân chỉnh thang điểm khác nhau giữa các bộ xếp hạng.
 
-Hệ thống chạy BM25 bằng ParadeDB [20] và vector bằng pgvector [21] ngay trong PostgreSQL, nên tin đăng tìm được ngay khi giao dịch ghi xong. Vector văn bản dùng BGE-M3 [4], mô hình đa ngôn ngữ phù hợp tiếng Việt; vector ảnh dùng SigLIP 2. Với người đã đăng nhập, một LLM đọc câu tìm kiếm theo lược đồ JSON chặt và trả về các tín hiệu như danh mục, khoảng giá, tình trạng, khu vực, cùng một câu viết lại có dấu cho vector văn bản và một mô tả ngoại hình cho vector ảnh. Mỗi tín hiệu được đối chiếu với dữ liệu thật rồi thành một chip người dùng tắt được; mô hình chỉ đọc câu hỏi, không hành động thay người dùng. Khi mô hình lỗi hoặc chậm, hệ thống tìm bằng BM25 trên đúng chữ người dùng gõ. Mọi lời gọi mô hình từ xa đi qua cổng AI Bifrost [16], nơi cấp khóa ảo, ngân sách và mô hình dự phòng cho từng nơi gọi (ADR-0004).
+Hệ thống chạy BM25 bằng ParadeDB [20] và vector bằng pgvector [21] ngay trong PostgreSQL, nên tin đăng tìm được ngay khi giao dịch ghi xong. Vector văn bản dùng BGE-M3 [4], mô hình đa ngôn ngữ phù hợp tiếng Việt; vector ảnh dùng SigLIP 2. Với người đã đăng nhập, một LLM đọc câu tìm kiếm theo một lược đồ cố định và trả về các tín hiệu như danh mục, khoảng giá, tình trạng, khu vực, cùng một câu viết lại có dấu cho vector văn bản và một mô tả ngoại hình cho vector ảnh. Mỗi tín hiệu được đối chiếu với dữ liệu thật rồi thành một chip người dùng tắt được; mô hình chỉ đọc câu hỏi, không hành động thay người dùng. Khi mô hình lỗi hoặc chậm, hệ thống tìm bằng BM25 trên đúng chữ người dùng gõ. Mọi lời gọi mô hình từ xa đi qua cổng AI Bifrost [16], nơi cấp khóa ảo, ngân sách và mô hình dự phòng cho từng nơi gọi (ADR-0004).
 
 === Trợ lý AI và môi trường thực thi agent
 
 Một agent dựa trên LLM chạy theo vòng lặp: mô hình suy luận, chọn một công cụ, đọc kết quả rồi quyết định bước tiếp theo, cho đến khi trả lời được [14]. Khi công cụ có thể thay đổi dữ liệu thật, vòng lặp này mang ba rủi ro: lệnh ẩn trong dữ liệu người dùng (prompt injection) lái mô hình làm sai, mô hình thực hiện thao tác không đảo ngược được, và khóa bí mật lọt vào ngữ cảnh của mô hình. Cách giảm rủi ro thông dụng là chạy lệnh trong sandbox, cấp quyền tối thiểu và đặt con người duyệt trước mọi thay đổi.
 
-Trợ lý AI của trang điều hành theo đúng các nguyên tắc đó (ADR-0003). Vòng lặp mô hình chạy trên den, một runtime riêng trong mạng nội bộ; mỗi lượt chạy trong một sandbox bubblewrap có không gian tiến trình và mạng riêng, không có mạng ra ngoài trừ khi quản trị viên cho phép. Runtime không có cơ sở dữ liệu và không giữ khóa: mọi lệnh trợ lý gọi đều quay về máy chủ, máy chủ chạy lệnh trên API của trang điều hành bằng token của lượt, với quyền của chính nhân viên đã hỏi. Một lệnh chỉ chạy được khi trợ lý được cấp năng lực tương ứng và vai trò của nhân viên cho phép. Mọi thay đổi trợ lý đề xuất, như tạm khóa một tài khoản, trở thành một yêu cầu phê duyệt; chỉ khi nhân viên duyệt, thao tác mới chạy và được ghi vào nhật ký kiểm toán dưới tên người duyệt.
+Trợ lý AI của trang điều hành theo đúng các nguyên tắc đó (ADR-0003). Vòng lặp mô hình chạy trên den, một runtime riêng trong mạng nội bộ; mỗi lượt chạy trong một sandbox cách ly, không có mạng ra ngoài trừ khi quản trị viên cho phép. Runtime không có cơ sở dữ liệu và không giữ khóa: mọi lệnh trợ lý gọi đều quay về máy chủ, máy chủ chạy lệnh với quyền của chính nhân viên đã hỏi. Một lệnh chỉ chạy được khi trợ lý được cấp năng lực tương ứng và vai trò của nhân viên cho phép. Mọi thay đổi trợ lý đề xuất, như tạm khóa một tài khoản, trở thành một yêu cầu phê duyệt; chỉ khi nhân viên duyệt, thao tác mới chạy và được ghi vào nhật ký kiểm toán dưới tên người duyệt.
 
 == Công nghệ sử dụng
 
-@c2-cong-nghe liệt kê các công nghệ chính theo từng thành phần, đối chiếu với tệp khai báo phụ thuộc và cấu hình triển khai của mã nguồn.
+@c2-cong-nghe liệt kê các công nghệ chính theo từng thành phần và vai trò của chúng trong hệ thống.
 
 #figure(
   table(
-    columns: (3cm, 1.25fr, 1.6fr),
+    columns: (3cm, 1.1fr, 1.8fr),
     align: (left, left, left),
     table.header([Thành phần], [Công nghệ], [Vai trò trong hệ thống]),
-    [Máy chủ], [Go, pgx, Restate Go SDK, coder/websocket, kin-openapi], [HTTP API mô tả bằng OpenAPI [19], WebSocket, các module nghiệp vụ và quy trình bền],
-    [Cơ sở dữ liệu], [PostgreSQL với ParadeDB và pgvector], [Bảng của mọi module, chỉ mục BM25 và chỉ mục vector HNSW],
-    [Quy trình bền], [Restate], [Durable Execution, hẹn giờ, chuyển sự kiện từ outbox],
-    [Lưu trữ đối tượng], [Garage (S3 API), imgproxy, nginx], [Ảnh, video, tệp của trợ lý AI; đổi cỡ ảnh cho website kèm bộ đệm],
-    [AI], [Bifrost, BGE-M3, SigLIP 2, ONNX Runtime, sherpa-onnx, ffmpeg], [Cổng gọi LLM và vector văn bản; vector ảnh, nhận dạng tiếng nói, cắt khung hình video chạy trong module AI],
-    [Trợ lý AI], [den, bubblewrap], [Runtime vòng lặp mô hình và sandbox thực thi lệnh],
-    [Ứng dụng Android], [Kotlin, Jetpack Compose, Material 3, Navigation 3, Hilt, Ktor, Coil, CameraX, Fabrikt], [Ứng dụng cho người mua và người bán theo hướng dẫn kiến trúc Android [15]; mã client sinh từ OpenAPI],
-    [Website], [Astro (kết xuất phía máy chủ), React, Tailwind CSS, openapi-fetch], [Trang tin đăng, tìm kiếm, giao dịch trên trình duyệt],
-    [Trang điều hành], [React, Vite, React Router, TanStack Query, Tailwind CSS, Mermaid, Vega-Lite], [Công cụ của nhân viên, hiển thị sơ đồ và biểu đồ trong câu trả lời của trợ lý AI],
-    [Dịch vụ bên ngoài], [Firebase Authentication, Đăng nhập Google, Firebase Cloud Messaging, GHTK, GHN, VNPay, Chợ Tốt], [Xác minh số điện thoại, đăng nhập, thông báo đẩy, vận chuyển, thu phí đẩy tin, nhập tin],
-    [Triển khai], [Docker Compose, k3s, Helm, Argo CD, Traefik, Sealed Secrets, Caddy], [Chạy cục bộ và trên cụm theo GitOps, định tuyến, quản lý bí mật],
-    [Giám sát], [OpenTelemetry, Grafana LGTM], [Thu nhật ký, số đo và vết; bảng giám sát],
+    [Máy chủ], [Go, OpenAPI [19]], [Chứa các module nghiệp vụ, cung cấp một API chung cho ba ứng dụng và đẩy cập nhật tức thời],
+    [Cơ sở dữ liệu], [PostgreSQL, ParadeDB, pgvector], [Lưu dữ liệu của mọi module; tìm kiếm theo từ khóa và theo ngữ nghĩa ngay trong cơ sở dữ liệu],
+    [Quy trình bền], [Restate], [Giữ các quy trình nhiều bước như đơn COD chạy tiếp sau sự cố, hẹn giờ các hạn, chuyển sự kiện giữa các module],
+    [Lưu trữ đối tượng], [Garage], [Lưu ảnh, video của tin đăng và tệp của trợ lý AI],
+    [AI], [Bifrost, BGE-M3, SigLIP 2], [Cổng gọi LLM có ngân sách và mô hình dự phòng; vector văn bản và vector ảnh cho tìm kiếm],
+    [Trợ lý AI], [den], [Chạy vòng lặp của trợ lý AI trong sandbox, tách khỏi dữ liệu và khóa bí mật],
+    [Ứng dụng Android], [Kotlin, Jetpack Compose], [Ứng dụng cho người mua và người bán theo hướng dẫn kiến trúc Android [15]],
+    [Website], [Astro, React], [Xem tin, tìm kiếm và giao dịch trên trình duyệt],
+    [Trang điều hành], [React], [Công cụ làm việc của nhân viên và trò chuyện với trợ lý AI],
+    [Dịch vụ bên ngoài], [Firebase, Đăng nhập Google, GHTK, GHN, VNPay, Chợ Tốt], [Xác minh số điện thoại, đăng nhập, thông báo đẩy, vận chuyển, thu phí đẩy tin, nhập tin],
+    [Triển khai], [Docker Compose, k3s, Argo CD], [Chạy toàn hệ thống trên một máy hoặc trên cụm, cụm cập nhật theo GitOps],
+    [Giám sát], [OpenTelemetry, Grafana], [Thu nhật ký, số đo và vết; bảng giám sát],
   ),
   caption: [Công nghệ sử dụng theo thành phần],
 ) <c2-cong-nghe>

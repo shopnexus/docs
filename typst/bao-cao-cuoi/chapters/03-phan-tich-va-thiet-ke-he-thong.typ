@@ -35,7 +35,7 @@ Hệ thống là mô hình C2C: một tài khoản vừa có thể mua vừa có
 
 === Yêu cầu chức năng
 
-Danh mục có 34 yêu cầu chức năng đang hiệu lực. Bảng dưới gom chúng theo sáu nhóm nghiệp vụ, cùng cách chia nhóm của ca sử dụng.
+Bảng dưới gom các yêu cầu chức năng theo sáu nhóm nghiệp vụ, cùng cách chia nhóm của ca sử dụng.
 
 #figure(
   kind: table,
@@ -55,7 +55,7 @@ Danh mục có 34 yêu cầu chức năng đang hiệu lực. Bảng dưới gom
 
 === Yêu cầu phi chức năng
 
-Các yêu cầu phi chức năng tập trung vào những điểm mà một giao dịch COD qua hãng ngoài dễ hỏng: quy trình nhiều bước bị đứt giữa chừng, yêu cầu bị gửi lại do mạng chập chờn, hai người cùng sửa một dữ liệu, và thông báo giữa các module bị mất. Danh mục có 15 yêu cầu phi chức năng, mỗi yêu cầu có tiêu chí kiểm chứng được. Bảng dưới in chín yêu cầu chi phối thiết kế ở chương này; sáu yêu cầu còn lại (an toàn thanh toán, quan trắc, hiệu năng và quyền riêng tư của trợ lý AI, giao diện di động) được đối chiếu cùng cả danh mục ở chương 5.
+Các yêu cầu phi chức năng tập trung vào những điểm mà một giao dịch COD qua hãng ngoài dễ hỏng: quy trình nhiều bước bị đứt giữa chừng, yêu cầu bị gửi lại do mạng chập chờn, hai người cùng sửa một dữ liệu, và thông báo giữa các module bị mất. Mỗi yêu cầu có tiêu chí kiểm chứng được. Bảng dưới in các yêu cầu chi phối thiết kế ở chương này; các yêu cầu còn lại (an toàn thanh toán, quan trắc, trợ lý AI, giao diện di động) được đối chiếu ở chương 5.
 
 #let c3-nfr = (
   "NFR-DUR-01", "NFR-IDEM-01", "NFR-CONC-01", "NFR-MSG-01", "NFR-ARCH-01",
@@ -80,7 +80,7 @@ Các yêu cầu phi chức năng tập trung vào những điểm mà một giao
 
 === Danh sách ca sử dụng
 
-Hệ thống có 42 ca sử dụng đang hiệu lực, chia theo sáu nhóm nghiệp vụ. Ba ca dùng chung (tải ảnh lên, ghi nhật ký kiểm toán, thông báo cho người dùng) không do tác nhân gọi trực tiếp mà được các ca khác gộp vào bằng quan hệ «include».
+Các ca sử dụng chia theo sáu nhóm nghiệp vụ. Các ca dùng chung (tải ảnh lên, ghi nhật ký kiểm toán, thông báo cho người dùng) không do tác nhân gọi trực tiếp mà được các ca khác gộp vào bằng quan hệ «include».
 
 #uc-table() <c3-uc>
 
@@ -94,7 +94,7 @@ Hai ca được chọn đặc tả đầy đủ là hai bước giữa của gia
 
 === Danh mục quy tắc nghiệp vụ
 
-Danh mục có 34 quy tắc nghiệp vụ. Bảng dưới chọn những quy tắc định hình mô hình giao dịch và cơ chế uy tín; các quy tắc về giới hạn trường nhập, thông báo và đẩy tin được trình bày tại module tương ứng ở chương 4.
+Bảng dưới chọn những quy tắc định hình mô hình giao dịch và cơ chế uy tín; các quy tắc về giới hạn trường nhập, thông báo và đẩy tin được trình bày tại module tương ứng ở chương 4.
 
 #let c3-br = (
   "BR-DEAL-01", "BR-DEAL-05", "BR-DEAL-04", "BR-DEAL-06", "BR-DEAL-07",
@@ -116,7 +116,7 @@ Danh mục có 34 quy tắc nghiệp vụ. Bảng dưới chọn những quy t�
 
 === Yếu tố dẫn dắt thiết kế
 
-Kiến trúc được quyết định bởi nghiệp vụ trước, công nghệ sau. Bảy quyết định kiến trúc (ADR) của dự án đều xuất phát từ một ràng buộc cụ thể; bảng dưới tóm tắt sáu quyết định có ảnh hưởng tới thiết kế ở chương này.
+Kiến trúc được quyết định bởi nghiệp vụ trước, công nghệ sau. Mỗi quyết định kiến trúc (ADR) xuất phát từ một ràng buộc cụ thể; bảng dưới tóm tắt các quyết định ảnh hưởng tới thiết kế ở chương này.
 
 #figure(
   kind: table,
@@ -130,7 +130,7 @@ Kiến trúc được quyết định bởi nghiệp vụ trước, công nghệ
     [Thao tác nhiều bước gọi ra ngoài không được bỏ dở khi máy chủ gặp sự cố.], [Quy trình nhiều bước chạy trên Restate theo mô hình thực thi bền (ADR-0002, NFR-DUR-01).],
     [Mô hình ngôn ngữ tốn tiền, có thể lỗi hoặc chậm.], [Mọi lời gọi mô hình đi qua cổng AI Bifrost có khóa ảo và ngân sách; mỗi tính năng có đường lùi không cần AI (ADR-0004).],
     [Trợ lý AI đọc dữ liệu cá nhân, đề xuất thay đổi.], [Trợ lý chạy trên runtime riêng (den, có sandbox); mọi lệnh quay về máy chủ với quyền của nhân viên, thay đổi chờ nhân viên duyệt (ADR-0003, BR-MOD-03).],
-    [Phí đẩy tin là khoản tiền duy nhất hệ thống thu.], [Thanh toán theo từng lần mua qua cổng VNPay, có bản giả cho môi trường phát triển, không ví, không hoàn tiền (ADR-0006).],
+    [Phí đẩy tin là khoản tiền duy nhất hệ thống thu.], [Thanh toán theo từng lần mua qua cổng VNPay, không ví, không hoàn tiền (ADR-0006).],
   ),
 ) <c3-adr>
 
@@ -174,20 +174,17 @@ Máy chủ là một chương trình Go duy nhất. Nó phục vụ HTTP API, m�
 
 Hệ thống chịu lỗi từng phần: khi Restate tạm ngừng, thao tác đọc và mọi thao tác không phải quy trình bền vẫn chạy, sự kiện nằm chờ trong bảng (NFR-MSG-01); khi mô hình lỗi, tìm kiếm lùi về tìm bằng từ của câu.
 
-@c3-module là góc nhìn logic bên trong máy chủ. Hai mươi hai module chia thành ba nhóm; dưới chúng là phần nền dùng chung và các bộ kết nối dịch vụ ngoài. Không có module ví hay tài chính, vì hệ thống không giữ tiền giao dịch; uy tín cũng không có bảng riêng mà là số liệu đọc từ các module đang giữ dữ liệu gốc.
+@c3-module là góc nhìn logic bên trong máy chủ. Các module chia thành ba nhóm; dưới chúng là phần nền dùng chung và các bộ kết nối dịch vụ ngoài. Không có module ví hay tài chính, vì hệ thống không giữ tiền giao dịch; uy tín cũng không có bảng riêng mà là số liệu đọc từ các module đang giữ dữ liệu gốc.
 
 #fig(
   [Các module của máy chủ và phần nền dùng chung],
   spacing: (0mm, 7mm),
   band((0, 0), [Module nghiệp vụ lõi],
-    ([account], [catalog], [media], [deal], [shipping], [chat], [trust], [discovery]),
-    ghi: [tài khoản, tin đăng, ảnh, trả giá và đơn COD, vận chuyển, trò chuyện, uy tín, tìm kiếm]),
+    ([tài khoản], [tin đăng], [ảnh, video], [trả giá, đơn COD], [vận chuyển], [trò chuyện], [uy tín], [tìm kiếm])),
   band((0, 1), [Module hỗ trợ và tích hợp],
-    ([assist], [chotot], [boost], [payment], [notification], [support], [feedback]),
-    ghi: [AI điền tin, Chợ Tốt, đẩy tin, thanh toán VNPay, thông báo, phiếu hỗ trợ, góp ý]),
+    ([AI điền tin], [Chợ Tốt], [đẩy tin], [thanh toán], [thông báo], [hỗ trợ], [góp ý])),
   band((0, 2), [Module vận hành, AI và tổng hợp],
-    ([console], [agent], [ai], [monitoring], [beacon], [erasure], [screen]),
-    ghi: [nhân viên, trợ lý AI, mô hình chạy tại chỗ, giám sát, báo lỗi khách, xóa tài khoản, màn hình tổng hợp]),
+    ([nhân viên], [trợ lý AI], [mô hình tại chỗ], [giám sát], [báo lỗi ứng dụng], [xóa tài khoản], [màn hình tổng hợp])),
   band((0, 3), [Nền dùng chung],
     ([cấu hình], [PostgreSQL], [Restate], [bus sự kiện], [HTTP], [WebSocket], [lỗi, ngôn ngữ], [OpenTelemetry]), cot: 8, nen: teal-l),
   band((0, 4), [Bộ kết nối dịch vụ ngoài],
@@ -198,28 +195,28 @@ Hệ thống chịu lỗi từng phần: khi Restate tạm ngừng, thao tác đ
   edge((0, 3), (0, 4), "-|>"),
 ) <c3-module>
 
-Bên trong, mỗi module có tối đa năm lớp gọi theo một chiều: handler (HTTP) và worker (sự kiện) gọi service, là hợp đồng của module; service gọi repository, nơi nạp và lưu từng aggregate; domain giữ thực thể, quy tắc và lỗi nghiệp vụ. Giữa các module có năm luật: chỉ gọi nhau qua service; không đọc hay ghi bảng của module khác; thông báo thay đổi bằng sự kiện mà không biết ai lắng nghe; không ai gọi module screen hay erasure; khi cần lời gọi ngược thì chiều đó được truyền vào thay vì hai module nhập lẫn nhau. Một bài kiểm thử tự động từ chối mọi lần nhập vi phạm các luật này.
+Bên trong, mỗi module chia lớp gọi theo một chiều: lớp nhận yêu cầu và lớp nhận sự kiện gọi lớp dịch vụ, là hợp đồng của module; lớp dịch vụ gọi lớp lưu trữ, nơi nạp và lưu từng aggregate; lớp miền giữ thực thể, quy tắc và lỗi nghiệp vụ. Giữa các module, luật là: chỉ gọi nhau qua hợp đồng dịch vụ; không đọc hay ghi bảng của module khác; thông báo thay đổi bằng sự kiện mà không biết ai lắng nghe; không module nào gọi module tổng hợp màn hình hay xóa tài khoản; không có phụ thuộc vòng. Một bài kiểm thử tự động chặn mọi phụ thuộc vi phạm các luật này.
 
-Cùng một chương trình chạy ở hai vai. Vai API phục vụ HTTP và Restate, không nạp mô hình nào. Vai ai chỉ phục vụ các mô hình chạy tại chỗ của module ai (chuyển giọng nói thành chữ, vector ảnh SigLIP 2 [13], cắt khung hình video). Trên cụm k3s, vai ai là một bản triển khai riêng để bộ nhớ và thời gian khởi động của mô hình không cản API; các module gọi module ai qua Restate nên không cần biết nó chạy ở đâu. Đây cũng là bằng chứng cụ thể rằng một module tách ra chạy riêng được mà không sửa nghiệp vụ.
+Cùng một chương trình chạy ở hai vai. Vai API phục vụ ứng dụng khách và Restate, không nạp mô hình nào. Vai AI chỉ phục vụ các mô hình chạy tại chỗ (chuyển giọng nói thành chữ, vector ảnh SigLIP 2 [13], cắt khung hình video). Trên cụm k3s, vai AI là một bản triển khai riêng để bộ nhớ và thời gian khởi động của mô hình không cản API; các module gọi module AI qua Restate nên không cần biết nó chạy ở đâu. Đây cũng là bằng chứng cụ thể rằng một module tách ra chạy riêng được mà không sửa nghiệp vụ.
 
 === Phối hợp giữa các module
 
 Các module phối hợp theo ba cách, chọn theo mức nhất quán mà nghiệp vụ cần.
 
-*Gọi đồng bộ qua service.* Khi kết quả của module khác quyết định bước tiếp theo, module gọi thẳng service của nó, ví dụ module deal gọi catalog để giữ tin đăng và gọi shipping để tạo vận đơn. Module shipping cần đọc vài thông tin của đơn nhưng không nhập deal: nó khai báo một giao diện, và deal truyền chính mình vào khi khởi tạo.
+*Gọi đồng bộ qua hợp đồng dịch vụ.* Khi kết quả của module khác quyết định bước tiếp theo, module gọi thẳng hợp đồng của nó, ví dụ module trả giá gọi module tin đăng để giữ tin và gọi module vận chuyển để tạo vận đơn. Module vận chuyển cần đọc vài thông tin của đơn nhưng không phụ thuộc module trả giá: nó chỉ nêu điều cần đọc, và module trả giá cung cấp khi khởi động.
 
-*Sự kiện qua transactional outbox.* Khi một module chỉ cần báo rằng dữ liệu của mình đã đổi, nó ghi sự kiện vào bảng `events` trong cùng giao dịch với thay đổi [11]. Thay đổi và sự kiện vì thế cùng thành công hoặc cùng thất bại. Bus sự kiện trong máy chủ thức dậy theo thông báo của PostgreSQL ở mỗi lần commit và mỗi giây, lấy các dòng đang chờ, gửi sang Restate với mã sự kiện làm khóa chống trùng. Restate mở một lần gọi riêng cho từng module đăng ký và thử lại từng lần gọi cho tới khi thành công, nên một module lỗi không chặn module khác.
+*Sự kiện qua transactional outbox.* Khi một module chỉ cần báo rằng dữ liệu của mình đã đổi, nó ghi sự kiện vào bảng sự kiện trong cùng giao dịch với thay đổi [11]. Thay đổi và sự kiện vì thế cùng thành công hoặc cùng thất bại. Bus sự kiện trong máy chủ thức dậy sau mỗi lần commit và định kỳ mỗi giây, lấy các dòng đang chờ, gửi sang Restate với mã sự kiện làm khóa chống trùng. Restate mở một lần gọi riêng cho từng module đăng ký và thử lại từng lần gọi cho tới khi thành công, nên một module lỗi không chặn module khác.
 
 #fig(
   [Luồng sự kiện qua transactional outbox và Restate],
   spacing: (17mm, 4mm),
   np((0, 1), [Lưu thay đổi \ của module], name: <w>),
-  nt((1, 1), [Bảng `events`], name: <ev>),
+  nt((1, 1), [Bảng sự kiện], name: <ev>),
   np((2, 1), [Bus sự kiện], name: <bus>),
   ncore((3, 1), [Restate], name: <rs2>),
-  np((4, 0), [worker của deal], name: <s1>),
-  np((4, 1), [worker của notification], name: <s2>),
-  np((4, 2), [worker của trust, discovery…], name: <s3>),
+  np((4, 0), [Module trả giá], name: <s1>),
+  np((4, 1), [Module thông báo], name: <s2>),
+  np((4, 2), [Module uy tín, tìm kiếm…], name: <s3>),
   edge(<w>, <ev>, "-|>", rel[cùng commit]),
   edge(<ev>, <bus>, "-|>", rel[mỗi commit]),
   edge(<bus>, <rs2>, "-|>", rel[mã sự kiện]),
@@ -228,9 +225,9 @@ Các module phối hợp theo ba cách, chọn theo mức nhất quán mà nghi�
   edge(<rs2>, <s3>, "-|>"),
 ) <c3-outbox>
 
-Sự kiện được giao ít nhất một lần, nên mọi bên nhận phải idempotent [7]. Thiết kế đạt điều này bằng hai quy tắc. Sự kiện mỏng, chỉ mang loại (dạng `listing.sold`, `deal.moved`) và mã của thứ đã đổi; bên nhận đọc trạng thái hiện tại qua service của module nguồn, nên thứ tự, độ trễ hay giao trùng không đổi kết quả. Bên nhận nào ghi dữ liệu của mình thì lấy mã từ mã sự kiện, nên lần giao thứ hai không ghi thêm gì. Ví dụ, khi tin đăng bị ẩn, bán hay xóa, worker của deal rút giá đang mở và hủy đơn chờ tạo đơn trên tin đó; mỗi `deal.moved` được module chat đổi thành tin nhắn hệ thống trong cuộc trò chuyện của hai bên, còn module notification đổi thành thông báo.
+Sự kiện được giao ít nhất một lần, nên mọi bên nhận phải idempotent [7]. Thiết kế đạt điều này bằng hai quy tắc. Sự kiện mỏng, chỉ mang loại (như tin đã bán, phiên trả giá có bước mới) và mã của thứ đã đổi; bên nhận đọc trạng thái hiện tại qua hợp đồng của module nguồn, nên thứ tự, độ trễ hay giao trùng không đổi kết quả. Bên nhận nào ghi dữ liệu của mình thì lấy mã từ mã sự kiện, nên lần giao thứ hai không ghi thêm gì. Ví dụ, khi tin đăng bị ẩn, bán hay xóa, module trả giá rút giá đang mở và hủy đơn chờ tạo đơn trên tin đó; mỗi bước mới của phiên trả giá được module trò chuyện đổi thành tin nhắn hệ thống của hai bên, còn module thông báo đổi thành thông báo.
 
-*Quy trình bền trên Restate.* Ca nghiệp vụ có nhiều bước phải hoàn thành sau sự cố (yêu cầu COD, tạo vận đơn, xác nhận nhận hàng, đăng tin, đọc ảnh bằng AI) chạy như một service Restate [3][22]. Mỗi bước chỉ đọc, ghi kho hoặc gọi dịch vụ ngoài, và kết quả được ghi nhật ký; mọi quyết định nghiệp vụ nằm giữa các bước, trên giá trị nhật ký đã giữ, nên khi chạy lại sau sự cố hệ thống ra đúng quyết định cũ. Bước nào thất bại vì lý do nghiệp vụ thì quy trình bù lại các bước đã làm theo tinh thần Saga [6]: hãng từ chối vận đơn thì tin đăng được trả lại; đơn bị hủy đúng lúc vận đơn vừa tạo thì vận đơn bị hủy trên hãng. Các thời hạn của đơn (người bán gửi hàng, hãng lấy hàng, tự hoàn tất) là lời gọi Restate hẹn giờ, đọc lại đơn khi tới hạn và không làm gì nếu đơn đã đi tiếp. Thao tác chỉ đọc hoặc ghi một lần thì chạy thẳng, không qua Restate.
+*Quy trình bền trên Restate.* Ca nghiệp vụ có nhiều bước phải hoàn thành sau sự cố (yêu cầu COD, tạo vận đơn, xác nhận nhận hàng, đăng tin, đọc ảnh bằng AI) chạy như một quy trình bền trên Restate [3][22]. Mỗi bước chỉ đọc, ghi kho hoặc gọi dịch vụ ngoài, và kết quả được ghi nhật ký; mọi quyết định nghiệp vụ nằm giữa các bước, trên giá trị nhật ký đã giữ, nên khi chạy lại sau sự cố hệ thống ra đúng quyết định cũ. Bước nào thất bại vì lý do nghiệp vụ thì quy trình bù lại các bước đã làm theo tinh thần Saga [6]: hãng từ chối vận đơn thì tin đăng được trả lại; đơn bị hủy đúng lúc vận đơn vừa tạo thì vận đơn bị hủy trên hãng. Các thời hạn của đơn (người bán gửi hàng, hãng lấy hàng, tự hoàn tất) là lời gọi Restate hẹn giờ, đọc lại đơn khi tới hạn và không làm gì nếu đơn đã đi tiếp. Thao tác chỉ đọc hoặc ghi một lần thì chạy thẳng, không qua Restate.
 
 === Thiết kế uy tín và cảnh báo lừa đảo
 
@@ -254,29 +251,29 @@ Vì hệ thống không giữ tiền và không phân xử từng vụ, uy tín 
 
 Đánh giá là hai chiều và ẩn cho tới khi cả hai bên cùng viết, hoặc 7 ngày sau khi đơn đóng, để không bên nào trả đũa sao của bên kia. Đánh giá đã hiện thì khóa, người được đánh giá trả lời một lần. Hạn mức giống nhau cho mọi tài khoản: tối đa 20 tin đang bán và 3 đơn COD đang mở khi mua. Hạn mức 3 đơn giới hạn rủi ro cho người bán, vì người mua từ chối nhận thì người bán chịu phí vận chuyển hai chiều. Nhân viên không xử phạt tự động; họ chỉ ẩn tin hoặc tạm khóa tài khoản khi có hàng cấm, hàng giả, lừa đảo có tổ chức hoặc yêu cầu của cơ quan có thẩm quyền.
 
-Cảnh báo lừa đảo bảo vệ người dùng ngay trong cuộc trò chuyện, trước khi tiền rời khỏi tay họ. Sau mỗi tin nhắn có chữ trong cuộc trò chuyện giữa hai người, module trust nhận sự kiện `message.sent` và chạy một lượt kiểm tra; các lượt của cùng một cuộc trò chuyện chạy lần lượt. Lượt kiểm tra lấy 20 tin nhắn có chữ gần nhất, tối đa 50 lần mỗi 24 giờ. Trước khi mô hình đọc, số điện thoại, email, đường link và dãy 8 đến 19 chữ số (số tài khoản, số thẻ) được thay bằng chỗ giữ, còn số tiền được giữ nguyên. Mô hình trả về các dấu hiệu cố định cho từng bên: đòi chuyển tiền trước, kéo ra ngoài ứng dụng, link đáng ngờ, xin mã OTP hay số thẻ, mạo danh, bằng chứng thanh toán giả, hối thúc. Hệ thống ghép thêm hai dấu hiệu tính từ dữ liệu: tài khoản dưới 7 ngày tuổi và giá thấp hơn trung vị của các tin tương tự ít nhất 30%. Cảnh báo chỉ được tạo khi có ít nhất một dấu hiệu từ tin nhắn (BR-TRS-06), rồi được đẩy qua WebSocket tới người bị nhắm; người bị nghi không bao giờ thấy cảnh báo về mình.
+Cảnh báo lừa đảo bảo vệ người dùng ngay trong cuộc trò chuyện, trước khi tiền rời khỏi tay họ. Sau mỗi tin nhắn có chữ trong cuộc trò chuyện giữa hai người, module uy tín chạy một lượt kiểm tra trên các tin nhắn gần nhất; các lượt của cùng một cuộc trò chuyện chạy lần lượt và có hạn mức mỗi ngày. Trước khi mô hình đọc, số điện thoại, email, đường link, số tài khoản và số thẻ được thay bằng chỗ giữ, còn số tiền được giữ nguyên. Mô hình trả về các dấu hiệu cố định cho từng bên: đòi chuyển tiền trước, kéo ra ngoài ứng dụng, link đáng ngờ, xin mã OTP hay số thẻ, mạo danh, bằng chứng thanh toán giả, hối thúc. Hệ thống ghép thêm hai dấu hiệu tính từ dữ liệu: tài khoản dưới 7 ngày tuổi và giá thấp hơn trung vị của các tin tương tự ít nhất 30%. Cảnh báo chỉ được tạo khi có ít nhất một dấu hiệu từ tin nhắn (BR-TRS-06), rồi được đẩy qua WebSocket tới người bị nhắm; người bị nghi không bao giờ thấy cảnh báo về mình.
 
 == Thiết kế dữ liệu
 
 Mọi module dùng chung một cơ sở dữ liệu PostgreSQL (ParadeDB), nhưng mỗi bảng thuộc đúng một module và không module nào chạm vào bảng của module khác. Ranh giới dữ liệu vì thế vẫn giống như cơ sở dữ liệu riêng của từng dịch vụ; tách bảng của một module ra cơ sở dữ liệu khác là việc làm thêm nhưng không đổi nghiệp vụ. Ảnh, video và tệp nằm trong Garage, cơ sở dữ liệu chỉ giữ khóa đối tượng. @c3-erd trình bày các thực thể chính của luồng mua bán.
 
 #fig(
-  [Sơ đồ thực thể quan hệ các bảng chính],
+  [Sơ đồ thực thể quan hệ các thực thể chính],
   spacing: (13mm, 9mm),
-  nent((2, -1), <e-scam>, [SCAM_WARNING]),
-  nent((0, 0), <e-carrier>, [CARRIER_ACCOUNT]),
-  nent((1, 0), <e-acc>, [ACCOUNT]),
-  nent((2, 0), <e-conv>, [CONVERSATION]),
-  nent((3, 0), <e-msg>, [MESSAGE]),
-  nent((0, 1), <e-report>, [REPORT]),
-  nent((1, 1), <e-lst>, [LISTING]),
-  nent((2, 1), <e-deal>, [DEAL]),
-  nent((3, 1), <e-move>, [DEAL_MOVE]),
-  nent((1, 2), <e-boost>, [BOOST]),
-  nent((2, 2), <e-order>, [ORDER]),
-  nent((3, 2), <e-ship>, [SHIPMENT_EVENT]),
-  nent((1, 3), <e-pay>, [PAYMENT]),
-  nent((2, 3), <e-review>, [REVIEW]),
+  nent((2, -1), <e-scam>, [CẢNH BÁO LỪA ĐẢO]),
+  nent((0, 0), <e-carrier>, [TÀI KHOẢN HÃNG]),
+  nent((1, 0), <e-acc>, [TÀI KHOẢN]),
+  nent((2, 0), <e-conv>, [CUỘC TRÒ CHUYỆN]),
+  nent((3, 0), <e-msg>, [TIN NHẮN]),
+  nent((0, 1), <e-report>, [BÁO CÁO VI PHẠM]),
+  nent((1, 1), <e-lst>, [TIN ĐĂNG]),
+  nent((2, 1), <e-deal>, [PHIÊN TRẢ GIÁ]),
+  nent((3, 1), <e-move>, [BƯỚC TRẢ GIÁ]),
+  nent((1, 2), <e-boost>, [GÓI ĐẨY TIN]),
+  nent((2, 2), <e-order>, [ĐƠN COD]),
+  nent((3, 2), <e-ship>, [BÁO CÁO VẬN ĐƠN]),
+  nent((1, 3), <e-pay>, [THANH TOÁN]),
+  nent((2, 3), <e-review>, [ĐÁNH GIÁ]),
   edge(<e-acc>, <e-carrier>, "1!-n?"),
   edge(<e-acc>, <e-conv>, "1!-n?"),
   edge(<e-conv>, <e-msg>, "1!-n?"),
@@ -294,9 +291,9 @@ Mọi module dùng chung một cơ sở dữ liệu PostgreSQL (ParadeDB), nhưn
   edge(<e-boost>, <e-pay>, "1!-1!"),
 ) <c3-erd>
 
-Một tài khoản (ACCOUNT) đăng nhiều tin (LISTING) và liên kết tối đa một tài khoản ở mỗi hãng (CARRIER_ACCOUNT). Mỗi cặp người mua và tin đăng có một phiên trả giá (DEAL) trong cuộc trò chuyện của cặp người dùng đó; mỗi lượt trả giá và bước của đơn là một DEAL_MOVE. Một phiên có thể qua nhiều đơn COD (ORDER) nhưng chỉ một đơn đang mở; đơn chép lại địa chỉ người nhận nên sửa sổ địa chỉ không đổi đơn cũ. SHIPMENT_EVENT giữ báo cáo của hãng theo mã vận đơn (nét đứt: liên kết logic, không phải khóa ngoại), vì webhook có thể tới trước khi đơn lưu mã. Mỗi đơn có tối đa hai đánh giá (REVIEW); mỗi gói đẩy tin (BOOST) ứng với một lần thanh toán (PAYMENT).
+Một tài khoản đăng nhiều tin và liên kết tối đa một tài khoản ở mỗi hãng. Mỗi cặp người mua và tin đăng có một phiên trả giá trong cuộc trò chuyện của cặp người dùng đó; mỗi lượt trả giá và bước của đơn là một bước trả giá. Một phiên có thể qua nhiều đơn COD nhưng chỉ một đơn đang mở; đơn chép lại địa chỉ người nhận nên sửa sổ địa chỉ không đổi đơn cũ. Báo cáo vận đơn giữ theo mã vận đơn (nét đứt: liên kết logic, không phải khóa ngoại), vì báo cáo của hãng có thể tới trước khi đơn lưu mã. Mỗi đơn có tối đa hai đánh giá; mỗi gói đẩy tin ứng với một lần thanh toán.
 
-Thiết kế dữ liệu theo bốn nguyên tắc. Thứ nhất, một giao dịch cơ sở dữ liệu chỉ bao một aggregate (một tài khoản, một tin đăng, một phiên trả giá), cùng sự kiện và dòng nhật ký kiểm toán của thay đổi đó. Thứ hai, mỗi dòng aggregate mang mã lần ghi (`write_id`); lần lưu chỉ thành công nếu dòng chưa bị người khác ghi, nên người ghi sau được báo dữ liệu đã đổi thay vì ghi đè (NFR-CONC-01) [8]; hạn mức trải trên nhiều dòng được đếm dưới khóa tư vấn theo tài khoản. Thứ ba, mọi dòng được tạo có khóa chống trùng giữ bằng ràng buộc duy nhất, lấy từ `Idempotency-Key` hoặc từ mã sinh ở bước trước của quy trình (NFR-IDEM-01). Thứ tư, quy tắc nào một dòng thể hiện được thì cũng là ràng buộc `CHECK`. Lược đồ thay đổi bằng các tệp migration đánh số, chạy giống nhau ở Docker Compose và trên cụm k3s.
+Thiết kế dữ liệu theo bốn nguyên tắc. Thứ nhất, một giao dịch cơ sở dữ liệu chỉ bao một aggregate (một tài khoản, một tin đăng, một phiên trả giá), cùng sự kiện và dòng nhật ký kiểm toán của thay đổi đó. Thứ hai, mỗi dòng aggregate mang mã lần ghi; lần lưu chỉ thành công nếu dòng chưa bị người khác ghi, nên người ghi sau được báo dữ liệu đã đổi thay vì ghi đè (NFR-CONC-01) [8]; hạn mức trải trên nhiều dòng được đếm dưới một khóa theo tài khoản. Thứ ba, mọi dòng được tạo có khóa chống trùng giữ bằng ràng buộc duy nhất, lấy từ khóa chống trùng ứng dụng gửi kèm hoặc từ mã sinh ở bước trước của quy trình (NFR-IDEM-01). Thứ tư, quy tắc nào một dòng thể hiện được thì cũng là ràng buộc trong cơ sở dữ liệu.
 
 == Thiết kế các luồng xử lý chính
 
@@ -353,11 +350,11 @@ Thiết kế dữ liệu theo bốn nguyên tắc. Thứ nhất, một giao dị
   [Sơ đồ trạng thái của đơn COD],
   spacing: (16mm, 8mm),
   node((0, 1), none, shape: circle, fill: ink, width: 7pt, height: 7pt, inset: 0pt, name: <o0>),
-  nt((1, 1), [chờ tạo đơn \ #text(size: 8pt)[`pending`]], name: <o1>),
-  nt((3, 1), [đã gửi \ #text(size: 8pt)[`shipped`]], name: <o2>),
-  nt((5, 0), [hoàn tất \ #text(size: 8pt)[`completed`]], name: <o3>),
-  nt((5, 2), [giao không thành \ #text(size: 8pt)[`failed`]], name: <o4>),
-  nt((2, 2.4), [đã hủy \ #text(size: 8pt)[`cancelled`]], name: <o5>),
+  nt((1, 1), [chờ tạo đơn], name: <o1>),
+  nt((3, 1), [đã gửi], name: <o2>),
+  nt((5, 0), [hoàn tất], name: <o3>),
+  nt((5, 2), [giao không thành], name: <o4>),
+  nt((2, 2.4), [đã hủy], name: <o5>),
   edge(<o0>, <o1>, "-|>"),
   edge(<o1>, <o2>, "-|>", rel[người bán tạo vận đơn]),
   edge(<o2>, <o3>, "-|>", rel[người mua xác nhận, \ hoặc 3 ngày sau khi giao]),
@@ -366,7 +363,7 @@ Thiết kế dữ liệu theo bốn nguyên tắc. Thứ nhất, một giao dị
   edge(<o2>, <o5>, "-|>", rel[hãng không lấy \ trong 3 ngày]),
 ) <c3-don>
 
-Tin đăng có bảy trạng thái (@c3-tin). Tin mới đăng ở trạng thái đang xử lý cho tới khi mọi ảnh được xử lý xong. Trạng thái đang giữ chỗ chỉ do module deal đặt khi người bán gửi hàng; trong lúc đó người bán không sửa, ẩn hay xóa tin được. Nhân viên có thể ẩn và giữ một tin; người bán không tự hiện lại tin đang bị giữ. Mọi trạng thái trừ đang giữ chỗ đều có thể chuyển sang đã xóa; dòng dữ liệu vẫn còn để đơn và cuộc trò chuyện cũ hiện đúng ảnh bìa.
+Tin đăng có bảy trạng thái (@c3-tin). Tin mới đăng ở trạng thái đang xử lý cho tới khi mọi ảnh được xử lý xong. Trạng thái đang giữ chỗ chỉ do module trả giá đặt khi người bán gửi hàng; trong lúc đó người bán không sửa, ẩn hay xóa tin được. Nhân viên có thể ẩn và giữ một tin; người bán không tự hiện lại tin đang bị giữ. Mọi trạng thái trừ đang giữ chỗ đều có thể chuyển sang đã xóa; dòng dữ liệu vẫn còn để đơn và cuộc trò chuyện cũ hiện đúng ảnh bìa.
 
 #fig(
   [Sơ đồ trạng thái của tin đăng],
@@ -395,25 +392,25 @@ Tin đăng có bảy trạng thái (@c3-tin). Tin mới đăng ở trạng thái
 
 === Trình tự tạo đơn gửi hàng
 
-Tạo vận đơn là quy trình bền có nhiều cách hỏng nhất, vì nó đổi trạng thái của ba module và gọi một dịch vụ ngoài (@c3-seq-ship). Ứng dụng gửi kèm `Idempotency-Key`; nếu khóa đã dùng thì máy chủ trả lại kết quả lần đầu mà không tạo thêm vận đơn. Mã đơn của hệ thống được dùng làm mã tham chiếu ở hãng, nên một lần tạo bị thử lại sau sự cố sẽ tìm thấy vận đơn đã có thay vì tạo vận đơn thứ hai [17][18].
+Tạo vận đơn là quy trình bền có nhiều cách hỏng nhất, vì nó đổi trạng thái của ba module và gọi một dịch vụ ngoài (@c3-seq-ship). Ứng dụng gửi kèm một khóa chống trùng; nếu khóa đã dùng thì máy chủ trả lại kết quả lần đầu mà không tạo thêm vận đơn. Mã đơn của hệ thống được dùng làm mã tham chiếu ở hãng, nên một lần tạo bị thử lại sau sự cố sẽ tìm thấy vận đơn đã có thay vì tạo vận đơn thứ hai [17][18].
 
 #fig(
   [Trình tự tạo đơn gửi hàng],
   spacing: (15mm, 7.5mm),
   np((0, 0), [Ứng dụng \ người bán]),
-  np((1, 0), [deal \ #text(size: 8pt)[quy trình Restate]]),
-  np((2, 0), [catalog]),
-  np((3, 0), [shipping]),
+  np((1, 0), [Module trả giá \ #text(size: 8pt)[quy trình bền]]),
+  np((2, 0), [Module tin đăng]),
+  np((3, 0), [Module \ vận chuyển]),
   np((4, 0), [Hãng \ GHTK/GHN]),
   ..lifelines(5, y0: 0.5, y1: 13.6),
-  msg(0, 1, 1, [POST …/shipment]),
+  msg(0, 1, 1, [yêu cầu tạo vận đơn]),
   step(1, 2, [kiểm đơn, \ người bán, tin]),
   msg(1, 2, 3, [giữ tin cho đơn]),
   msg(1, 3, 4, [tạo vận đơn trên tài khoản người bán]),
   msg(3, 4, 5, [tạo đơn COD (mã đơn)]),
   rmsg(4, 3, 6, [mã vận đơn, phí]),
   rmsg(3, 1, 7, [mã vận đơn, cửa hàng, phí]),
-  durable(1, 8, [lưu "đã gửi" + deal.moved; \ hủy đơn chờ khác]),
+  durable(1, 8, [lưu "đã gửi", phát sự kiện; \ hủy đơn chờ khác]),
   durable(1, 9, [hẹn giờ lấy hàng; \ hỏi hãng mỗi 2 giờ]),
   rmsg(1, 0, 10, [phiên trả giá mới]),
   ..khung("opt", 0, 4, 11, 13.2),
@@ -426,30 +423,30 @@ Khi hãng từ chối, tin được trả lại và ứng dụng hiện lý do c
 
 === Trình tự tìm kiếm bằng câu tự nhiên
 
-Với người đã đăng nhập, câu tìm được mô hình ngôn ngữ đọc thành điều kiện có cấu trúc rồi chạy tìm kiếm lai trên một câu SQL (@c3-seq-search). Mô hình chỉ đọc câu, không hành động thay người dùng; mọi điều kiện nó đặt ra hiện thành chip người dùng tắt được (BR-DSC-01).
+Với người đã đăng nhập, câu tìm được mô hình ngôn ngữ đọc thành điều kiện có cấu trúc rồi chạy tìm kiếm lai trong một truy vấn (@c3-seq-search). Mô hình chỉ đọc câu, không hành động thay người dùng; mọi điều kiện nó đặt ra hiện thành chip người dùng tắt được (BR-DSC-01).
 
 #fig(
   [Trình tự tìm kiếm bằng câu tự nhiên],
   spacing: (15mm, 7.5mm),
   np((0, 0), [Ứng dụng]),
-  np((1, 0), [discovery]),
+  np((1, 0), [Module \ tìm kiếm]),
   np((2, 0), [Bifrost \ #text(size: 8pt)[LLM, nhúng văn bản]]),
-  np((3, 0), [module ai \ #text(size: 8pt)[SigLIP 2]]),
-  np((4, 0), [catalog \ #text(size: 8pt)[ParadeDB, pgvector]]),
+  np((3, 0), [Module AI \ #text(size: 8pt)[SigLIP 2]]),
+  np((4, 0), [Module tin đăng \ #text(size: 8pt)[ParadeDB, pgvector]]),
   ..lifelines(5, y0: 0.5, y1: 12.4),
-  msg(0, 1, 1, [GET /v1/search?q=]),
+  msg(0, 1, 1, [gửi câu tìm]),
   step(1, 2, [tra bộ đệm \ câu đã đọc]),
   ..khung("opt", 1, 2, 3, 5),
   dkien(1.6, 3, [chưa có trong đệm]),
-  msg(1, 2, 4, [đọc câu (JSON, ≤ 4 s)]),
+  msg(1, 2, 4, [đọc câu (tối đa 4 giây)]),
   rmsg(2, 1, 5, [tín hiệu, câu viết lại, mô tả]),
   step(1, 6, [đối chiếu tín hiệu \ → điều kiện, chip]),
   msg(1, 2, 7, [nhúng câu viết lại]),
   msg(1, 3, 8, [nhúng mô tả hình dáng]),
-  msg(1, 4, 9, [một câu SQL: BM25, hai danh sách vector, điểm cộng]),
+  msg(1, 4, 9, [một truy vấn: BM25, hai danh sách vector, điểm cộng]),
   step(4, 10, [gộp RRF \ có trọng số]),
   rmsg(4, 1, 11, [trang kết quả]),
-  rmsg(1, 0, 12, [tin đăng, chip, search_id]),
+  rmsg(1, 0, 12, [tin đăng, chip điều kiện]),
 ) <c3-seq-search>
 
-Mô hình trả về tín hiệu chứ không trả trọng số: cụm từ, danh mục, giá, tình trạng, nơi chốn, độ mới, kèm một câu viết lại cho vector văn bản và một mô tả hình dáng cho vector ảnh; mỗi giá trị được đối chiếu với dữ liệu thật hoặc bị bỏ. Catalog chạy tối đa bốn danh sách trong một câu SQL (BM25 [12], vector văn bản, vector ảnh [9], điểm cộng) rồi gộp bằng Reciprocal Rank Fusion có trọng số [5]. Mô hình lỗi hoặc chậm quá 4 giây thì tìm bằng từ của câu; mô hình nhúng lỗi thì bỏ danh sách vector tương ứng. Khách không qua mô hình mà tìm bằng BM25, để chi phí mô hình đi theo tài khoản.
+Mô hình trả về tín hiệu chứ không trả trọng số: cụm từ, danh mục, giá, tình trạng, nơi chốn, độ mới, kèm một câu viết lại cho vector văn bản và một mô tả hình dáng cho vector ảnh; mỗi giá trị được đối chiếu với dữ liệu thật hoặc bị bỏ. Module tin đăng chạy tối đa bốn danh sách trong một truy vấn (BM25 [12], vector văn bản, vector ảnh [9], điểm cộng) rồi gộp bằng Reciprocal Rank Fusion có trọng số [5]. Mô hình lỗi hoặc chậm quá 4 giây thì tìm bằng từ của câu; mô hình nhúng lỗi thì bỏ danh sách vector tương ứng. Khách không qua mô hình mà tìm bằng BM25, để chi phí mô hình đi theo tài khoản.

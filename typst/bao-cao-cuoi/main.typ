@@ -218,44 +218,46 @@ Báo cáo gồm sáu chương. Chương 1 giới thiệu đề tài. Chương 2 
 // ngôn ngữ (Tiếng Việt / Tiếng Anh / Website), điều bibliography() của Typst
 // không làm được. Số thứ tự chạy liên tục qua 3 nhóm, khớp với trích dẫn [n]
 // gõ tay trong thân bài. Danh từ riêng giữ nguyên ngôn ngữ gốc.
-#let nhom-tltk(ten) = block(above: 1.1em, below: 0.5em)[#strong(ten)]
+#let nhom-tltk(ten) = block(above: 0.8em, below: 0.35em)[#strong(ten)]
+#show enum: set par(spacing: 0.45em, leading: 0.55em)
+#set enum(spacing: 0.45em)
 
 #nhom-tltk[Tiếng Việt]
 #enum(
   numbering: n => "[" + str(n) + "]",
   start: 1,
-  [Quốc hội nước Cộng hòa xã hội chủ nghĩa Việt Nam, Luật Bảo vệ quyền lợi người tiêu dùng số 19/2023/QH15, Công báo, Hà Nội (2023).],
-  [Quốc hội nước Cộng hòa xã hội chủ nghĩa Việt Nam, Luật Thương mại điện tử số 122/2025/QH15, Công báo, Hà Nội (2025).],
+  [Quốc hội, Luật Bảo vệ quyền lợi người tiêu dùng số 19/2023/QH15 (2023).],
+  [Quốc hội, Luật Thương mại điện tử số 122/2025/QH15 (2025).],
 )
 
 #nhom-tltk[Tiếng Anh]
 #enum(
   numbering: n => "[" + str(n) + "]",
   start: 3,
-  [Burckhardt S., Gillum C., Justo D., Kallas K., McMahon C., Meiklejohn C. S., Durable Functions: Semantics for Stateful Serverless, Proceedings of the ACM on Programming Languages, vol. 5, OOPSLA, article 133, pp. 1–27 (2021).],
-  [Chen J., Xiao S., Zhang P., Luo K., Lian D., Liu Z., M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation, Findings of the Association for Computational Linguistics: ACL 2024, pp. 2318–2335, Bangkok, Thailand (2024).],
-  [Cormack G. V., Clarke C. L. A., Büttcher S., Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods, Proceedings of the 32nd International ACM SIGIR Conference, pp. 758–759, Boston, USA (2009).],
-  [Garcia-Molina H., Salem K., Sagas, ACM SIGMOD Record, vol. 16, no. 3, pp. 249–259 (1987).],
-  [Helland P., Idempotence Is Not a Medical Condition, ACM Queue, vol. 10, no. 4, pp. 30–46 (2012).],
-  [Kleppmann M., Designing Data-Intensive Applications, O'Reilly Media, Sebastopol, CA, USA (2017).],
-  [Malkov Y. A., Yashunin D. A., Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs, IEEE Transactions on Pattern Analysis and Machine Intelligence, vol. 42, no. 4, pp. 824–836 (2020).],
-  [Newman S., Building Microservices: Designing Fine-Grained Systems, 2nd ed., O'Reilly Media, Sebastopol, CA, USA (2021).],
-  [Richardson C., Microservices Patterns: With Examples in Java, Manning Publications, Shelter Island, NY, USA (2018).],
-  [Robertson S., Zaragoza H., The Probabilistic Relevance Framework: BM25 and Beyond, Foundations and Trends in Information Retrieval, vol. 3, no. 4, pp. 333–389 (2009).],
-  [Tschannen M., Gritsenko A., Wang X., et al., SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features, arXiv:2502.14786 (2025).],
-  [Yao S., Zhao J., Yu D., Du N., Shafran I., Narasimhan K., Cao Y., ReAct: Synergizing Reasoning and Acting in Language Models, International Conference on Learning Representations (ICLR), Kigali, Rwanda (2023).],
+  [Burckhardt S. et al., Durable Functions: Semantics for Stateful Serverless, Proc. ACM Program. Lang., OOPSLA (2021).],
+  [Chen J. et al., M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings, Findings of ACL (2024).],
+  [Cormack G. V., Clarke C. L. A., Büttcher S., Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods, SIGIR (2009).],
+  [Garcia-Molina H., Salem K., Sagas, ACM SIGMOD Record 16(3) (1987).],
+  [Helland P., Idempotence Is Not a Medical Condition, ACM Queue 10(4) (2012).],
+  [Kleppmann M., Designing Data-Intensive Applications, O'Reilly (2017).],
+  [Malkov Y. A., Yashunin D. A., Efficient and Robust Approximate Nearest Neighbor Search Using HNSW Graphs, IEEE TPAMI 42(4) (2020).],
+  [Newman S., Building Microservices, 2nd ed., O'Reilly (2021).],
+  [Richardson C., Microservices Patterns, Manning (2018).],
+  [Robertson S., Zaragoza H., The Probabilistic Relevance Framework: BM25 and Beyond, Found. Trends Inf. Retr. 3(4) (2009).],
+  [Tschannen M. et al., SigLIP 2: Multilingual Vision-Language Encoders, arXiv:2502.14786 (2025).],
+  [Yao S. et al., ReAct: Synergizing Reasoning and Acting in Language Models, ICLR (2023).],
 )
 
 #nhom-tltk[Website]
 #enum(
   numbering: n => "[" + str(n) + "]",
   start: 15,
-  [Android Developers, Guide to app architecture, https:\/\/developer.android.com/topic/architecture.],
-  [Bifrost Documentation: Open-Source LLM Gateway, https:\/\/docs.getbifrost.ai.],
-  [Giao Hàng Nhanh, GHN Developer API Documentation, https:\/\/api.ghn.vn.],
-  [Giao Hàng Tiết Kiệm, GHTK OpenAPI Documentation, https:\/\/docs.giaohangtietkiem.vn.],
-  [OpenAPI Initiative, OpenAPI Specification v3.2.0, https:\/\/spec.openapis.org/oas/v3.2.0.],
-  [ParadeDB Documentation: Full-Text Search in PostgreSQL, https:\/\/docs.paradedb.com.],
-  [pgvector: Open-Source Vector Similarity Search for PostgreSQL, https:\/\/github.com/pgvector/pgvector.],
-  [Restate Documentation: Durable Execution Engine, https:\/\/docs.restate.dev.],
+  [Android Developers, Guide to app architecture, developer.android.com/topic/architecture.],
+  [Bifrost, Open-Source LLM Gateway, docs.getbifrost.ai.],
+  [Giao Hàng Nhanh, GHN Developer API, api.ghn.vn.],
+  [Giao Hàng Tiết Kiệm, GHTK OpenAPI, docs.giaohangtietkiem.vn.],
+  [OpenAPI Initiative, OpenAPI Specification v3.2.0, spec.openapis.org.],
+  [ParadeDB, Full-Text Search in PostgreSQL, docs.paradedb.com.],
+  [pgvector, Vector Similarity Search for PostgreSQL, github.com/pgvector/pgvector.],
+  [Restate, Durable Execution Engine, docs.restate.dev.],
 )
