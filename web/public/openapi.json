@@ -2205,7 +2205,71 @@
         }
       }
     },
-    "/v1/me/chotot/ads/{list_id}/listing": {
+    "/v1/me/chotot/drafts": {
+      "get": {
+        "operationId": "listChototDrafts",
+        "x-uc": [
+          "UC-LST-04"
+        ],
+        "summary": "The caller's Chợ Tốt imports that wait as drafts.",
+        "description": "Reads ShopNexus only, never Chợ Tốt, so it answers while Chợ Tốt is\ndown. Each item is an import in state draft, with its draft, last\nsaved first. A draft older than 30 days is gone. Empty while no\nprofile is linked, since only a linked account posts a draft.\n",
+        "tags": [
+          "chotot"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The drafts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChototImportList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/me/chotot/drafts/{list_id}": {
+      "delete": {
+        "operationId": "deleteChototDraft",
+        "x-uc": [
+          "UC-LST-04"
+        ],
+        "summary": "Discard an import that waits as a draft.",
+        "description": "Forgets the import, so the listing on Chợ Tốt may be brought over\nagain; the draft's photos expire on their own. Also 204 when no\nimport of that listing waits as a draft.\n",
+        "tags": [
+          "chotot"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ListID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/me/chotot/drafts/{list_id}/listing": {
       "post": {
         "operationId": "postChototDraft",
         "x-uc": [
@@ -2223,14 +2287,7 @@
         ],
         "parameters": [
           {
-            "name": "list_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
+            "$ref": "#/components/parameters/ListID"
           }
         ],
         "requestBody": {
@@ -13384,6 +13441,173 @@
         }
       }
     },
+    "/v1/console/agent/memory": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "get": {
+        "operationId": "listConsoleAgentMemory",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "The notes the console agent keeps about the caller between conversations.",
+        "description": "Every console agent with memory on reads them and changes them through its memory tool. They fit the agent runtime's budget, counted as the model reads them.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentMemory"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "forgetConsoleAgentMemory",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Forget every note the agent keeps about the caller.",
+        "description": "The next message of each conversation tells the agent the notes are gone.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Forgotten."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/console/agent/memory/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentMemoryNoteID"
+        }
+      ],
+      "delete": {
+        "operationId": "forgetConsoleAgentMemoryNote",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Forget one of the caller's notes.",
+        "description": "A forgotten note can be restored for 24 hours, then it is deleted. A note already forgotten answers 204 again.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Forgotten."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentMemoryNoteNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/agent/memory/{id}/restore": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AgentMemoryNoteID"
+        }
+      ],
+      "post": {
+        "operationId": "restoreConsoleAgentMemoryNote",
+        "x-capability": "none",
+        "x-uc": [
+          "UC-MOD-08"
+        ],
+        "summary": "Keep a note the caller or the agent forgot in the last 24 hours again.",
+        "description": "A note that is kept answers as it is.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentMemoryNote"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentMemoryNoteNotFound"
+          },
+          "409": {
+            "description": "The kept notes would not fit the memory's budget with it (agent_memory_full).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/console/agent/turns/{id}": {
       "parameters": [
         {
@@ -13838,8 +14062,8 @@
         "x-uc": [
           "UC-MOD-08"
         ],
-        "summary": "Download a file a member attached to a message to a console agent.",
-        "description": "Anyone who may open the file's conversation may download it, and its\nuploader may until a message names it. It comes as an attachment;\na PNG, JPEG, WebP or GIF image, told from its bytes, comes inline\nwith its image type, for a preview.\n",
+        "summary": "Download a file of a console agent's conversation, one a member attached or one the agent sent.",
+        "description": "Anyone who may open the file's conversation may download it, and its\nuploader may until a message names it. A file the agent sent is the\nconversation's from the start. It comes as an attachment;\na PNG, JPEG, WebP or GIF image, told from its bytes, comes inline\nwith its image type, for a preview.\n",
         "tags": [
           "console",
           "internal"
@@ -13882,7 +14106,7 @@
           "UC-MOD-08"
         ],
         "summary": "Delete a file its uploader attached and has not sent yet.",
-        "description": "A file a message names stays with its conversation.",
+        "description": "A file a message names, or one the agent sent, stays with its conversation.",
         "tags": [
           "console",
           "internal"
@@ -13903,7 +14127,7 @@
             "$ref": "#/components/responses/AgentFileNotFound"
           },
           "409": {
-            "description": "A message names the file already (agent_file_sent).",
+            "description": "A message names the file already, or the agent sent it (agent_file_sent).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15977,6 +16201,7 @@
       "AgentFile": {
         "type": "object",
         "additionalProperties": false,
+        "description": "A file a member attached to a message, or one the agent sent in a turn.",
         "required": [
           "id",
           "name",
@@ -15994,7 +16219,7 @@
           },
           "content_type": {
             "type": "string",
-            "description": "The type told from the file's first bytes, such as application/pdf or image/png."
+            "description": "The type told from the file's first bytes, such as application/pdf\nor image/png; a zip or plain text takes the office or text type its\nname's extension says, such as text/csv.\n"
           },
           "size": {
             "type": "integer",
@@ -16041,6 +16266,97 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AgentHost"
+            }
+          }
+        }
+      },
+      "AgentMemory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "used_bytes",
+          "max_bytes"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "The kept notes, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/AgentMemoryNote"
+            }
+          },
+          "used_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The size of the notes as the model reads them."
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The agent runtime's budget for them; a save that would pass it is refused."
+          }
+        }
+      },
+      "AgentMemoryNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A note the console agent keeps about a staff member between conversations.",
+        "required": [
+          "id",
+          "text",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id the agent reads the note by."
+          },
+          "text": {
+            "type": "string",
+            "description": "One line, at most 200 characters."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AgentMemoryNoteText": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentMemoryUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What one call of the agent's memory tool changed, with each note's text.",
+        "required": [
+          "kept",
+          "forgot"
+        ],
+        "properties": {
+          "kept": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentMemoryNoteText"
+            }
+          },
+          "forgot": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentMemoryNoteText"
             }
           }
         }
@@ -16115,6 +16431,10 @@
           },
           "meta": {
             "$ref": "#/components/schemas/AgentMessageMeta"
+          },
+          "memory_update": {
+            "$ref": "#/components/schemas/AgentMemoryUpdate",
+            "description": "Set on the runtime's notice of a memory update the agent made."
           },
           "compaction": {
             "type": "object",
@@ -16303,7 +16623,7 @@
       },
       "AgentRunEvent": {
         "type": "object",
-        "description": "The data of one server-sent event of a turn, `{seq, type, at, ...}`;\nthe event's `id:` is its seq, counted from 1 per turn. The fields\nbeside seq, type and at are those of the type:\n\n- turn.started: agent {id, name}, model\n- turn.resumed: by, the member who resumed it\n- text.delta, reasoning.delta: delta, the model's text as it streams\n- tool.started: call_id, tool, input\n- tool.finished: call_id, tool, output (what the model reads),\n  is_error\n- step: messages, the AgentMessages the step added to the\n  conversation (the model's message, its commands' outputs, and the\n  steers it read)\n- step.failed: error; the text streamed since the last step is void\n- compacting: the history reached its size limit, or a member asked\n  for a compaction, and the model writes a summary\n- compacted: error, empty once the summary is done; its marker comes\n  in the next step\n- rate_limit: until, error; the model gateway refused for its rate\n  limit and the runtime asks again at until\n- subagent.started: agent, task; the turn started a subagent\n- subagent.step: agent; the subagent finished a step\n- subagent.ended: agent, answer, error\n- approval: approval, an AgentApproval asked for or decided\n- egress.ask: an AgentEgressAsk; a command of the turn waits to reach\n  a host its agent does not list, until a member answers it\n- egress.answered: the AgentEgressAsk as a member, or the turn's end,\n  settled it\n- steer: text, by; a member's steer the runtime took, which a later\n  step carries as a user message once the model reads it. A turn that\n  ends without such a step did not read it\n- turn.pausing: by\n- turn.paused: usage\n- turn.finished: status, stop, error, usage\n\nThe stream ends after turn.paused or turn.finished.\n",
+        "description": "The data of one server-sent event of a turn, `{seq, type, at, ...}`;\nthe event's `id:` is its seq, counted from 1 per turn. The fields\nbeside seq, type and at are those of the type:\n\n- turn.started: agent {id, name}, model\n- turn.resumed: by, the member who resumed it\n- text.delta, reasoning.delta: delta, the model's text as it streams\n- tool.started: call_id, tool, input\n- tool.finished: call_id, tool, output (what the model reads),\n  is_error\n- step: messages, the AgentMessages the step added to the\n  conversation (the model's message, its commands' outputs, and the\n  steers it read)\n- step.failed: error; the text streamed since the last step is void\n- compacting: the history reached its size limit, or a member asked\n  for a compaction, and the model writes a summary\n- compacted: error, empty once the summary is done; its marker comes\n  in the next step\n- rate_limit: until, error; the model gateway refused for its rate\n  limit and the runtime asks again at until\n- subagent.started: agent, task; the turn started a subagent\n- subagent.step: agent; the subagent finished a step\n- subagent.ended: agent, answer, error\n- approval: approval, an AgentApproval asked for or decided\n- egress.ask: an AgentEgressAsk; a command of the turn waits to reach\n  a host its agent does not list, until a member answers it\n- egress.answered: the AgentEgressAsk as a member, or the turn's end,\n  settled it\n- memory.updated: kept, forgot, an AgentMemoryUpdate; the agent's\n  memory tool changed the member's notes\n- file.sent: file, an AgentFile the agent sent the member with\n  files send, which GET /v1/console/agent/files/{id} downloads\n- steer: text, by; a member's steer the runtime took, which a later\n  step carries as a user message once the model reads it. A turn that\n  ends without such a step did not read it\n- turn.pausing: by\n- turn.paused: usage\n- turn.finished: status, stop, error, usage\n\nThe stream ends after turn.paused or turn.finished.\n",
         "required": [
           "seq",
           "type",
@@ -16334,6 +16654,8 @@
               "approval",
               "egress.ask",
               "egress.answered",
+              "memory.updated",
+              "file.sent",
               "steer",
               "turn.pausing",
               "turn.paused",
@@ -16492,6 +16814,13 @@
           "finished_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "files": {
+            "type": "array",
+            "description": "The files the agent sent the member in the turn with files send, oldest first; left out when none.",
+            "items": {
+              "$ref": "#/components/schemas/AgentFile"
+            }
           }
         }
       },
@@ -17064,7 +17393,7 @@
       "AIAgentRuntime": {
         "type": "object",
         "additionalProperties": false,
-        "description": "How a console agent's turns run in the agent runtime, beyond its limits; an app agent's is empty. A field left out takes the runtime's default: the model's effort and temperature, no subagents, no internet.",
+        "description": "How a console agent's turns run in the agent runtime, beyond its limits; an app agent's is empty. A field left out takes the runtime's default: the model's effort and temperature, no subagents, no memory, no internet.",
         "properties": {
           "effort": {
             "type": "string",
@@ -17087,6 +17416,10 @@
           "subagents": {
             "type": "boolean",
             "description": "The agent may start helpers that read and report back, and change nothing."
+          },
+          "memory": {
+            "type": "boolean",
+            "description": "The agent keeps notes about each staff member between conversations, which every agent with memory on reads."
           },
           "egress": {
             "type": "boolean",
@@ -18379,9 +18712,10 @@
           "category_code",
           "condition",
           "specs",
-          "photos"
+          "photos",
+          "expires_at"
         ],
-        "description": "The listing an import could not post, as far as it was filled, for the\nposting form. Its photos are kept for 30 days.\n",
+        "description": "The listing an import could not post, as far as it was filled, for the\nposting form. The draft and its photos are kept for 30 days.\n",
         "properties": {
           "title": {
             "type": "string"
@@ -18418,6 +18752,11 @@
             "items": {
               "$ref": "#/components/schemas/ListingDraftPhoto"
             }
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the draft is gone, 30 days after the import kept it."
           }
         }
       },
@@ -18434,7 +18773,7 @@
           "draft",
           "updated_at"
         ],
-        "description": "What became of bringing one Chợ Tốt listing over. Each listing is\nbrought over once per account: importing it again answers this.\n\n- importing: still running.\n- listed: posted as listing_id, published like any post. review names\n  the fields the import set without the listing on Chợ Tốt stating\n  them (condition, set to used), for the seller to check; it empties\n  once the seller edits the listing.\n- draft: the listing rules refused to post it; review names the fields\n  to fill (from invalid_listing), and missing_spec_keys the specs the\n  category asks for. draft holds what was filled. POST\n  /v1/me/chotot/ads/{list_id}/listing posts it.\n- skipped: not brought over this time; reason says why\n  (listing_cap_reached, account_suspended, phone_required, ad_gone, not_yours,\n  unavailable). It may be imported again.\n- unsupported: never brought over; reason is real_estate, no_item (not\n  one item for sale) or no_photos.\n",
+        "description": "What became of bringing one Chợ Tốt listing over. Each listing is\nbrought over once per account: importing it again answers this.\n\n- importing: still running.\n- listed: posted as listing_id, published like any post. review names\n  the fields the import set without the listing on Chợ Tốt stating\n  them (condition, set to used), for the seller to check; it empties\n  once the seller edits the listing.\n- draft: the listing rules refused to post it; review names the fields\n  to fill (from invalid_listing), and missing_spec_keys the specs the\n  category asks for. draft holds what was filled. POST\n  /v1/me/chotot/drafts/{list_id}/listing posts it, and DELETE\n  /v1/me/chotot/drafts/{list_id} discards it.\n- skipped: not brought over this time; reason says why\n  (listing_cap_reached, account_suspended, phone_required, ad_gone, not_yours,\n  unavailable). It may be imported again.\n- unsupported: never brought over; reason is real_estate, no_item (not\n  one item for sale) or no_photos.\n",
         "properties": {
           "list_id": {
             "type": "integer",
@@ -18579,7 +18918,7 @@
           "imported": {
             "type": "integer",
             "minimum": 0,
-            "description": "The profile's listings brought over and not deleted on ShopNexus, drafts included."
+            "description": "The profile's listings brought over and on ShopNexus as listings, not deleted. Drafts are not counted; GET /v1/me/chotot/drafts lists them."
           },
           "waiting": {
             "type": [
@@ -27831,6 +28170,16 @@
           }
         }
       },
+      "AgentMemoryNoteNotFound": {
+        "description": "No such note of the caller's, or one forgotten more than 24 hours ago (agent_memory_note_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
       "AgentSubjectInvalid": {
         "description": "subject_id without subject_kind, or a new conversation with subject_kind alone (agent_subject_invalid).",
         "content": {
@@ -28050,6 +28399,16 @@
           "maxLength": 260
         }
       },
+      "AgentMemoryNoteID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The note's id, as the agent reads it.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,16}$"
+        }
+      },
       "AgentSecretName": {
         "name": "name",
         "in": "path",
@@ -28193,6 +28552,17 @@
           "minimum": 1,
           "maximum": 100,
           "default": 20
+        }
+      },
+      "ListID": {
+        "name": "list_id",
+        "in": "path",
+        "required": true,
+        "description": "The listing's ID on Chợ Tốt.",
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
         }
       },
       "MonitoringEnd": {
