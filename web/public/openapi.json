@@ -2506,7 +2506,7 @@
             }
           },
           "422": {
-            "description": "A field breaks a rule (invalid_listing, with fields; details.missing_spec_keys when specs the category asks for lack a value), or an upload is not the caller's, not uploaded yet, or already used (invalid_upload).",
+            "description": "A field breaks a rule (invalid_listing, with fields; details.missing_spec_keys when specs the category requires lack a value), or an upload is not the caller's, not uploaded yet, or already used (invalid_upload).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2667,7 +2667,7 @@
             }
           },
           "422": {
-            "description": "A field breaks a rule (invalid_listing, with fields; details.missing_spec_keys when specs the category asks for lack a value), or an added upload is not the caller's, not uploaded yet, or already used (invalid_upload).",
+            "description": "A field breaks a rule (invalid_listing, with fields; details.missing_spec_keys when specs the category requires lack a value), or an added upload is not the caller's, not uploaded yet, or already used (invalid_upload).",
             "content": {
               "application/json": {
                 "schema": {
@@ -18573,7 +18573,7 @@
           },
           "specs": {
             "type": "array",
-            "description": "The specs a listing under it must fill, in order. Empty on a root and on \"Khác\".",
+            "description": "The specs a listing under it shows, in order; those marked required must have a value. Empty on a root and on \"Khác\".",
             "items": {
               "$ref": "#/components/schemas/CategorySpec"
             }
@@ -18643,7 +18643,8 @@
         "additionalProperties": false,
         "required": [
           "key",
-          "name"
+          "name",
+          "required"
         ],
         "properties": {
           "key": {
@@ -18654,6 +18655,10 @@
           "name": {
             "type": "string",
             "description": "In the request's language, as \"Hãng\" or \"Brand\"."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "True when a listing under the category must give this spec a value; the others are suggestions."
           }
         }
       },
@@ -18990,7 +18995,7 @@
           "draft",
           "updated_at"
         ],
-        "description": "What became of bringing one Chợ Tốt listing over. Each listing is\nbrought over once per account: importing it again answers this.\n\n- importing: still running.\n- listed: posted as listing_id, published like any post. review names\n  the fields the import set without the listing on Chợ Tốt stating\n  them (condition, set to used), for the seller to check; it empties\n  once the seller edits the listing.\n- draft: the listing rules refused to post it; review names the fields\n  to fill (from invalid_listing), and missing_spec_keys the specs the\n  category asks for. draft holds what was filled. POST\n  /v1/me/chotot/drafts/{list_id}/listing posts it, and DELETE\n  /v1/me/chotot/drafts/{list_id} discards it.\n- skipped: not brought over this time; reason says why\n  (listing_cap_reached, account_suspended, phone_required, ad_gone, not_yours,\n  unavailable). It may be imported again.\n- unsupported: never brought over; reason is real_estate, no_item (not\n  one item for sale) or no_photos.\n",
+        "description": "What became of bringing one Chợ Tốt listing over. Each listing is\nbrought over once per account: importing it again answers this.\n\n- importing: still running.\n- listed: posted as listing_id, published like any post. review names\n  the fields the import set without the listing on Chợ Tốt stating\n  them (condition, set to used), for the seller to check; it empties\n  once the seller edits the listing.\n- draft: the listing rules refused to post it; review names the fields\n  to fill (from invalid_listing), and missing_spec_keys the specs the\n  category requires. draft holds what was filled. POST\n  /v1/me/chotot/drafts/{list_id}/listing posts it, and DELETE\n  /v1/me/chotot/drafts/{list_id} discards it.\n- skipped: not brought over this time; reason says why\n  (listing_cap_reached, account_suspended, phone_required, ad_gone, not_yours,\n  unavailable). It may be imported again.\n- unsupported: never brought over; reason is real_estate, no_item (not\n  one item for sale) or no_photos.\n",
         "properties": {
           "list_id": {
             "type": "integer",
@@ -21378,7 +21383,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "The keys of the specs the listing's category asks for that it lacks, in the category's order, sent with invalid_listing when field_codes.specs is missing_specs."
+                    "description": "The keys of the specs the listing's category requires that it lacks, in the category's order, sent with invalid_listing when field_codes.specs is missing_specs."
                   },
                   "profile": {
                     "type": "object",
