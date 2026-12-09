@@ -151,7 +151,9 @@ Each import checks that the link still names its profile (`not_yours`) and that 
 
 It then copies the first 10 photos into the seller's uploads. A photo is fetched only from Chợ Tốt's image host, without redirects, at most 15 MB, and only if its first bytes say JPEG, PNG or WebP. A missing or non-image photo is skipped; one the host does not answer gets two tries. Last, it posts through catalog with the import's ID as the idempotency key.
 
-A post refused as `invalid_listing` keeps the import as a draft with the fields to review, its photos kept for 30 days; the seller finishes it with `POST /v1/me/chotot/ads/{list_id}/listing`. Any other refusal skips it.
+A post refused as `invalid_listing` keeps the import as a draft with the fields to review, its photos kept for 30 days. Any other refusal skips it.
+
+The drafts stay in module chotot, since a listing draft's body is each client's own JSON, which the server cannot write. `GET /v1/me/chotot/drafts` lists them, last saved first, each with `expires_at`, from ShopNexus alone, so the Nháp tab of Tin của bạn shows them beside the listing drafts while Chợ Tốt is down; without a link it lists none. The seller finishes one with `POST /v1/me/chotot/drafts/{list_id}/listing`. `DELETE /v1/me/chotot/drafts/{list_id}` forgets the import, so the listing is `importable` again, and always answers 204; the photos expire on their own. The link's `imported` counts listings only, not drafts.
 
 ### Background checks
 

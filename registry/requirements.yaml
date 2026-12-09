@@ -369,12 +369,13 @@ uc:
       4: "Người bán xem các tin đang bán trên Chợ Tốt, mỗi tin kèm tình trạng ở ShopNexus và số chỗ còn trong trần {catalog.MaxOnSale} tin, rồi chọn 1–{chotot.maxConfirms} tin."
       5: "Với mỗi tin, hệ thống kiểm quyền đăng và trần số tin (BR-LST-02), đọc tin và điền biểu mẫu như UC-LST-01 A2, chép ảnh, lấy phường/xã của địa chỉ mặc định (hoặc của tin mới nhất), rồi đăng như UC-LST-01 bước 4–5."
     alt:
-      A1: { at: 5, text: "Tin sai giới hạn (BR-LST-03): tin được giữ làm nháp {chotot.DraftLife} kèm các mục cần xem; người bán điền nốt rồi đăng." }
+      A1: { at: 5, text: "Tin sai giới hạn (BR-LST-03): tin được giữ làm nháp {chotot.DraftLife} kèm các mục cần xem, nằm trong mục Nháp của Tin của bạn cạnh các nháp khác; người bán điền nốt rồi đăng." }
       A2: { at: 3, text: "Trang cá nhân đã liên kết với tài khoản khác: liên kết chuyển sang tài khoản này; tin đã mang sang của tài khoản kia ở lại và thôi theo dõi Chợ Tốt." }
       A3: { at: 3, text: "Mỗi lần kiểm tra: khi bật theo dõi thay đổi, tin đổi giá trên Chợ Tốt thì đổi giá theo, tin Chợ Tốt báo đã gỡ thì bị ẩn; khi bật tự mang tin mới, tin mới đăng được mang sang trong số chỗ còn lại và người bán được báo." }
       A4: { at: 5, text: "Tin mang sang đã bán trên ShopNexus: khi bật nhắc ẩn tin, hệ thống nhắc người bán ẩn tin trên Chợ Tốt." }
       A5: { at: 4, text: "Ứng dụng gửi lại cùng lựa chọn: mỗi tin trả đúng như đang có, không mang sang lần hai.", nfr: NFR-IDEM-01 }
       A6: { at: 3, text: "Người bán đổi cài đặt hoặc hủy liên kết; tin đã mang sang ở lại." }
+      A7: { at: 5, text: "Người bán xóa một nháp mang từ Chợ Tốt: hệ thống quên lượt mang tin đó sang, nên tin lại chọn được ở bước 4; ảnh của nháp tự hết hạn." }
     exc:
       E1: { at: 2, text: Địa chỉ không phải trang cá nhân Chợ Tốt, error: invalid_profile_url }
       E2: { at: 3, text: Chưa xin mã hoặc mã đã hết hạn, error: code_expired }
