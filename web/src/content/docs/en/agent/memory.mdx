@@ -43,12 +43,14 @@ The turn's stream sends `memory.updated` with the notes kept and forgotten, and 
 
 The notes ride on a member's message, in a `<memory>` block before its context, and each set replaces the one before it.
 
+Only a member's own chats read them. A chat about a record is every member's, so it gets no notes and no memory tool.
+
 - **A chat's first message** carries the member's notes, when they have any.
 - **A later message** carries them again only when they changed since the set the model goes by: the newest set a message carried, changed by the updates made in this chat. A note saved in another chat, or forgotten in the console, therefore reaches this chat on its next message.
 - **None left.** When the member forgot every note the model read, the message's context says so once, since an empty set cannot be sent.
 - **A compaction** restates the notes as they were, so the model keeps them after it.
 
-The message is stored as it was sent, notes included, so a later turn replays the same history and the provider's cache keeps working. The conversation's messages in the console never show the notes themselves. In a chat about a record, each member's message carries that member's notes.
+The message is stored as it was sent, notes included, so a later turn replays the same history and the provider's cache keeps working. The conversation's messages in the console never show the notes themselves.
 
 ## A member's own
 
