@@ -1,0 +1,55 @@
+---
+title: Plugins
+description: Claude Code plugins an admin reviews and installs for the org and turns on per console agent, the permission list a review shows, and what a turn gets from one.
+group: A turn
+groupOrder: 2
+order: 11
+audience: [developers, admins]
+type: concept
+readingTime: 5
+updated: 2026-12-10
+related: ["/en/agent/skills", "/en/agent/connectors", "/en/agent/internet", "/en/agent/setup"]
+---
+
+A plugin bundles skills, commands, MCP servers and more for an agent, in [Claude Code's plugin format](https://docs.claude.com/en/docs/claude-code/plugins). An admin reviews one, installs it once for the whole org and turns it on per console agent. The review is the plugin's permission list: what it teaches the agent, the hosts it reaches, the secrets it needs, and what the agent does not run. <Req id="UC-MOD-12" />
+
+## Where a plugin comes from
+
+Admins manage plugins under **Settings › Plugins** in the console.
+
+- **A marketplace** is a GitHub repo with `.claude-plugin/marketplace.json`, such as `anthropics/claude-plugins-official`. The server reads the file at the repo's latest commit and lists its plugins; **Refresh** reads it again. A plugin may live in the marketplace's repo or in a repo of its own, pinned to a commit. Only GitHub repos are read, and an entry with no pinned commit where one is needed is listed as not installable, with why.
+- **An upload** is a zip of a plugin's folder, at most 20 MB.
+
+Reviewing an entry downloads its repo at the pinned commit and keeps only the plugin's folder, at most 50 MB and 5000 files unpacked. Nothing from the plugin runs while the server reads it. A link in a repo's files is left out and listed; a link in a zip refuses the upload.
+
+## The review
+
+The review shows what the plugin would give the agent, as den reads it:
+
+| Part | What the review shows |
+|---|---|
+| Skills | Each skill, named `plugin:skill`, with when to use it and what it takes of the agent's 8 KB skill list. A command becomes a skill too. |
+| Commands it runs | Programs its skills call, such as `npx`. npm packages come through the package proxy, which holds a new version for 7 days. |
+| Hosts it reaches | Hosts its text names. The admin keeps, removes or adds hosts; the agent reaches them without asking. |
+| Secrets it needs | A value field for each secret the plugin names and each sensitive setting. The admin may add more, by environment variable name (`SUPERDESIGN_TOKEN`). |
+| Settings | Values the plugin asks its user for. |
+| Context | Text the plugin would put before the model on every turn, such as an output style, in full. Each is sent only if the admin accepts it, within 8 KB for all of a turn's plugins. |
+| MCP servers | Its http and sse servers, which become connectors. stdio and WebSocket servers are listed as not run. |
+| Not run | Hooks, agents and other parts den has no place for, each with why. |
+
+**Install** accepts it with the hosts, secrets, settings and context chosen. Secrets are sealed at rest and never shown again. A review not installed within 24 hours is deleted. A plugin's name is unique among plugins and skills. Installing, changing and removing a plugin, and turning it on or off for an agent, each write an entry in the audit log.
+
+A new version is reviewed again: the review says which version it replaces, and installing it keeps the secrets whose names still apply.
+
+## What a turn gets
+
+A plugin turned on for an agent gives that agent's turns:
+
+- **Its skills and accepted context**, fixed per chat with the agent's skills at its first turn there ([Skills](/en/agent/skills#how-a-turn-uses-one)), so the prompt cache keeps working. A plugin turned off or removed leaves the chat from its next turn. The model loads a plugin's skill as it loads any, and the runtime fetches the plugin's bundle on a short signed URL, checks its digest and unpacks it read-only.
+- **Its hosts**, reached without asking, even when the agent's internet is otherwise off ([The internet and secrets](/en/agent/internet)).
+- **Its secrets**, as the turn's secrets: environment variables of the sandbox, masked wherever they show. A chat's own secret of the same name wins.
+- **Its MCP servers**, as connectors owned by the plugin ([Connectors](/en/agent/connectors)). They are on for exactly the agents the plugin is on for; on the Connectors page only their tools can be turned on or off. Their tools are gated as any connector's: a read-only tool runs at once, any other waits for a member.
+
+## Bundles and the sweep
+
+Each installed plugin is one bundle in the object store, named by its sha256, as a skill is. The plugins job, every hour, deletes reviews over 24 hours old and the bundles no plugin, review or chat names.

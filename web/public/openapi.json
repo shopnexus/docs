@@ -15424,8 +15424,18 @@
           "404": {
             "$ref": "#/components/responses/AISkillUploadNotFound"
           },
+          "409": {
+            "description": "A plugin has the skill's name (ai_plugin_name_taken).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The new version's line would put an agent that has the skill on past its skill list (ai_skill_list_full).",
+            "description": "The new version's line would put an agent that has the skill on past its skill list, its plugins' skills too (ai_skill_list_full).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15554,7 +15564,7 @@
             }
           },
           "422": {
-            "description": "The agent's skill list would go past catalog_max_bytes (ai_skill_list_full).",
+            "description": "The agent's skill list, its plugins' skills too, would go past catalog_max_bytes (ai_skill_list_full).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15602,6 +15612,895 @@
           },
           "404": {
             "description": "No such skill (ai_skill_not_found), or no such console agent (ai_agent_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "get": {
+        "operationId": "listAIPlugins",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "The org's installed Claude Code plugins, each with the console agents that have it on. Admins only.",
+        "description": "A plugin's skills count in an agent's skill list with its skills, as plugin:skill, and its accepted context counts against context_max_bytes of each turn.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPluginList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/marketplaces": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "get": {
+        "operationId": "listAIPluginMarketplaces",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "The plugin marketplaces added, GitHub repos that list Claude Code plugins. Admins only.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPluginMarketplaceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addAIPluginMarketplace",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Add a GitHub repo as a plugin marketplace. Admins only; each change is a console action.",
+        "description": "The server reads the repo's .claude-plugin/marketplace.json at the commit its default branch is on now, and keeps that commit until a refresh. Nothing is installed.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIPluginMarketplaceNew"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPluginMarketplace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "409": {
+            "description": "The repo is a marketplace already (ai_marketplace_taken).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AIPluginMarketplaceInvalid"
+          },
+          "503": {
+            "$ref": "#/components/responses/AIPluginGitHubUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/marketplaces/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIPluginMarketplaceID"
+        }
+      ],
+      "delete": {
+        "operationId": "removeAIPluginMarketplace",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Remove a plugin marketplace. Admins only; each removal is a console action.",
+        "description": "The plugins installed from it stay installed.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginMarketplaceNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/marketplaces/{id}/refresh": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIPluginMarketplaceID"
+        }
+      ],
+      "post": {
+        "operationId": "refreshAIPluginMarketplace",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Read a plugin marketplace again at its default branch's commit now. Admins only; each refresh is a console action.",
+        "description": "Installed plugins do not change; a newer version installs through its own review.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPluginMarketplace"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginMarketplaceNotFound"
+          },
+          "409": {
+            "description": "The marketplace changed meanwhile (try_again).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AIPluginMarketplaceInvalid"
+          },
+          "503": {
+            "$ref": "#/components/responses/AIPluginGitHubUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/marketplaces/{id}/plugins": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIPluginMarketplaceID"
+        }
+      ],
+      "get": {
+        "operationId": "listAIPluginMarketplacePlugins",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "The plugins a marketplace lists, each installable or why not. Admins only.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPluginEntryList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginMarketplaceNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/reviews": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "post": {
+        "operationId": "reviewAIPlugin",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Read a marketplace's plugin from GitHub for review. Admins only.",
+        "description": "The server downloads the plugin's repo at its pinned commit, within\n2 minutes, reads the plugin's folder (at most 50 MB and 5000 files;\nlinks are left out), packs it and keeps it for review: nothing\nchanges until it is installed. A review not installed within 24\nhours is deleted.\n",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIPluginReviewNew"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kept for review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPluginReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "description": "No such marketplace (ai_marketplace_not_found), or it lists no plugin of that name (ai_plugin_entry_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/AIPluginTooLarge"
+          },
+          "422": {
+            "description": "The plugin has no source on GitHub at a pinned commit (ai_plugin_not_installable, the message says why), or its files are no plugin (ai_plugin_invalid).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/AIPluginGitHubUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/uploads": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        }
+      ],
+      "post": {
+        "operationId": "uploadAIPlugin",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Upload a plugin's folder as a zip for review. Admins only.",
+        "description": "The body is the zip's bytes, at most 20 MB, sent as\napplication/octet-stream; it unpacks to at most 50 MB and 5000 files,\nwith no links. The review is kept as one from a marketplace is.\n",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name, ending in .zip.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Kept for review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPluginReview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/AIPluginTooLarge"
+          },
+          "422": {
+            "description": "The file is no zip of a plugin (ai_plugin_invalid, the message says why).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/reviews/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIPluginReviewID"
+        }
+      ],
+      "get": {
+        "operationId": "getAIPluginReview",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "A plugin kept for review, as it would be installed. Admins only.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPluginReview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginReviewNotFound"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "discardAIPluginReview",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Discard a plugin review without installing it. Admins only.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginReviewNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/reviews/{id}/install": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIPluginReviewID"
+        }
+      ],
+      "post": {
+        "operationId": "installAIPlugin",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Install a reviewed plugin for the org with the hosts, secrets, settings and context allowed. Admins only; each install is a console action.",
+        "description": "A plugin of a new name is on for no agent yet. One whose name is installed is replaced as a new version, on for the same agents; a secret given with no value keeps the one it had. Its http and sse servers at https become connectors it owns, connected at once; local (stdio) servers are not run. Its context reaches turns only as accepted here. A new version counts from an agent's first turn in a conversation.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIPluginInstall"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Installed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPlugin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginReviewNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/AIPluginConflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/AIPluginChoicesInvalid"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIPluginID"
+        }
+      ],
+      "get": {
+        "operationId": "getAIPlugin",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "An installed plugin with its parts, servers and choices. Admins only.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPlugin"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginNotFound"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateAIPlugin",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Change an installed plugin's hosts, secrets, settings or accepted context. Admins only; each change is a console action.",
+        "description": "Each field given replaces the one it has. New secrets or settings connect its servers again. Turns that start after the change use it.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIPluginPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPlugin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/AIPluginConflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/AIPluginChoicesInvalid"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeAIPlugin",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Remove a plugin, with its connectors, from the org and every agent. Admins only; each removal is a console action.",
+        "description": "Conversations already started lose it from their next turn; its secrets are deleted.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIPluginNotFound"
+          }
+        }
+      }
+    },
+    "/v1/console/settings/plugins/{id}/agents/{agent_id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConsoleCSRF"
+        },
+        {
+          "$ref": "#/components/parameters/AIPluginID"
+        },
+        {
+          "name": "agent_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "enableAIPlugin",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Turn a plugin on for a console agent. Admins only; each change is a console action.",
+        "description": "Its connectors reach the agent's turns that start after; its skills, context, hosts and secrets count from the agent's first turn in a conversation. A plugin already on answers as it is.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPlugin"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "description": "No such plugin (ai_plugin_not_found), or no such console agent (ai_agent_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The plugin's skills with the agent's skills and other plugins would pass its skill list (ai_skill_list_full), or its accepted context with the other plugins' would pass a turn's (ai_plugin_context_full).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disableAIPlugin",
+        "x-capability": "none",
+        "x-role": "admin",
+        "x-uc": [
+          "UC-MOD-12"
+        ],
+        "summary": "Turn a plugin off for a console agent. Admins only; each change is a console action.",
+        "description": "Its conversations lose it from their next turn. A plugin already off answers as it is.",
+        "tags": [
+          "console",
+          "internal"
+        ],
+        "security": [
+          {
+            "consoleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIPlugin"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ConsoleForbidden"
+          },
+          "404": {
+            "description": "No such plugin (ai_plugin_not_found), or no such console agent (ai_agent_not_found).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15812,7 +16711,7 @@
             "$ref": "#/components/responses/AIConnectorNotFound"
           },
           "409": {
-            "description": "The connector changed meanwhile (try_again).",
+            "description": "The connector changed meanwhile (try_again), or a plugin owns it and the patch changes more than tools_off (ai_connector_plugin_owned).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15856,6 +16755,9 @@
           },
           "404": {
             "$ref": "#/components/responses/AIConnectorNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/AIConnectorPluginOwned"
           }
         }
       }
@@ -15982,6 +16884,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "$ref": "#/components/responses/AIConnectorPluginOwned"
           }
         }
       },
@@ -16029,6 +16934,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "$ref": "#/components/responses/AIConnectorPluginOwned"
           }
         }
       }
@@ -16659,6 +17567,14 @@
               "ai.connector_delete",
               "ai.connector_enable",
               "ai.connector_disable",
+              "ai.plugin_install",
+              "ai.plugin_update",
+              "ai.plugin_remove",
+              "ai.plugin_enable",
+              "ai.plugin_disable",
+              "ai.marketplace_add",
+              "ai.marketplace_refresh",
+              "ai.marketplace_remove",
               "dashboard.floor",
               "feedback.status",
               "feedback.reply",
@@ -16688,6 +17604,8 @@
                   "ai_settings",
                   "ai_skill",
                   "ai_connector",
+                  "ai_plugin",
+                  "ai_marketplace",
                   "dashboard",
                   "feedback"
                 ]
@@ -16704,7 +17622,7 @@
           },
           "details": {
             "type": "object",
-            "description": "What the action needs beyond its name, such as a suspension's reason and end. Never a secret. The report actions carry resolution_id; listing.hide and listing.unhide carry account_id, the listing's seller. The ai.* actions on a provider or a model carry its name, since their target id is a hash of it."
+            "description": "What the action needs beyond its name, such as a suspension's reason and end. Never a secret. The report actions carry resolution_id; listing.hide and listing.unhide carry account_id, the listing's seller. The ai.* actions on a provider, a model, a skill or a plugin carry its name, since their target id is a hash of it."
           }
         }
       },
@@ -17102,7 +18020,7 @@
           },
           "skills": {
             "type": "array",
-            "description": "The skills each agent of the conversation may use there: fixed at the agent's first turn in it, less those it no longer has on. An agent not listed has none fixed yet, and its own skills apply (ConsoleAgent.skills). A member chooses one as /name at the start of a message.",
+            "description": "The skills each agent of the conversation may use there: fixed at the agent's first turn in it, less those it no longer has on. An agent not listed has none fixed yet, and its own skills apply (ConsoleAgent.skills). A member chooses one as /name at the start of a message; a plugin's skill is named plugin:skill.",
             "items": {
               "$ref": "#/components/schemas/AgentConversationSkills"
             }
@@ -18764,10 +19682,13 @@
           },
           "agents": {
             "type": "array",
-            "description": "The console agents that have it on.",
+            "description": "The console agents that have it on; a plugin's connector is on for the plugin's agents.",
             "items": {
               "$ref": "#/components/schemas/AISkillAgent"
             }
+          },
+          "plugin": {
+            "$ref": "#/components/schemas/AIConnectorPlugin"
           },
           "created_by": {
             "type": "string",
@@ -18881,6 +19802,24 @@
               "minLength": 1,
               "maxLength": 64
             }
+          }
+        }
+      },
+      "AIConnectorPlugin": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The plugin that owns the connector, one of its servers. Only its tools turn on or off here; the plugin's settings own the rest, and it goes with the plugin.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -19131,6 +20070,901 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "AIPlugin": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A Claude Code plugin installed for the org, which an admin turns on per console agent.",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "description",
+          "dialect",
+          "skills",
+          "catalog_bytes",
+          "context",
+          "servers",
+          "settings",
+          "bin",
+          "needs",
+          "notes",
+          "unsupported",
+          "catalog_max_bytes",
+          "context_max_bytes",
+          "digest",
+          "size_bytes",
+          "file_count",
+          "source",
+          "hosts",
+          "secrets",
+          "agents",
+          "installed_by",
+          "installed_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its skills' group, as plugin:skill."
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dialect": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginSkill"
+            }
+          },
+          "catalog_bytes": {
+            "type": "integer"
+          },
+          "context": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginContext"
+            }
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginServer"
+            }
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginSetting"
+            }
+          },
+          "bin": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "needs": {
+            "$ref": "#/components/schemas/AIPluginNeeds"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginPart"
+            }
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginPart"
+            }
+          },
+          "catalog_max_bytes": {
+            "type": "integer"
+          },
+          "context_max_bytes": {
+            "type": "integer"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "file_count": {
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AIPluginOrigin"
+          },
+          "hosts": {
+            "type": "array",
+            "description": "The hosts its turns reach without asking.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "secrets": {
+            "type": "array",
+            "description": "Its secrets, by name, never with their values.",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginSecret"
+            }
+          },
+          "agents": {
+            "type": "array",
+            "description": "The console agents that have it on.",
+            "items": {
+              "$ref": "#/components/schemas/AISkillAgent"
+            }
+          },
+          "installed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "installed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AIPluginContext": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A text the plugin puts before every turn, such as an output style; it reaches turns only once accepted.",
+        "required": [
+          "from",
+          "name",
+          "text",
+          "bytes",
+          "on"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Its file in the plugin, which accepts it in context."
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Whether it is accepted."
+          }
+        }
+      },
+      "AIPluginEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A plugin a marketplace lists.",
+        "required": [
+          "name",
+          "description",
+          "installable"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "homepage": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AIPluginSource"
+          },
+          "installable": {
+            "type": "boolean",
+            "description": "Whether its source is a GitHub repo at a pinned commit, which the server reads."
+          },
+          "why": {
+            "type": "string",
+            "description": "Why it is not installable."
+          },
+          "installed": {
+            "$ref": "#/components/schemas/AIPluginInstalled"
+          }
+        }
+      },
+      "AIPluginEntryList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "In the marketplace's order.",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginEntry"
+            }
+          }
+        }
+      },
+      "AIPluginInstall": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What an admin allows a plugin.",
+        "properties": {
+          "hosts": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "The hosts its turns reach without asking, such as api.example.com, *.example.com or with :port; needs.hosts is a start.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 260
+            }
+          },
+          "secrets": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "The secrets its turns and servers get, by name, beyond the ones it names if need be.",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginSecretValue"
+            }
+          },
+          "settings": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Values of its settings that are not sensitive; one not set takes its default.",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginSettingValue"
+            }
+          },
+          "context": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "The context accepted, by from.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          }
+        }
+      },
+      "AIPluginInstalled": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The installed plugin of the same name.",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "AIPluginList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "catalog_max_bytes",
+          "context_max_bytes"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "By name.",
+            "items": {
+              "$ref": "#/components/schemas/AIPlugin"
+            }
+          },
+          "catalog_max_bytes": {
+            "type": "integer"
+          },
+          "context_max_bytes": {
+            "type": "integer"
+          }
+        }
+      },
+      "AIPluginMarketplace": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A GitHub repo whose .claude-plugin/marketplace.json lists Claude Code plugins, read at one commit.",
+        "required": [
+          "id",
+          "repo",
+          "name",
+          "description",
+          "commit",
+          "plugins",
+          "added_by",
+          "added_at",
+          "refreshed_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repo": {
+            "type": "string",
+            "description": "owner/name on github.com, lowercase."
+          },
+          "name": {
+            "type": "string",
+            "description": "The marketplace's name, as its file gives it."
+          },
+          "description": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "description": "The commit it was read at, until a refresh."
+          },
+          "plugins": {
+            "type": "integer",
+            "description": "How many plugins it lists."
+          },
+          "added_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refreshed_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "refreshed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AIPluginMarketplaceList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "By repo.",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginMarketplace"
+            }
+          }
+        }
+      },
+      "AIPluginMarketplaceNew": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repo"
+        ],
+        "properties": {
+          "repo": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "owner/name, github.com/owner/name or its https://github.com/ address."
+          }
+        }
+      },
+      "AIPluginNeed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "from"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "The part of the plugin that needs it."
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      },
+      "AIPluginNeeds": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What the plugin's parts need beyond the sandbox, as read from its files; the admin may allow more.",
+        "required": [
+          "commands",
+          "hosts",
+          "secrets"
+        ],
+        "properties": {
+          "commands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginNeed"
+            }
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginNeed"
+            }
+          },
+          "secrets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginNeed"
+            }
+          }
+        }
+      },
+      "AIPluginOrigin": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Where an admin took the plugin from.",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "marketplace",
+              "upload"
+            ]
+          },
+          "marketplace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "marketplace": {
+            "type": "string",
+            "description": "The marketplace's repo."
+          },
+          "repo": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "description": "The uploaded zip's name."
+          }
+        }
+      },
+      "AIPluginPart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "part",
+          "text"
+        ],
+        "properties": {
+          "part": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "AIPluginPatch": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AIPluginInstall"
+          },
+          {
+            "minProperties": 1
+          }
+        ]
+      },
+      "AIPluginReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A plugin read for review, as it would be installed.",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "description",
+          "dialect",
+          "skills",
+          "catalog_bytes",
+          "context",
+          "servers",
+          "settings",
+          "bin",
+          "needs",
+          "notes",
+          "unsupported",
+          "catalog_max_bytes",
+          "context_max_bytes",
+          "secrets",
+          "file_count",
+          "size_bytes",
+          "digest",
+          "source",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dialect": {
+            "type": "string",
+            "description": "The harness its files are written for, such as claude-code."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginSkill"
+            }
+          },
+          "catalog_bytes": {
+            "type": "integer",
+            "description": "What its skills take of an agent's skill list together."
+          },
+          "context": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginContext"
+            }
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginServer"
+            }
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginSetting"
+            }
+          },
+          "bin": {
+            "type": "array",
+            "description": "The commands it puts on the sandbox's PATH.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "needs": {
+            "$ref": "#/components/schemas/AIPluginNeeds"
+          },
+          "notes": {
+            "type": "array",
+            "description": "Parts that work differently than in its harness.",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginPart"
+            }
+          },
+          "unsupported": {
+            "type": "array",
+            "description": "Parts left out, such as hooks, subagents and links, and why.",
+            "items": {
+              "$ref": "#/components/schemas/AIPluginPart"
+            }
+          },
+          "catalog_max_bytes": {
+            "type": "integer"
+          },
+          "context_max_bytes": {
+            "type": "integer",
+            "description": "The most accepted context a turn takes, of every plugin together."
+          },
+          "secrets": {
+            "type": "array",
+            "description": "The secrets the plugin names, each a value an admin may give at install.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "file_count": {
+            "type": "integer"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AIPluginOrigin"
+          },
+          "replaces": {
+            "$ref": "#/components/schemas/AIPluginInstalled"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AIPluginReviewNew": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "marketplace_id",
+          "plugin"
+        ],
+        "properties": {
+          "marketplace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plugin": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The plugin's name in the marketplace."
+          }
+        }
+      },
+      "AIPluginSecret": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string",
+            "description": "The value's last 4 characters; absent when it is under 12 characters."
+          }
+        }
+      },
+      "AIPluginSecretValue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 4096,
+            "description": "Sealed and never shown again; leave it out to keep the value the plugin has."
+          }
+        }
+      },
+      "AIPluginServer": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "One of the plugin's MCP servers. An http or sse one at https runs as a connector the plugin owns.",
+        "required": [
+          "name",
+          "transport",
+          "headers",
+          "runs"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "May hold ${VAR}s, which its secrets and settings fill in."
+          },
+          "command": {
+            "type": "array",
+            "description": "A local server's command, which is not run.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "headers": {
+            "type": "array",
+            "description": "The names of the headers it sends.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string",
+            "description": "The command its tools run with, as a connector."
+          },
+          "runs": {
+            "type": "boolean"
+          },
+          "why": {
+            "type": "string",
+            "description": "Why it does not run."
+          },
+          "connector_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its connector, once installed."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "failed"
+            ],
+            "description": "How its connector's last connect went."
+          }
+        }
+      },
+      "AIPluginSetting": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A value the plugin asks for. A sensitive one is given as the secret it names.",
+        "required": [
+          "key",
+          "sensitive"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "default": {
+            "type": "string"
+          },
+          "sensitive": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "string",
+            "description": "The secret a sensitive setting is given as."
+          },
+          "value": {
+            "type": "string",
+            "description": "The value set, of one not sensitive."
+          }
+        }
+      },
+      "AIPluginSettingValue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "value"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
+      "AIPluginSkill": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "from",
+          "when",
+          "requires",
+          "catalog_bytes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A member chooses it in the ask box as /plugin:name."
+          },
+          "from": {
+            "type": "string",
+            "description": "Where in the plugin it comes from, skills/x or commands/x.md."
+          },
+          "when": {
+            "type": "string"
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "catalog_bytes": {
+            "type": "integer",
+            "description": "What its line takes of an agent's skill list."
+          }
+        }
+      },
+      "AIPluginSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Where a plugin's files are, a folder of a GitHub repo at a commit.",
+        "required": [
+          "repo",
+          "path",
+          "sha"
+        ],
+        "properties": {
+          "repo": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "The plugin's folder in the repo; empty for its root."
+          },
+          "sha": {
+            "type": "string"
           }
         }
       },
@@ -21095,7 +22929,7 @@
           },
           "skills": {
             "type": "array",
-            "description": "The skills the agent has on, which its first turn in a conversation fixes there.",
+            "description": "The skills the agent has on, its plugins' as plugin:skill, which its first turn in a conversation fixes there.",
             "items": {
               "$ref": "#/components/schemas/AgentSkillRef"
             }
@@ -29912,6 +31746,16 @@
           }
         }
       },
+      "AIConnectorPluginOwned": {
+        "description": "A plugin owns the connector: it goes with the plugin, on for the plugin's agents (ai_connector_plugin_owned).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
       "AIConnectorTaken": {
         "description": "Another connector has the source this name gives (ai_connector_taken).",
         "content": {
@@ -29924,6 +31768,86 @@
       },
       "AIGatewayUnavailable": {
         "description": "Bifrost cannot be reached (ai_gateway_unavailable). A change is saved and goes to Bifrost when it is back, within 5 minutes.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIPluginChoicesInvalid": {
+        "description": "A choice is refused (ai_plugin_install_invalid, field_codes say which): a host that is no host name, a secret name that is not capitals, digits and _, a value under 8 B or over 4 KB, a setting the plugin lacks or a sensitive one, or context the plugin lacks or past a turn's context. Or an agent with the plugin on would pass its skill list with its skills (ai_skill_list_full), or a turn's context with its other plugins (ai_plugin_context_full).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIPluginConflict": {
+        "description": "A skill has the plugin's name (ai_plugin_name_taken), one of its servers has the source of a connector it does not own (ai_plugin_connector_taken), or the plugin changed meanwhile (try_again).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIPluginGitHubUnavailable": {
+        "description": "GitHub could not be reached or did not answer in time (ai_github_unavailable); try again later.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIPluginMarketplaceInvalid": {
+        "description": "The repo is not on GitHub, or GitHub has no public repo of it with a .claude-plugin/marketplace.json the server reads (ai_marketplace_invalid, the message says why).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIPluginMarketplaceNotFound": {
+        "description": "No such marketplace (ai_marketplace_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIPluginNotFound": {
+        "description": "No such plugin (ai_plugin_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIPluginReviewNotFound": {
+        "description": "No such review: it was installed, discarded or is over 24 hours old (ai_plugin_review_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AIPluginTooLarge": {
+        "description": "The upload is over 20 MB, the repo over 200 MB, or the plugin unpacks to more than 50 MB or 5000 files (ai_plugin_too_large).",
         "content": {
           "application/json": {
             "schema": {
@@ -30171,6 +32095,33 @@
         }
       },
       "AIConnectorID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AIPluginID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AIPluginMarketplaceID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AIPluginReviewID": {
         "name": "id",
         "in": "path",
         "required": true,
