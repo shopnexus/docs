@@ -75,7 +75,7 @@ BM25 scores the phrases. A matching short title scores about 1 to 7 points, and 
 | Fresh | 1.0 within 3 days, 0.5 within 7 |
 | Distance | 1.25 within 2 km, 0.75 within 5, 0.4 within 15 |
 
-A signal's second and third values count 0.5 and 0.33 of its weight. A phrase matches the title at twice its weight, the description and specs at its weight, and title words of 5 letters or more with one typo at half.
+A signal's second and third values count 0.5 and 0.33 of its weight. A phrase matches the title at twice its weight, the description and specs at its weight, and title words of 5 letters or more with one typo at half. A similar-listings search matches the source's title without typos: they matched most of the catalog and tripled its time.
 
 The index holds the title, description and specs twice: as written, and with Vietnamese marks folded away. The raw words match the folded fields, so "xe dap" finds "Xe đạp". The model's rewrite has the marks, so it matches the fields as written.
 
