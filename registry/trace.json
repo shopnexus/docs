@@ -1,7 +1,7 @@
 {
   "server": {
     "repo": "https://github.com/shopnexus/server",
-    "commit": "b5162a25e25a59ab2c08efa7ab07e9f4a19224ae"
+    "commit": "7b38aab26b0cf8560d4ed30e5ab43f97388a955e"
   },
   "refs": {
     "UC-MOD-12": [
@@ -4936,7 +4936,7 @@
       },
       {
         "file": "server/e2e/feedback_test.go",
-        "line": 122,
+        "line": 123,
         "kind": "test",
         "flows": [
           "E1",
@@ -5156,6 +5156,40 @@
       {
         "file": "server/api/paths/feedback.yaml",
         "line": 20,
+        "kind": "api",
+        "flows": []
+      }
+    ],
+    "UC-MOD-06": [
+      {
+        "file": "server/e2e/feedback_test.go",
+        "line": 123,
+        "kind": "test",
+        "flows": [
+          "E1"
+        ]
+      },
+      {
+        "file": "server/internal/agent/service/prompt_test.go",
+        "line": 49,
+        "kind": "test",
+        "flows": []
+      },
+      {
+        "file": "server/internal/agent/service/turns.go",
+        "line": 80,
+        "kind": "code",
+        "flows": []
+      },
+      {
+        "file": "server/api/paths/console_agent.yaml",
+        "line": 50,
+        "kind": "api",
+        "flows": []
+      },
+      {
+        "file": "server/api/paths/console_agent.yaml",
+        "line": 614,
         "kind": "api",
         "flows": []
       }
@@ -13150,13 +13184,16 @@
       }
     },
     "UC-MOD-06": {
-      "code": 0,
-      "tests": 0,
+      "code": 1,
+      "tests": 2,
       "flows": {
         "A1": false,
         "A2": false,
         "A3": false,
-        "A4": false
+        "A4": false,
+        "A5": false,
+        "A6": false,
+        "E1": true
       }
     },
     "UC-MOD-07": {
@@ -13502,6 +13539,10 @@
     ],
     "UC-MOD-05": [
       "GET /v1/console/actions"
+    ],
+    "UC-MOD-06": [
+      "POST /v1/console/agent/conversations",
+      "POST /v1/console/agent/conversations/{id}/turns"
     ],
     "UC-MOD-08": [
       "DELETE /v1/console/agent/conversations/{id}",

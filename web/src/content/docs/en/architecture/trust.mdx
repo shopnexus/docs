@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-10
 related: ["/en/marketplace/trust-and-sanctions", "/en/marketplace/moderation", "/en/architecture/deal", "/en/architecture/chat", "/en/architecture/console", "/en/architecture/screens"]
 ---
 
@@ -118,7 +118,7 @@ stateDiagram-v2
 
 Each action locks the account and writes its audit entry (`report.dismiss`, `report.resolve`, `report.reopen`) in the same transaction. A retried dismiss or resolve that finds the case already closed with the same outcome answers that case instead of 409. The ShopNexus system account cannot be a case (`account_is_system`).
 
-The console agent can read a case and answer questions about it. It changes nothing on its own: a change it asks for runs only after a staff member approves it (<Req id="BR-MOD-03" />).
+The console agent reads a case only when a staff member asks. **Ask the agent** on the case opens a new chat of their own with the case mentioned, and the agent answers with evidence and a suggested action. It changes nothing on its own: a change it asks for runs only after a staff member approves it (<Req id="BR-MOD-03" />, <Req id="UC-MOD-06" />).
 
 ### Sanctions
 

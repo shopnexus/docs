@@ -11,7 +11,7 @@ updated: 2026-12-10
 related: ["/en/agent/a-question", "/en/agent/tools", "/en/agent/approvals", "/en/architecture/console"]
 ---
 
-A console member opens an account, a ticket or a chat of their own and asks the agent a question in plain words. The agent works in a sandbox of its own. It reads and changes ShopNexus through the console's own API, with a command-line tool called `shopnexus`, as the member who asked. It answers in Markdown: text, tables, record chips, diagrams, charts and quick replies. <Req id="UC-MOD-08" />
+A console member opens an account, a ticket or a chat of their own and asks the agent a question in plain words. On a report case, a feedback item, an order or a listing, **Ask the agent** opens a new chat of their own with that record mentioned, and the member types the question. The agent works in a sandbox of its own. It reads and changes ShopNexus through the console's own API, with a command-line tool called `shopnexus`, as the member who asked. It answers in Markdown: text, tables, record chips, diagrams, charts and quick replies. <Req id="UC-MOD-08" />
 
 <DoDont
   doTitle="The agent can"
@@ -82,10 +82,10 @@ A member can ask for a file instead of an answer to read: an Excel report, a PDF
 
 A chat holds questions and their answers, and it comes in two kinds.
 
-- **Shared.** An account or a ticket has one chat, shared by every member who opens it, so the next shift sees what was asked. The first member to ask makes it. An account's report case and its feedback open the account's chat. Only an admin renames or deletes a shared chat (`403 agent_forbidden` otherwise).
-- **Own.** A chat with no record belongs to the member who opened it, and nobody else sees it. An order's or a listing's **Ask the agent** opens a new one with the record already named. The member renames or deletes their own chats; an admin can too.
+- **Shared.** An account or a ticket has one chat, shared by every member who opens it, so the next shift sees what was asked. The first member to ask makes it. Only an admin renames or deletes a shared chat (`403 agent_forbidden` otherwise).
+- **Own.** A chat with no record belongs to the member who opened it, and nobody else sees it. **Ask the agent** on a report case, a feedback item, an order or a listing opens a new one with the record already mentioned; a report case is about an account, so it has no shared chat of its own. The member renames or deletes their own chats; an admin can too.
 
-A chat with a turn running cannot be deleted (`409 agent_turn_in_progress`). A chat with no activity for 180 days is deleted with everything in it. <Req id="NFR-PRIV-02" />
+A chat with a turn running cannot be deleted (`409 agent_turn_in_progress`). A chat with no activity for 180 days is deleted with everything in it. <Req id="NFR-PRIV-02" /> <Req id="UC-MOD-06" />
 
 ## Pages in this tab
 

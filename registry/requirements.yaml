@@ -864,7 +864,7 @@ uc:
       A2: { at: 4, text: "Điều phối viên mở lại ca đã đóng; báo cáo của ca về lại ca đang mở, trừ báo cáo mà người báo đã báo lại cùng đối tượng." }
       A3: { at: 3, text: "Điều phối viên gỡ ẩn tin hoặc gỡ tạm khóa; tạm khóa có ngày hết hạn tự hết khi tới ngày. Tin bị nhân viên ẩn thì người bán không tự hiện lại được." }
       A4: { at: 4, text: "Gửi lại thao tác đóng ca khi ca đã đóng cùng kết quả: hệ thống trả ca đó và không ghi thêm.", nfr: NFR-IDEM-01 }
-      A5: { at: 2, text: "Điều phối viên hỏi trợ lý AI về tài khoản của ca (UC-MOD-08); mọi thao tác vẫn do điều phối viên bấm.", br: BR-MOD-03 }
+      A5: { at: 2, text: "Điều phối viên hỏi trợ lý AI với ca đã nhắc sẵn (UC-MOD-06); mọi thay đổi vẫn do điều phối viên bấm hoặc duyệt.", br: BR-MOD-03 }
     exc:
       E1: { at: 2, text: "Tài khoản chưa từng bị báo cáo", error: report_case_not_found }
       E2: { at: 4, text: "Tài khoản không còn ca đang mở", error: report_case_not_open }
@@ -923,27 +923,32 @@ uc:
     notes: "Lần đăng nhập thành công nằm trong bảng phiên, lần bị từ chối nằm trong nhật ký bảo mật; phần trợ lý AI đọc dữ liệu cá nhân được ghi riêng (NFR-PRIV-02)."
 
   - id: UC-MOD-06
-    status: planned
-    title: { vi: "Xử lý ca báo cáo với đề xuất của trợ lý AI", en: "Handle a report case with the agent's proposal" }
+    status: done
+    title: { vi: "Hỏi trợ lý AI ngay trên một ca báo cáo hoặc góp ý", en: "Ask the agent from a report case or a feedback item" }
+    short: { vi: "Hỏi trợ lý AI từ một bản ghi" }
     actors: [moderator]
     secondary: [llm]
     fr: [FR-MOD-03]
     br: [BR-MOD-01, BR-MOD-03]
-    nfr: [NFR-PRIV-02, NFR-PERF-02, NFR-DUR-01]
-    pre: "Có ít nhất một báo cáo đang mở về một tài khoản; điều phối viên đã đăng nhập trang điều hành."
-    post: "Đề xuất được làm theo, sửa hoặc bỏ; mọi thay đổi do điều phối viên bấm và được ghi nhật ký kiểm toán."
+    nfr: [NFR-PRIV-02, NFR-PERF-02]
+    api: ["POST /v1/console/agent/conversations", "POST /v1/console/agent/conversations/{id}/turns"]
+    pre: "Điều phối viên đã đăng nhập trang điều hành (UC-MOD-10) và đang mở một ca báo cáo hoặc một góp ý."
+    post: "Điều phối viên có câu trả lời về đúng bản ghi đó; mọi thay đổi do điều phối viên bấm hoặc duyệt và được ghi nhật ký kiểm toán (UC-SHR-02)."
     main:
-      1: "Báo cáo mới tới; hệ thống gom báo cáo theo tài khoản bị báo thành một ca và cho trợ lý AI đọc ca ở nền."
-      2: "Trợ lý AI đọc tin, ảnh giống nhau, giá tham khảo, các cuộc trò chuyện bị báo và lịch sử tài khoản bằng các công cụ chỉ đọc, rồi ghi bằng chứng và một đề xuất (ẩn tin, tạm khóa, nhắn người mua)."
-      3: "Điều phối viên mở ca, xem bằng chứng và đề xuất, tick hoặc bỏ tick từng dòng."
-      4: "Điều phối viên bấm làm theo; trang điều hành gọi các thao tác của mình, mỗi thao tác một dòng nhật ký."
-      5: "Khối đề xuất chuyển thành đã làm, ghi người làm và thời điểm, kèm Hoàn tác."
+      1: "Điều phối viên bấm Hỏi trợ lý AI trên trang của bản ghi; trang điều hành mở một cuộc trò chuyện riêng mới, ô hỏi đã nhắc sẵn bản ghi."
+      2: "Điều phối viên tự gõ câu hỏi và gửi; hệ thống mở lượt hỏi như UC-MOD-08."
+      3: "Trợ lý AI đọc bản ghi và những gì liên quan qua API của trang điều hành (ca báo cáo, góp ý cùng nhóm góp ý trùng, tài khoản, tin, đơn), rồi trả lời kèm bằng chứng và một hướng xử lý gợi ý; mỗi bản ghi trong câu trả lời là một chip mở lại được bản ghi."
+      4: "Điều phối viên tự xử lý bằng các nút của trang điều hành (ẩn tin, tạm khóa, đóng ca, đặt trạng thái hoặc trả lời góp ý)."
     alt:
-      A1: { at: 3, text: "Điều phối viên nhắn để trợ lý AI sửa đề xuất; trợ lý AI trả lời bằng bản kế tiếp, bản cũ thu gọn." }
-      A2: { at: 3, text: "Điều phối viên chọn Không vi phạm; ca đóng, không thao tác nào trên tài khoản." }
-      A3: { at: 5, text: "Điều phối viên bấm Hoàn tác; hệ thống làm ngược từng thao tác, bỏ qua thao tác đã đổi từ trước, tin đã gửi cho người mua giữ nguyên." }
-      A4: { at: 2, text: "Ca liên quan một nhóm tài khoản: trợ lý AI vẽ đồ thị liên kết và đề xuất cho cả nhóm." }
-    notes: "Trợ lý AI không có quyền ghi; một chỉ dẫn lẫn trong tin nhắn của người dùng chỉ có thể làm sai đề xuất. Hôm nay ca báo cáo đã có (UC-MOD-02) và trợ lý AI đã đọc được ca khi được hỏi (UC-MOD-08); phần đọc ở nền, khối đề xuất, làm theo và hoàn tác chưa làm."
+      A1: { status: retired, at: 3, text: "Nhắn để trợ lý AI sửa khối đề xuất. Đã bỏ cùng khối đề xuất; điều phối viên hỏi tiếp trong cuộc trò chuyện." }
+      A2: { status: retired, at: 3, text: "Chọn Không vi phạm trong khối đề xuất. Đã bỏ; nút đóng ca của UC-MOD-02 làm việc này." }
+      A3: { status: retired, at: 4, text: "Hoàn tác các thao tác đã làm theo đề xuất. Đã bỏ cùng khối đề xuất." }
+      A4: { status: retired, at: 3, text: "Đồ thị liên kết và đề xuất cho cả nhóm tài khoản. Đã bỏ." }
+      A5: { at: 2, text: "Điều phối viên gõ @ để nhắc thêm bản ghi khác (phiếu hỗ trợ, tài khoản, đơn, tin, ca báo cáo, góp ý) trong cùng câu hỏi." }
+      A6: { at: 4, text: "Điều phối viên nhờ trợ lý AI làm thay: thay đổi trợ lý AI đề nghị chờ một nhân viên duyệt như UC-MOD-08 A4.", br: BR-MOD-03 }
+    exc:
+      E1: { at: 3, text: "Bản ghi đã nhắc không còn (góp ý của tài khoản đã xóa): API báo không tìm thấy và trợ lý AI nói vậy trong câu trả lời", error: feedback_not_found }
+    notes: "Không có gì chạy ở nền: trợ lý AI chỉ đọc khi điều phối viên hỏi, không ghi khối đề xuất, không có nút làm theo hay hoàn tác. Cuộc trò chuyện, lượt chạy và duyệt thay đổi là của UC-MOD-08. Một chỉ dẫn lẫn trong tin nhắn hay góp ý của người dùng chỉ có thể làm sai câu trả lời hoặc một đề nghị mà nhân viên đọc rồi từ chối."
   - id: UC-MOD-07
     status: planned
     title: { vi: "Trả lời phiếu hỗ trợ bằng câu trả lời trợ lý AI soạn", en: "Answer a ticket with the agent's reply" }
@@ -1242,7 +1247,7 @@ fr:
   - { id: FR-TRS-04, module: Uy tín, uc: [UC-DEAL-01], text: { vi: "Cảnh báo dấu hiệu lừa đảo trong cuộc trò chuyện; người dùng tắt được cảnh báo" } }
   - { id: FR-MOD-01, was: [REQ-20], module: "Uy tín, Nhân viên", uc: [UC-MOD-01, UC-MOD-02], text: { vi: "Báo cáo vi phạm; nhân viên xử lý theo ca, ẩn tin và tạm khóa tài khoản" } }
   - { id: FR-MOD-02, was: [REQ-22], module: Nhân viên, uc: [UC-MOD-04, UC-MOD-05, UC-MOD-10, UC-SHR-02], text: { vi: "Quản lý tài khoản nhân viên, đăng nhập riêng vào trang điều hành bằng mật khẩu và TOTP, mở bảng theo dõi vận hành, nhật ký kiểm toán" } }
-  - { id: FR-MOD-03, module: "Nhân viên, AI", uc: [UC-MOD-06, UC-MOD-07, UC-MOD-08], text: { vi: "Trợ lý AI của trang điều hành đọc ca báo cáo, phiếu hỗ trợ và tài khoản, trả lời kèm bằng chứng; nhân viên điều khiển lượt chạy (dừng, tiếp tục, gõ thêm chỉ dẫn). Đề xuất thao tác, câu trả lời soạn sẵn và hoàn tác là phần dự kiến (UC-MOD-06, UC-MOD-07)" } }
+  - { id: FR-MOD-03, module: "Nhân viên, AI", uc: [UC-MOD-06, UC-MOD-07, UC-MOD-08], text: { vi: "Trợ lý AI của trang điều hành đọc ca báo cáo, góp ý, phiếu hỗ trợ và tài khoản khi nhân viên hỏi, trả lời kèm bằng chứng; nhân viên mở trợ lý AI từ trang của một bản ghi với bản ghi nhắc sẵn, điều khiển lượt chạy (dừng, tiếp tục, gõ thêm chỉ dẫn) và duyệt thay đổi trợ lý AI đề nghị. Câu trả lời soạn sẵn cho phiếu hỗ trợ là phần dự kiến (UC-MOD-07)" } }
   - { id: FR-MOD-04, module: Hỗ trợ, uc: [UC-MOD-09, UC-MOD-07], text: { vi: "Phiếu hỗ trợ là một cuộc trò chuyện giữa người dùng và hệ thống; nhân viên trả lời trên trang điều hành" } }
   - { id: FR-MOD-05, module: Góp ý, uc: [UC-MOD-11], text: { vi: "Người dùng gửi góp ý kèm ảnh chụp màn hình; nhân viên gộp góp ý trùng, đặt trạng thái và trả lời, người dùng nhận thông báo đẩy" } }
   - { id: FR-MOD-06, module: "AI, Nhân viên", uc: [UC-MOD-12], text: { vi: "Quản trị viên đặt mô hình, thẻ, giá, ngân sách tháng và giới hạn của từng agent; máy chủ ghi chính sách vào cổng AI" } }

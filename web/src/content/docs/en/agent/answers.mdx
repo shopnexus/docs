@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: reference
 readingTime: 3
-updated: 2026-12-09
+updated: 2026-12-10
 related: ["/en/agent/a-question", "/en/agent/tools", "/en/agent/files-sent", "/en/agent/monitoring"]
 ---
 
@@ -18,7 +18,7 @@ The agent writes its answer as Markdown, and the console renders it. The server 
 | In the answer | Written as | The console shows |
 |---|---|---|
 | Text and tables | Markdown | Rendered text and tables. |
-| A record | `[its name](kind:id)`, the kind being `account`, `ticket`, `order`, `listing` or `report` | A chip that previews the record on hover and opens it on a click. |
+| A record | `[its name](kind:id)`, the kind being `account`, `ticket`, `order`, `listing`, `report` or `feedback` | A chip that previews the record on hover and opens it on a click. |
 | A diagram | a ` ```mermaid ` block, a flowchart drawn top to bottom with at most about 12 short nodes | The diagram, drawn in the console's colours. One too wide for the column scrolls sideways and opens full size. |
 | A chart | a ` ```vega-lite ` block of Vega-Lite JSON, data inline and no styling | The chart, styled by the console. |
 | Quick replies | a ` ```options ` block at the end, one reply per line | A button per reply; the one picked comes back as the member's next message. |
@@ -43,7 +43,7 @@ A change the agent asked for shows as a card under the answer, with **Approve** 
 
 ## What a member writes
 
-- **`@` names a record.** Typing `@` opens a menu of tickets, accounts, orders, listings and report cases. The record goes into the question as `[Name](kind:id)`, the same form the agent writes, and shows as a chip.
+- **`@` names a record.** Typing `@` opens a menu of tickets, accounts, orders, listings, report cases and feedback items. The record goes into the question as `[Name](kind:id)`, the same form the agent writes, and shows as a chip.
 - **`/` runs a command.** Every chat has `/compact`, which sums up the chat, and `/btw`, which asks aside of it ([Compact and ask aside](/en/agent/control#compact-and-ask-aside)). A page may add its own. A ticket's chat has `/reply`, which asks the agent for a reply and puts it in the ticket's reply box, and `/summary`, which asks for a handoff summary. A page's command only writes a question for the agent; it calls nothing by itself.
 - **Files.** A member picks, pastes or drops files into the ask box ([Files a member attaches](/en/agent/files)).
 - **The key button.** It holds the chat's secrets and the hosts allowed in it ([The internet and secrets](/en/agent/internet#secrets)).
