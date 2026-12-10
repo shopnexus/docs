@@ -76,7 +76,7 @@ Every test and subtest runs in parallel, and the linter enforces it. A test that
 ## Outside `make test`
 
 - `make search-eval` runs the search sample set against the real models and prints recall@10 and nDCG@10 per query. It needs the models (`make models`) and a model API key.
-- `make loadtest` runs the k6 load test in `server/loadtest` against a running server. `make loadtest-sessions` signs in the sessions it uses first. Its README lists the profiles.
+- `make loadtest` runs the k6 load test in `server/loadtest` against a running server. `make loadtest-sessions` signs in the sessions it uses first. Its README lists the profiles. `make loadtest-capacity` raises the concurrent users in steps and prints the most whose p95 still met the targets.
 
 ## CI
 

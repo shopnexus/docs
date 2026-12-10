@@ -72,7 +72,7 @@ Mọi test và subtest đều chạy song song, và linter bắt buộc điều 
 ## Ngoài `make test`
 
 - `make search-eval` chạy bộ mẫu tìm kiếm với các mô hình thật và in recall@10 và nDCG@10 cho từng câu truy vấn. Nó cần các mô hình (`make models`) và một API key của mô hình.
-- `make loadtest` chạy load test k6 trong `server/loadtest` với một server đang chạy. `make loadtest-sessions` đăng nhập trước các phiên mà nó dùng. README của nó liệt kê các profile.
+- `make loadtest` chạy load test k6 trong `server/loadtest` với một server đang chạy. `make loadtest-sessions` đăng nhập trước các phiên mà nó dùng. README của nó liệt kê các profile. `make loadtest-capacity` tăng số người dùng đồng thời theo từng bậc và in ra mức cao nhất mà p95 vẫn đạt mục tiêu.
 
 ## CI
 
