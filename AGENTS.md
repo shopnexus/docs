@@ -62,5 +62,8 @@ root and font paths the documents need. PDFs land in `typst/out/`.
   `common/info.typ`, colours and diagram helpers from `common/tokens.typ`;
   never redefine them in a chapter.
 - A diagram is fletcher inside `fig(caption, …)`, so it lands in the list of
-  figures. The reports print in black and white, so they stay grayscale.
+  figures. The final report's architecture and module figures are SVG
+  instead: `common/figs/*.mjs` writes them to `common/assets/figs/` with
+  `make figs` (muted tints, Be Vietnam Pro), and the chapter shows each in
+  a `figure` of kind image. Other diagrams stay grayscale.
 - Verification is `make all` compiling with no warnings.

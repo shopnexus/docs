@@ -8,7 +8,7 @@ TUAN    := $(wildcard bao-cao-tuan/*.typ)
 DINH_KY := dinh-ky/dinh-ky-1/main.typ dinh-ky/dinh-ky-2/main.typ
 CUOI    := bao-cao-cuoi/main.typ
 
-.PHONY: help all tuan dinh-ky cuoi slide watch clean
+.PHONY: help all tuan dinh-ky cuoi slide figs watch clean
 
 help:
 	@echo "make all       mọi báo cáo"
@@ -16,9 +16,14 @@ help:
 	@echo "make dinh-ky   2 báo cáo định kỳ"
 	@echo "make cuoi      báo cáo cuối"
 	@echo "make slide     slide thuyết trình"
+	@echo "make figs      vẽ lại các hình SVG (common/figs, cần bun)"
 	@echo "make watch SRC=bao-cao-cuoi/main.typ"
 
 all: tuan dinh-ky cuoi slide
+
+# Hình SVG: mỗi common/figs/*.mjs (trừ draw.mjs) ghi một SVG vào common/assets/figs/.
+figs:
+	cd common/figs && for f in *.mjs; do [ $$f = draw.mjs ] || bun $$f || exit 1; done
 
 $(OUT):
 	mkdir -p $(OUT)

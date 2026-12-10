@@ -3,7 +3,7 @@
 //  Dùng chung cho cả 3 loại báo cáo: tuần, định kỳ, cuối.
 // ============================================================
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, node, edge
-#import fletcher.shapes: diamond, pill, circle, hexagon
+#import fletcher.shapes: diamond, pill, circle, hexagon, cylinder
 
 // ---- Font -------------------------------------------------
 #let font-body = "TeX Gyre Termes"
@@ -22,11 +22,11 @@
 #let blue-l   = rgb("#FFFFFF")   // nền process -> trắng
 #let blue-s   = rgb("#4D4D4D")   // viền        -> xám
 #let teal     = rgb("#4D4D4D")
-#let teal-l   = rgb("#ECECEC")   // nền terminal -> xám nhạt
+#let teal-l   = rgb("#FFFFFF")   // nền terminal -> trắng (sơ đồ không tô nền)
 #let amber    = rgb("#4D4D4D")
 #let amber-l  = rgb("#FFFFFF")   // nền decision -> trắng
 #let green    = rgb("#4D4D4D")
-#let green-l  = rgb("#ECECEC")
+#let green-l  = rgb("#FFFFFF")
 #let red      = rgb("#4D4D4D")
 #let red-l    = rgb("#FFFFFF")
 #let muted    = rgb("#666666")
@@ -42,10 +42,25 @@
 #let ng(p, b, ..a)    = node(p, b, fill: green-l, stroke: 1pt + green, ..a)
 #let nr(p, b, ..a)    = node(p, b, fill: white,
                              stroke: (paint: ink, thickness: 0.9pt, dash: "dashed"), ..a)
-#let ncore(p, b, ..a) = node(p, text(weight: 700, b), fill: rgb("#E4E4E4"),
-                             stroke: 1pt + ink, corner-radius: 5pt, extrude: (0, 3), ..a)
+// Thành phần chính: cùng kiểu với np, không viền kép, không in đậm.
+#let ncore(p, b, ..a) = node(p, b, fill: white, stroke: 1pt + blue-s, ..a)
 #let nact(p, b, ..a)  = node(p, text(size: 8pt, b), shape: circle,
                              fill: teal-l, stroke: 1pt + teal, ..a)
+
+// ---- Bộ ký hiệu chung ------------------------------------
+// Mọi nút nền trắng, viền đơn; hình dạng mang nghĩa (theo UML):
+//   np        thành phần của hệ thống (chữ nhật góc nhỏ)
+//   nr        hệ thống bên ngoài (viền nét đứt)
+//   nstore    kho dữ liệu (hình trụ)
+//   naction   hành động trong lược đồ hoạt động (chữ nhật bo tròn)
+//   nt        trạng thái trong lược đồ trạng thái (bo tròn hai đầu)
+//   nd        rẽ nhánh (hình thoi); nstart, nend: điểm bắt đầu, kết thúc
+#let nstore(p, b, ..a)  = node(p, b, shape: cylinder, fill: white, stroke: 1pt + blue-s, ..a)
+#let naction(p, b, ..a) = node(p, b, fill: white, stroke: 1pt + blue-s, corner-radius: 9pt, ..a)
+#let nstart(p, ..a) = node(p, none, shape: circle, fill: ink, stroke: none,
+                           width: 9pt, height: 9pt, inset: 0pt, ..a)
+#let nend(p, ..a) = node(p, std.circle(radius: 3pt, fill: ink, stroke: none), shape: circle,
+                         fill: white, stroke: 1pt + ink, width: 11pt, height: 11pt, inset: 0pt, ..a)
 
 // Nhãn cỡ nhỏ trên cạnh sơ đồ. Đặt ở đây thay vì trong một chương vì cả sơ đồ
 // lớp, sơ đồ kiến trúc và sơ đồ phụ thuộc đều cần đúng một cỡ chữ nhãn.
@@ -100,14 +115,6 @@
   kind: image,
 )
 
-// Nhãn thông điệp: nền trắng để không dính vào đường sinh nét đứt,
-  // cỡ chữ theo tỉ lệ cỡ nền của sơ đồ nên chỉ cần một chỗ để phóng to.
-  #let lbl(body) = box(fill: white, inset: (x: 3.5pt, y: 2pt), text(size: 0.7em, body))
-  #let msg(a, b, y, l)  = edge((a, y), (b, y), "-|>", lbl(l))
-  #let rmsg(a, b, y, l) = edge((a, y), (b, y), "-|>", stroke: (dash: "dashed"), lbl(l))
-  #let step(a, y, l)    = ng((a, y), text(size: 0.7em, l))
-  #let durable(a, y, l) = nt((a, y), text(size: 0.7em, l))
-
 // ---- Sơ đồ xoay ngang, chiếm trọn một trang ---------------
   // Cạnh dài của trang thành BỀ NGANG của sơ đồ.
   // goc: 90deg xoay theo chiều kim đồng hồ; -90deg lật chiều đọc.
@@ -146,8 +153,8 @@
   }))
 
 // Thực thể ERD (ký hiệu chân quạ): #nent((0,0), <e-order>, [ORDER])
-#let nent(p, nm, title) = node(p, text(weight: 700, size: 8.5pt, title),
-                               shape: pill, fill: blue-l, stroke: 1pt + blue-s, name: nm)
+#let nent(p, nm, title) = node(p, text(size: 8.5pt, title),
+                               fill: white, stroke: 1pt + blue-s, name: nm)
 
 // ---- Vùng ngữ cảnh cho BẢN ĐỒ NGỮ CẢNH GIỚI HẠN ----------
 // Mỗi vùng là một ngữ cảnh giới hạn: ngăn trên ghi tên ngữ cảnh, ngăn dưới liệt kê
@@ -185,13 +192,44 @@
 // Đường sinh (lifeline) dạng nét đứt cho n đối tượng đặt ở hàng y = 0
 #let lifelines(n, y0: 0.4, y1: 10) = range(n).map(i =>
   edge((i, y0), (i, y1), stroke: (paint: hairline, dash: "dashed")))
-// Thông điệp gọi (liền) và thông điệp trả về (nét đứt)
-#let msg(a, b, y, lbl) = edge((a, y), (b, y), "-|>", text(size: 7pt, lbl))
-#let rmsg(a, b, y, lbl) = edge((a, y), (b, y), "-|>",
-  stroke: (dash: "dashed"), text(size: 7pt, lbl))
-// Ghi chú trên đường sinh: mốc durable (nt) hoặc bước thực thi (ng)
+// UML: lời gọi là nét liền đầu tam giác đặc, trả về là nét đứt đầu mở,
+// việc một đối tượng tự làm là thông điệp tự gọi vòng về chính đường sinh.
+#let _mlbl(l) = box(fill: white, inset: (x: 2pt, y: 1pt), text(size: 8pt, l))
+#let msg(a, b, y, lbl) = edge((a, y), (b, y), "-|>", _mlbl(lbl))
+#let rmsg(a, b, y, lbl) = edge((a, y), (b, y), "->", stroke: (dash: "dashed"), _mlbl(lbl))
+#let selfmsg(a, y, lbl) = edge((a, y - 0.22), (a + 0.16, y - 0.22), (a + 0.16, y + 0.22), (a, y + 0.22),
+  "-|>", align(left, text(size: 8pt, lbl)), label-pos: 0.5, label-side: left,
+  label-anchor: "west", label-sep: 3pt, label-fill: false)
+// Cũ, chỉ các báo cáo định kỳ còn dùng; báo cáo cuối dùng selfmsg.
 #let step(a, y, lbl) = ng((a, y), text(size: 7pt, lbl))
 #let durable(a, y, lbl) = nt((a, y), text(size: 7pt, lbl))
+
+// Sơ đồ trình tự vẽ bằng chronos (ký hiệu UML như PlantUML). Khung alt/opt/loop: nền rất nhạt, viền xám mảnh; đường sinh và thanh kích hoạt
+// xám để mũi tên thông điệp là nét đậm nhất. Nhãn điều kiện (seq-if) có nền riêng
+// để thanh kích hoạt không cắt chữ.
+#import "@preview/chronos:0.3.0"
+#import "@preview/cetz:0.4.2" as seq-cetz
+#let seq-head = luma(240)
+#let seq-bg = luma(247)
+#let seq-bar = (fill: luma(232), stroke: luma(120) + 0.6pt)
+#let seq-par(name, title, sub: none) = chronos._par(
+  name, color: seq-head,
+  display-name: if sub == none { title } else { [#title \ #text(size: 7.5pt)[#sub]] },
+  line-stroke: (dash: "dashed", paint: luma(165), thickness: 0.5pt),
+)
+#let seq-if(it) = box(fill: seq-bg, inset: (x: 1.5pt, y: 0.5pt), it)
+#let seqfig(cap, body) = figure(
+  block(width: 100%, radius: 8pt, fill: soft, stroke: 1pt + hairline, inset: 7pt, {
+    set text(size: 9pt)
+    let style = seq-cetz.draw.set-style(
+      rect: (fill: luma(0).transparentize(97%), stroke: luma(140) + 0.6pt),
+      line: (stroke: luma(140) + 0.6pt),
+    )
+    chronos.diagram(width: 100%, (..style,) + body)
+  }),
+  caption: cap,
+  kind: image,
+)
 
 // ---- Khung tổ hợp (combined fragment) của sơ đồ trình tự ---
 // UML dùng khung này để thể hiện nhánh có điều kiện: `alt` cho hai nhánh loại trừ
@@ -204,10 +242,10 @@
   node(enclose: ((a, y1), (b, y2)), inset: 13pt, stroke: 0.7pt + muted,
        fill: none, corner-radius: 0pt),
   node((a, y1), box(fill: white, inset: (x: 3pt, y: 1pt),
-       text(size: 6.5pt, weight: 700, loai)), stroke: none, fill: none),
+       text(size: 8pt, weight: 700, loai)), stroke: none, fill: none),
 )
 #let dkien(a, y, dk) = node((a, y), box(fill: white, inset: (x: 2.5pt, y: 1pt),
-  text(size: 6.5pt, style: "normal")[\[#dk\]]), stroke: none, fill: none)
+  text(size: 8pt, style: "normal")[\[#dk\]]), stroke: none, fill: none)
 #let ngan(a, b, y) = edge((a, y), (b, y), "-",
   stroke: (paint: muted, dash: "dashed", thickness: 0.6pt))
 

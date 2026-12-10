@@ -5,7 +5,8 @@
 //
 // check scans the text people see, in every language a product writes: the
 // app's res/values*/strings.xml, the website's src/i18n/<lang>, the server's
-// <lang>.json catalogs. It fails on an avoided term outside the phrases that
+// <lang>.json catalogs, and the final thesis report's Typst (Vietnamese only).
+// It fails on an avoided term outside the phrases that
 // may hold it, and on a shared phrase a product lacks word for word or has
 // no text for in a language it writes. TERMS_APP, TERMS_WEBSITE and
 // TERMS_SERVER point at another checkout of a repo, such as a worktree,
@@ -19,11 +20,11 @@ type Words = { use: string[]; avoid?: string[] };
 type Term = { meaning: string } & Record<Lang, Words | string>;
 type Glossary = {
   languages: Lang[];
-  sections: { title: string; terms: Term[] }[];
+  sections: { title: string; in?: Product[]; terms: Term[] }[];
   ui: Record<Lang, { phrase: string[]; instead_of: string; why: string }[]>;
   phrases: ({ id: string; why: string; in: Product[] } & Record<Lang, string>)[];
 };
-type Product = "app" | "website" | "server";
+type Product = "app" | "website" | "server" | "report";
 type Text = { file: string; where: string | number; text: string };
 
 const root = resolve(process.argv[2] ?? join(import.meta.dir, "../.."));
@@ -32,6 +33,7 @@ const checkouts: Record<Product, string> = {
   app: join(root, process.env.TERMS_APP ?? "clients/app-android"),
   website: join(root, process.env.TERMS_WEBSITE ?? "clients/website"),
   server: join(root, process.env.TERMS_SERVER ?? "server"),
+  report: join(root, "docs/typst/bao-cao-cuoi"),
 };
 
 // A missing checkout would scan nothing and pass.
@@ -83,6 +85,19 @@ function texts(p: Product, lang: Lang): Text[] {
         }
       }
     }
+  } else if (p === "report") {
+    // The report is written in Vietnamese only; comment lines are not text.
+    if (lang !== g.languages[0]) return out;
+    for (const file of walk(dir, (f) => f.endsWith(".typ"))) {
+      for (const [i, line] of readFileSync(file, "utf8").split("\n").entries()) {
+        if (!line.trimStart().startsWith("//")) out.push({ file, where: i + 1, text: line });
+      }
+    }
+    // Requirement tables and use case specs print from the registry.
+    const reg = join(root, "docs/registry/requirements.yaml");
+    for (const [i, line] of readFileSync(reg, "utf8").split("\n").entries()) {
+      if (!line.trimStart().startsWith("#")) out.push({ file: reg, where: i + 1, text: line });
+    }
   } else {
     for (const file of walk(join(dir, "internal"), (f) => new RegExp(`/(text|mail|locales)/${lang}\\.json$`).test(f))) {
       for (const [key, value] of Object.entries(JSON.parse(readFileSync(file, "utf8")) as Record<string, string>)) {
@@ -107,15 +122,19 @@ const wordOf = (term: string) => new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(term
 // ── check ────────────────────────────────────────────────────────────────
 
 const problems: string[] = [];
-const products: Product[] = ["app", "website", "server"];
+const products: Product[] = ["app", "website", "server", "report"];
+
+// A section applies to the products it names; without `in`, to the three
+// products' UI text.
+const inProduct = (s: Glossary["sections"][number], p: Product) => (s.in ?? ["app", "website", "server"]).includes(p);
 
 for (const lang of g.languages) {
-  const terms = g.sections.flatMap((s) => s.terms).map((t) => words(t, lang)).filter((w): w is Words => !!w);
-  // A term to use may hold an avoided one ("tạm khóa tài khoản"), and the ui
-  // list names phrases the UI may use ("hàng cấm").
-  const allowed = [...terms.flatMap((w) => w.use.map(unparen)), ...(g.ui[lang] ?? []).flatMap((u) => u.phrase)];
-  const avoided = terms.flatMap((w) => (w.avoid ?? []).map((a) => ({ term: unparen(a), use: w.use.join(", "), re: wordOf(unparen(a)) })));
   for (const p of products) {
+    const terms = g.sections.filter((s) => inProduct(s, p)).flatMap((s) => s.terms).map((t) => words(t, lang)).filter((w): w is Words => !!w);
+    // A term to use may hold an avoided one ("tạm khóa tài khoản"), and the ui
+    // list names phrases the UI may use ("hàng cấm").
+    const allowed = [...terms.flatMap((w) => w.use.map(unparen)), ...(g.ui[lang] ?? []).flatMap((u) => u.phrase)];
+    const avoided = terms.flatMap((w) => (w.avoid ?? []).map((a) => ({ term: unparen(a), use: w.use.join(", "), re: wordOf(unparen(a)) })));
     const all = texts(p, lang);
     if (!all.length) continue;
     for (const { file, where, text: raw } of all) {

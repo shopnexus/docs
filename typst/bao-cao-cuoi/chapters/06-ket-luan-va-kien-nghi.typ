@@ -16,11 +16,11 @@
 
 === Về mặt kiến trúc phần mềm và sản phẩm hệ thống
 
-Máy chủ Go là một khối gồm các module chia theo ranh giới dịch vụ. Mỗi module giữ dữ liệu của mình, gọi module khác qua hợp đồng dịch vụ và nhận sự kiện qua outbox; các quy trình nhiều bước như gửi hàng, theo dõi đơn hay đẩy tin chạy bền trên Restate. Khả năng tách module đã được kiểm chứng: trên cụm, module AI chạy thành một dịch vụ riêng. Tìm kiếm kết hợp BM25 trên ParadeDB với vector văn bản và vector ảnh trong pgvector. Mọi lời gọi mô hình đi qua cổng Bifrost với khóa và ngân sách riêng cho từng mục đích. Trợ lý AI của trang điều hành chạy trên runtime den trong sandbox, mọi lệnh quay về máy chủ và mọi thay đổi chờ nhân viên duyệt. Ba ứng dụng hoàn chỉnh gồm Android (Kotlin, Compose), website (Astro) và trang điều hành (React), có tiếng Việt và tiếng Anh. Hệ thống triển khai bằng Docker Compose và trên cụm k3s qua Argo CD, giám sát bằng OpenTelemetry và Grafana LGTM.
+Máy chủ Go là một khối gồm các module chia theo ranh giới dịch vụ. Mỗi module giữ dữ liệu của mình, gọi module khác qua hợp đồng dịch vụ và nhận sự kiện qua outbox; các quy trình nhiều bước như gửi hàng, theo dõi đơn hay đẩy tin chạy bền vững trên Restate. Khả năng tách module đã được kiểm chứng: trên cụm, module AI chạy thành một dịch vụ riêng. Tìm kiếm kết hợp BM25 trên ParadeDB với vector văn bản và vector ảnh trong pgvector. Mọi lời gọi mô hình đi qua cổng Bifrost với khóa và ngân sách riêng cho từng mục đích. Trợ lý AI của trang điều hành chạy trên runtime den trong sandbox, mọi lệnh quay về máy chủ và mọi thay đổi chờ nhân viên duyệt. Ba ứng dụng hoàn chỉnh gồm Android (Kotlin, Compose), website (Astro) và trang điều hành (React), có tiếng Việt và tiếng Anh. Hệ thống triển khai bằng Docker Compose và trên cụm k3s qua Argo CD, giám sát bằng OpenTelemetry và Grafana LGTM.
 
 === Về mặt thực nghiệm và kiểm thử
 
-Kiểm thử chạy trên cơ sở dữ liệu và các dịch vụ thật, không dùng bản giả. Các quy trình bền được kiểm tra cả khi một bước ghi xong rồi lỗi. Bộ kiểm thử đầu-cuối đối chiếu mọi phản hồi với đặc tả OpenAPI và báo lỗi nếu một phản hồi đã khai báo chưa từng được kiểm. Nhóm còn chạy kiểm thử tải bằng k6 theo hành vi khách, người dùng và hai bên trả giá, và đo chất lượng tìm kiếm bằng recall\@10, nDCG\@10 (Chương 5).
+Kiểm thử chạy trên cơ sở dữ liệu và các dịch vụ thật, không dùng bản giả. Các durable workflow được kiểm tra cả khi một bước ghi xong rồi lỗi. Bộ kiểm thử đầu-cuối đối chiếu mọi phản hồi với đặc tả OpenAPI và báo lỗi nếu một phản hồi đã khai báo chưa từng được kiểm. Nhóm còn chạy kiểm thử tải bằng k6 theo hành vi khách, người dùng và hai bên trả giá, và đo chất lượng tìm kiếm bằng recall\@10, nDCG\@10 (Chương 5).
 
 == Những hạn chế của hệ thống
 

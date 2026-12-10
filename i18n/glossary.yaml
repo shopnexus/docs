@@ -201,6 +201,39 @@ sections:
         vi: { use: [thông báo đẩy], avoid: [push] }
         en: { use: [push notification] }
 
+  # Thuật ngữ kỹ thuật của báo cáo: giữ tiếng Anh vì bản dịch dễ hiểu nhầm
+  # ("giao dịch" đã là mua bán). Báo cáo in bảng này ở Danh mục thuật ngữ.
+  - title: Thuật ngữ kỹ thuật
+    in: [report]
+    terms:
+      - meaning: cách chạy quy trình nhiều bước mà nền tảng thực thi ghi kết quả từng bước vào nhật ký, nên sau sự cố quy trình chạy tiếp mà không làm lại bước đã xong
+        vi: { use: [durable execution], avoid: [thực thi bền vững, thực thi bền bỉ, thực thi bền] }
+        en: { use: [durable execution] }
+      - meaning: một quy trình nhiều bước chạy theo durable execution (trên Restate)
+        vi: { use: [durable workflow], avoid: [quy trình bền vững, quy trình bền, luồng bền vững, luồng bền] }
+        en: { use: [durable workflow] }
+      - meaning: hẹn giờ do nền tảng durable execution giữ, vẫn kích hoạt sau khi máy chủ khởi động lại
+        vi: { use: [durable timer], avoid: [hẹn giờ bền vững, hẹn giờ bền] }
+        en: { use: [durable timer] }
+      - meaning: nhóm thao tác ghi cơ sở dữ liệu cùng thành công hoặc cùng bị hủy; khác với giao dịch mua bán
+        vi: { use: [database transaction], avoid: [giao dịch cơ sở dữ liệu, giao dịch CSDL] }
+        en: { use: [database transaction] }
+      - meaning: mẫu ghi sự kiện vào một bảng trong cùng database transaction với thay đổi, rồi gửi đi sau
+        vi: { use: [transactional outbox] }
+        en: { use: [transactional outbox] }
+      - meaning: tiến trình trong máy chủ đọc bảng outbox và chuyển sự kiện cho bên nhận
+        vi: { use: [event bus], avoid: [bus sự kiện] }
+        en: { use: [event bus] }
+      - meaning: thao tác chạy nhiều lần cho cùng kết quả như chạy một lần
+        vi: { use: [idempotent] }
+        en: { use: [idempotent] }
+      - meaning: mã do bên gọi sinh cho một thao tác, gửi lại cùng mã thì nhận kết quả lần đầu
+        vi: { use: [idempotency key], avoid: [khóa chống trùng, khóa idempotent, khóa idempotency] }
+        en: { use: [idempotency key] }
+      - meaning: chuỗi bước, mỗi bước có bước bù trừ để hoàn tác khi bước sau thất bại
+        vi: { use: [saga] }
+        en: { use: [saga] }
+
   - title: Chính tả
     terms:
       - meaning: dấu thanh đặt trên nguyên âm chính, như sách giáo khoa hiện hành

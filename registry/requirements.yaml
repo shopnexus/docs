@@ -137,14 +137,14 @@ uc:
   - id: UC-ACC-05
     was: [UC-05]
     status: done
-    title: { vi: "Chặn người dùng khác", en: "Block another user" }
+    title: { vi: "Chặn người dùng quấy rối hoặc lừa đảo", en: "Block a user who harasses or scams" }
     actors: [user]
     fr: [FR-ACC-06]
     br: [BR-ACC-01]
     pre: "Đã đăng nhập."
     post: "Lệnh chặn có hiệu lực hai chiều theo BR-ACC-01."
     main:
-      1: "Người dùng chọn chặn một người từ cuộc trò chuyện hoặc trang người bán."
+      1: "Người dùng bị quấy rối, nhắn tin rác hoặc thấy dấu hiệu lừa đảo chủ động chọn chặn người đó từ cuộc trò chuyện hoặc trang người bán."
       2: "Hệ thống ghi lệnh chặn và xóa lượt theo dõi giữa hai người theo cả hai chiều."
       3: "Cuộc trò chuyện với người đó rời khỏi hộp thư của người chặn; tin đăng của hai bên không hiện khi người kia tìm kiếm."
     alt:
@@ -320,7 +320,7 @@ uc:
     post: "Gói chạy từ lúc thanh toán xong cho tới hết số ngày; trong thời gian đó, mỗi {boost.Every} tin đang bán lên đầu các danh sách xếp theo tin mới một lần, kể cả lúc bắt đầu; thẻ tin hiện nhãn Được đẩy. Tiền đã trả không được hoàn."
     main:
       1: "Người bán mở một tin đang bán của mình và bấm Đẩy tin; ứng dụng hiện các gói kèm số ngày và giá (BR-LST-04)."
-      2: Người bán chọn một gói; ứng dụng gửi lần mua kèm khóa chống trùng.
+      2: Người bán chọn một gói; ứng dụng gửi lần mua kèm idempotency key.
       3: Hệ thống kiểm tài khoản không bị tạm khóa và có số điện thoại (BR-LST-05).
       4: Hệ thống kiểm tin là của người bán và đang bán.
       5: Hệ thống kiểm tin chưa có gói nào đang chạy hoặc chờ thanh toán (BR-LST-05).
@@ -1221,7 +1221,7 @@ fr:
   - { id: FR-ACC-03, was: [REQ-03], module: Tài khoản, uc: [UC-ACC-06], text: { vi: "Sửa tên hiển thị, giới thiệu, ảnh đại diện; bật và tắt chế độ vắng mặt" } }
   - { id: FR-ACC-04, was: [REQ-04], status: retired, module: Định danh, uc: [UC-ACC-03, UC-MOD-03], text: { vi: "eKYC: chụp hai mặt CCCD, đọc chip NFC, quét khuôn mặt; chuyển duyệt tay khi không đọc được chip" } }
   - { id: FR-ACC-05, was: [REQ-05], module: Vận chuyển, uc: [UC-ACC-04], text: { vi: "Thiết lập giao COD: liên kết tài khoản GHTK/GHN sẵn có của người bán, gỡ liên kết, lưu địa chỉ lấy hàng" } }
-  - { id: FR-ACC-06, module: Tài khoản, uc: [UC-ACC-05], text: { vi: "Chặn, bỏ chặn và xem danh sách người mình chặn" } }
+  - { id: FR-ACC-06, module: Tài khoản, uc: [UC-ACC-05], text: { vi: "Người dùng chủ động chặn người quấy rối, nhắn tin rác hoặc có dấu hiệu lừa đảo; xem danh sách đã chặn và bỏ chặn" } }
   - { id: FR-ACC-07, module: Tài khoản, uc: [UC-ACC-07], text: { vi: "Sổ địa chỉ: thêm, sửa, xóa, chọn địa chỉ mặc định; tối đa {account.MaxAddresses} địa chỉ" } }
   - { id: FR-ACC-08, module: Xác thực, uc: [UC-ACC-08], text: { vi: "Thêm số điện thoại hoặc email vào tài khoản đang có" } }
   - { id: FR-ACC-09, module: Tài khoản, uc: [UC-ACC-09], text: { vi: "Xóa tài khoản; các module tự dọn dữ liệu của người dùng" } }
@@ -1295,9 +1295,9 @@ br:
   - { id: BR-SHR-02, text: { vi: "Mỗi người nhận có tối đa một thông báo chưa đọc về một thứ (một cuộc giao dịch, một tin, một người bán đang theo dõi, một tìm kiếm theo dõi, một tin đã lưu, một góp ý); thông báo không được cập nhật trong {notification.Retention} bị xóa." } }
 
 nfr:
-  - { id: NFR-DUR-01, was: [NFR-01], attr: Độ bền, text: { vi: "Máy chủ gặp sự cố giữa một quy trình nhiều bước không để lại dữ liệu dở dang; quy trình chạy tiếp từ bước đã xong và không lặp việc đã làm (không tạo hai vận đơn, không gửi hai email mã OTP)." } }
-  - { id: NFR-IDEM-01, was: [NFR-02], attr: Không lặp khi gửi lại, text: { vi: "Một thao tác được ứng dụng gửi lại vì mạng chập chờn cho đúng kết quả của lần đầu; hãng báo trùng một trạng thái thì đơn không đổi trạng thái hai lần." } }
-  - { id: NFR-IDEM-02, attr: Không lặp khi gửi lại, text: { vi: "Cổng thanh toán báo một kết quả nhiều lần thì lần thanh toán chỉ đổi trạng thái một lần; một lần mua chỉ mở một lần thanh toán và bắt đầu gói một lần." } }
+  - { id: NFR-DUR-01, was: [NFR-01], attr: Durable execution, text: { vi: "Máy chủ gặp sự cố giữa một quy trình nhiều bước không để lại dữ liệu dở dang; quy trình chạy tiếp từ bước đã xong và không lặp việc đã làm (không tạo hai vận đơn, không gửi hai email mã OTP)." } }
+  - { id: NFR-IDEM-01, was: [NFR-02], attr: Idempotent, text: { vi: "Một thao tác được ứng dụng gửi lại vì mạng chập chờn cho đúng kết quả của lần đầu; hãng báo trùng một trạng thái thì đơn không đổi trạng thái hai lần." } }
+  - { id: NFR-IDEM-02, attr: Idempotent, text: { vi: "Cổng thanh toán báo một kết quả nhiều lần thì lần thanh toán chỉ đổi trạng thái một lần; một lần mua chỉ mở một lần thanh toán và bắt đầu gói một lần." } }
   - { id: NFR-CONC-01, was: [NFR-03], attr: Nhất quán khi đồng thời, text: { vi: "Hai người cùng sửa một dữ liệu thì người sửa sau được báo dữ liệu đã thay đổi thay vì ghi đè; các hạn mức (số đơn COD đang mở, số tin đang bán) vẫn đúng khi nhiều yêu cầu đến cùng lúc." } }
   - { id: NFR-MSG-01, was: [NFR-04], attr: Không mất thông báo giữa các module, text: { vi: "Thông báo cho các module khác được ghi cùng lúc với thay đổi dữ liệu; khi phần điều phối quy trình tạm ngừng, thông báo được giữ lại và gửi sau, người dùng vẫn xem được dữ liệu và giữ được phiên đăng nhập." } }
   - { id: NFR-PERF-01, was: [NFR-05], attr: Hiệu năng, text: { vi: "95% lượt xem dữ liệu trả về dưới 300 ms; 95% lượt tìm kiếm có câu đã đọc trả về dưới 800 ms; mô hình đọc câu quá {discovery.ModelTimeout} thì hệ thống tìm bằng câu gốc." } }
@@ -1319,7 +1319,7 @@ adr:
   - id: ADR-0002
     status: accepted
     title: { vi: "Quy trình nhiều bước chạy trên Restate", en: "Multi-step flows run on Restate" }
-    text: { vi: "Mỗi quy trình gọi ra ngoài nhiều bước (giữ tin, tạo vận đơn, lưu đơn) là một service Restate: từng bước được ghi lại, máy chủ chết giữa chừng thì chạy tiếp từ bước đã xong. Mỗi dòng dữ liệu một quy trình tạo ra có khóa chống trùng riêng, nên gửi lại cùng yêu cầu thì nhận đúng kết quả lần đầu (NFR-DUR-01, NFR-IDEM-01). Các thao tác chỉ đọc hoặc ghi một lần chạy thẳng, không qua Restate, nên vẫn dùng được khi Restate tạm ngừng (NFR-MSG-01)." }
+    text: { vi: "Mỗi quy trình gọi ra ngoài nhiều bước (giữ tin, tạo vận đơn, lưu đơn) là một service Restate: từng bước được ghi lại, máy chủ chết giữa chừng thì chạy tiếp từ bước đã xong. Mỗi dòng dữ liệu một quy trình tạo ra có idempotency key riêng, nên gửi lại cùng yêu cầu thì nhận đúng kết quả lần đầu (NFR-DUR-01, NFR-IDEM-01). Các thao tác chỉ đọc hoặc ghi một lần chạy thẳng, không qua Restate, nên vẫn dùng được khi Restate tạm ngừng (NFR-MSG-01)." }
   - id: ADR-0003
     status: accepted
     title: { vi: "Trợ lý AI của trang điều hành chạy trên runtime riêng, mọi lệnh quay về máy chủ", en: "The console agent runs on its own runtime and hands every call back to the server" }

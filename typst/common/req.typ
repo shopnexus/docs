@@ -5,7 +5,8 @@
 //  dừng biên dịch. Chương nào dùng thì import thêm:
 //    #import "../../common/req.typ": *
 // ============================================================
-#import "tokens.typ": ucspec, headfill
+#import "tokens.typ": ucspec, headfill, fig, ink, muted
+#import "@preview/fletcher:0.5.8" as fletcher: node, edge
 
 // Chữ trong registry có chỗ giữ như {catalog.MaxOnSale}: giá trị lấy từ
 // code của server, `make trace` ghi vào registry/trace.json. Thiếu giá trị
@@ -175,4 +176,125 @@
     rows += ([Quy tắc liên quan], [#line])
   }
   ucspec(u.id, u.title.vi, ..rows)
+}
+
+// ---- Lược đồ ca sử dụng (UML), sinh từ registry ----------------
+// Tác nhân là người đứng bên trái, hệ thống ngoài đứng bên phải.
+#let _external = ("carrier", "llm", "vnpay")
+
+#let _stick(name) = stack(
+  spacing: 3pt,
+  align(center, box(width: 16pt, height: 28pt, {
+    let s = 0.8pt + ink
+    place(top + center, circle(radius: 4.5pt, stroke: s))
+    place(top + left, line(start: (8pt, 9pt), end: (8pt, 19pt), stroke: s))
+    place(top + left, line(start: (1pt, 12.5pt), end: (15pt, 12.5pt), stroke: s))
+    place(top + left, line(start: (8pt, 19pt), end: (2pt, 28pt), stroke: s))
+    place(top + left, line(start: (8pt, 19pt), end: (14pt, 28pt), stroke: s))
+  })),
+  align(center, box(width: 24mm, align(center, text(size: 8pt, name)))),
+)
+
+#let _ucs-of(key) = _live(req.uc).filter(u => u.id.split("-").at(1) == key)
+
+// Đặt tác nhân của một bên theo trung bình hàng các ca nó nối tới,
+// rồi đẩy xuống cho không chồng nhau.
+#let _place-actors(keys, rows-of, gap) = {
+  let ys = keys.map(k => {
+    let r = rows-of.at(k)
+    (k, r.sum() / r.len())
+  }).sorted(key: it => it.at(1))
+  let out = ()
+  let last = -100
+  for (k, y) in ys {
+    let y2 = calc.max(y, last + gap)
+    out.push((k, y2))
+    last = y2
+  }
+  out
+}
+
+#let _actor-node(x, y, key) = node((x, y), _stick(_actor(key)),
+  stroke: none, fill: none, inset: 2pt, name: label("act-" + key))
+
+// Một nhóm ca: khung hệ thống, các ca xếp một cột, tác nhân hai bên.
+#let uc-diagram(key, caption: auto) = {
+  let ucs = _ucs-of(key)
+  let rows-of = (:)
+  for (i, u) in ucs.enumerate() {
+    for a in u.actors {
+      if a == "sub" { continue }
+      let r = rows-of.at(a, default: ())
+      r.push(i)
+      rows-of.insert(a, r)
+    }
+  }
+  let humans = rows-of.keys().filter(k => k not in _external)
+  let left = humans.slice(0, calc.min(2, humans.len()))
+  let right = humans.slice(left.len()) + rows-of.keys().filter(k => k in _external)
+  let nodes = ()
+  for (i, u) in ucs.enumerate() {
+    nodes.push(node((1, i), box(width: 56mm, align(center, text(size: 7.8pt)[*#u.id* · #u.title.vi])),
+      shape: fletcher.shapes.ellipse, fill: white, stroke: 0.8pt + ink, inset: 4pt, width: 74mm, height: 13mm, name: label(u.id)))
+  }
+  nodes.push(node((1, -0.9), text(size: 8.5pt, weight: 700, req.groups.at(key).vi),
+    stroke: none, fill: none, name: label("title-" + key)))
+  nodes.push(node(enclose: ucs.map(u => label(u.id)) + (label("title-" + key),),
+    // Khung hệ thống nét mảnh, không bắt đường nối để đường đi xuyên vào tới ca.
+    stroke: 0.6pt + muted, fill: none, inset: 8pt, corner-radius: 0pt, snap: false))
+  // Giữ chỗ hai cột tác nhân để mọi lược đồ nhóm cùng bề ngang, cùng cỡ chữ.
+  nodes.push(node((0, 0), box(width: 24mm), stroke: none, fill: none))
+  nodes.push(node((2, 0), box(width: 24mm), stroke: none, fill: none))
+  for (k, y) in _place-actors(left, rows-of, 2.2) { nodes.push(_actor-node(0, y, k)) }
+  for (k, y) in _place-actors(right, rows-of, 2.2) { nodes.push(_actor-node(2, y, k)) }
+  let edges = ()
+  for u in ucs {
+    for a in u.actors {
+      if a == "sub" { continue }
+      // Nối vào đỉnh trái/phải của elip để đường không cắt ngang các ca khác.
+      let side = if a in right { "east" } else { "west" }
+      edges.push(edge(label("act-" + a), (name: label(u.id), anchor: side), "-", stroke: 0.7pt + ink, snap-to: (auto, none)))
+    }
+  }
+  let cap = if caption == auto [Lược đồ ca sử dụng nhóm #_lower(req.groups.at(key).vi)] else { caption }
+  fig(cap, spacing: (22mm, 2mm), ..nodes, ..edges)
+}
+
+// Lược đồ tổng quát: tác nhân, quan hệ tổng quát hóa và các nhóm ca.
+#let uc-overview(caption: [Lược đồ ca sử dụng tổng quát]) = {
+  let keys = req.groups.keys().filter(k => k != "SHR" and _ucs-of(k).len() > 0)
+  let rows-of = (:)
+  for (i, k) in keys.enumerate() {
+    for u in _ucs-of(k) {
+      for a in u.actors {
+        if a == "sub" { continue }
+        let r = rows-of.at(a, default: ())
+        if i not in r { r.push(i) }
+        rows-of.insert(a, r)
+      }
+    }
+  }
+  let nodes = ()
+  for (i, k) in keys.enumerate() {
+    let n = _ucs-of(k).len()
+    nodes.push(node((2, i * 1.6), box(width: 48mm, align(center, text(size: 8pt)[*#req.groups.at(k).vi* \ #n ca sử dụng])),
+      fill: white, stroke: 0.8pt + ink, corner-radius: 0pt, inset: 6pt, name: label("grp-" + k)))
+  }
+  // Người mua, người bán là vai của người dùng: đứng sát trên và dưới Người dùng.
+  let order = ("guest", "buyer", "user", "seller", "moderator", "admin").filter(k => k in rows-of)
+  let step = (keys.len() - 1) * 1.6 / calc.max(1, order.len() - 1)
+  for (j, k) in order.enumerate() { nodes.push(_actor-node(0, j * step, k)) }
+  for (k, y) in _place-actors(_external.filter(k => k in rows-of), rows-of, 1.25) {
+    nodes.push(_actor-node(3, y * 1.6, k))
+  }
+  let edges = ()
+  for (a, r) in rows-of.pairs() {
+    let side = if a in _external { "east" } else { "west" }
+    for i in r { edges.push(edge(label("act-" + a), (name: label("grp-" + keys.at(i)), anchor: side), "-", stroke: 0.7pt + ink, snap-to: (auto, none))) }
+  }
+  let gen = (inherit: "solid", fill: white, stroke: 0.7pt + ink, size: 8)
+  for k in ("buyer", "seller") {
+    edges.push(edge(label("act-" + k), label("act-user"), stroke: 0.7pt + ink, marks: (none, gen)))
+  }
+  fig(caption, spacing: (34mm, 4mm), ..nodes, ..edges)
 }

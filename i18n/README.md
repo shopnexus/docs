@@ -14,8 +14,12 @@ is paid. The report, the slides and `docs/registry` follow the same file.
 
 `bun docs/i18n/glossary.ts` scans every language each product writes
 (the app's `res/values*/strings.xml`, the website's `src/i18n/<lang>`, the
-server's `<lang>.json` catalogs). It fails on an avoided word, on a shared
-phrase a listed product lacks or has no text for in a language it writes.
+server's `<lang>.json` catalogs) and the final report (its Typst and the registry it prints). It fails on
+an avoided word, on a shared phrase a listed product lacks or has no text for
+in a language it writes. A section applies to the products in its `in` list,
+or to the three products' UI when it has none; the report so far checks only
+"Thuật ngữ kỹ thuật", the technical terms it keeps in English and prints as
+its term list.
 
 ## Where text lives
 

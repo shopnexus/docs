@@ -73,7 +73,7 @@ Nhận xét của giáo viên hướng dẫn:
     5. Kiểm thử trên hạ tầng thật, đánh giá kết quả và viết báo cáo.
   ],
   [*Sản phẩm*], [Hệ thống dịch vụ nền, ứng dụng Android, website, trang điều hành cho nhân viên, bộ kịch bản kiểm thử và quyển báo cáo đồ án.],
-  [*Thời gian thực hiện*], [12 tuần, từ tháng 9/2026 đến tháng 12/2026.],
+  [*Thời gian thực hiện*], [10 tuần, từ ngày 28/09/2026 đến ngày 06/12/2026.],
 )
 
 #v(0.8cm)
@@ -92,7 +92,7 @@ Nhận xét của giáo viên hướng dẫn:
 
 Chúng em xin cảm ơn Ban Giám hiệu #info.truong-thuong #info.co-so-ngan và các thầy cô Khoa Công nghệ Thông tin 2 đã giảng dạy và tạo điều kiện để nhóm thực hiện đồ án tốt nghiệp này.
 
-Chúng em xin gửi lời cảm ơn đến thầy #info.gvhd đã hướng dẫn nhóm trong suốt mười hai tuần, góp ý cho từng giai đoạn từ mô hình nghiệp vụ, kiến trúc cho đến cách kiểm thử và trình bày báo cáo.
+Chúng em xin gửi lời cảm ơn đến thầy #info.gvhd đã hướng dẫn nhóm trong suốt mười tuần, góp ý cho từng giai đoạn từ mô hình nghiệp vụ, kiến trúc cho đến cách kiểm thử và trình bày báo cáo.
 
 Do thời gian và kinh nghiệm còn hạn chế, đồ án khó tránh khỏi thiếu sót. Nhóm mong nhận được ý kiến của quý thầy cô để hoàn thiện đề tài.
 
@@ -151,6 +151,21 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
   [UML], [Unified Modeling Language], [Ngôn ngữ mô hình hóa thống nhất],
 )
 
+// Thuật ngữ kỹ thuật giữ tiếng Anh; nội dung đọc từ i18n/glossary.yaml, nơi
+// make i18n cũng chặn các cách gọi khác trong báo cáo.
+#pagebreak()
+#sechead([DANH MỤC THUẬT NGỮ], outlined: false)
+
+#{
+  let sec = yaml("/i18n/glossary.yaml").sections.find(s => s.title == "Thuật ngữ kỹ thuật")
+  table(
+    inset: (x: 7pt, y: 3.5pt),
+    columns: (auto, 1fr),
+    table.header([Thuật ngữ], [Ý nghĩa]),
+    ..sec.terms.map(t => ([#t.vi.use.first()], [#upper(t.meaning.first())#t.meaning.slice(t.meaning.first().len()).])).flatten(),
+  )
+}
+
 #pagebreak()
 
 #danh-muc-bang()
@@ -174,34 +189,67 @@ Mục đích của đồ án là xây dựng một hệ thống mua bán C2C g�
 Báo cáo gồm sáu chương. Chương 1 giới thiệu đề tài. Chương 2 trình bày khảo sát, mô hình nghiệp vụ và cơ sở lý thuyết. Chương 3 phân tích yêu cầu và thiết kế hệ thống. Chương 4 mô tả việc hiện thực và triển khai. Chương 5 trình bày kiểm thử và đánh giá. Chương 6 nêu kết luận và hướng phát triển.
 
 #pagebreak()
-#sechead([BẢNG PHÂN CÔNG NHIỆM VỤ NHÓM THỰC HIỆN])
+// Theo mẫu "Phân công nhiệm vụ nhóm thực hiện" của khoa (12/2026). Thời gian
+// hoàn thành là ngày cuối của tuần kết thúc việc, tính từ ngày bắt đầu đồ án.
+#sechead([PHÂN CÔNG NHIỆM VỤ NHÓM THỰC HIỆN])
 
-#table(
-  columns: (0.9cm, 1fr, 3.3cm, 1.7cm, 2.3cm),
-  inset: (x: 6pt, y: 5pt),
-  align: (center, left, left, center, center),
-  table.header([STT], [Nội dung công việc], [Người thực hiện], [Thời gian (tuần)], [Mức độ hoàn thành]),
-  [1], [Khảo sát giao dịch C2C, xây dựng mô hình nghiệp vụ], [Cả nhóm], [1], [Hoàn thành],
-  [2], [Phân tích, đặc tả ca sử dụng, quy tắc nghiệp vụ, yêu cầu phi chức năng], [Cả nhóm], [1–2], [Hoàn thành],
-  [3], [Thiết kế tổng thể: các module nghiệp vụ, sự kiện, quy trình bền với Restate], [Đậu Văn Đăng Khoa], [2–3], [Hoàn thành],
-  [4], [Nguyên mẫu toàn bộ màn hình ứng dụng Android, design system], [Nguyễn Tấn Khoa], [1–4], [Hoàn thành],
-  [5], [Module tài khoản, đăng nhập, phiên và tài khoản nhân viên có TOTP], [Đậu Văn Đăng Khoa], [2–6], [Hoàn thành],
-  [6], [Module tin đăng, ảnh và video; AI đọc tin, gợi ý giá; nhập tin Chợ Tốt], [Hồ Công Toản], [2–7], [Hoàn thành],
-  [7], [Module trò chuyện, trả giá và đơn COD], [Đậu Văn Đăng Khoa, Nguyễn Tấn Khoa], [3–8], [Hoàn thành],
-  [8], [Module vận chuyển, kết nối GHTK, GHN trên tài khoản người bán], [Đậu Văn Đăng Khoa], [6–7], [Hoàn thành],
-  [9], [Module tìm kiếm và khám phá: từ khóa, ngữ nghĩa, ảnh, theo dõi tìm kiếm], [Hồ Công Toản], [5–7], [Hoàn thành],
-  [10], [Đánh giá hai chiều, uy tín, cảnh báo lừa đảo, báo cáo vi phạm, thông báo], [Hồ Công Toản], [6–8], [Hoàn thành],
-  [11], [Nối ứng dụng Android với hệ thống, sinh mã từ OpenAPI], [Nguyễn Tấn Khoa], [6–8], [Hoàn thành],
-  [12], [Website cho người mua và người bán], [Nguyễn Tấn Khoa], [7–9], [Hoàn thành],
-  [13], [Phiếu hỗ trợ, góp ý và trang điều hành cho nhân viên], [Đậu Văn Đăng Khoa, Hồ Công Toản], [7–10], [Hoàn thành],
-  [14], [Trợ lý AI của trang điều hành trên den: sandbox, phê duyệt thay đổi, tệp, internet], [Đậu Văn Đăng Khoa, Hồ Công Toản], [9–12], [Hoàn thành],
-  [15], [Cổng AI Bifrost, hạn mức chi phí và cài đặt AI], [Đậu Văn Đăng Khoa, Hồ Công Toản], [10–11], [Hoàn thành],
-  [16], [Đẩy tin, thanh toán qua VNPay], [Hồ Công Toản], [9–11], [Hoàn thành],
-  [17], [Kiểm thử đầu-cuối, kiểm thử tải, đo chất lượng tìm kiếm], [Cả nhóm], [8–12], [Hoàn thành],
-  [18], [Triển khai trên cụm Kubernetes với Argo CD, giám sát hệ thống], [Đậu Văn Đăng Khoa], [5–12], [Hoàn thành],
-  [19], [Trang tài liệu hệ thống, giao diện tiếng Anh], [Đậu Văn Đăng Khoa, Nguyễn Tấn Khoa], [11–12], [Hoàn thành],
-  [20], [Viết báo cáo đồ án], [Cả nhóm], [11–12], [Hoàn thành],
+#let bat-dau = datetime(year: 2026, month: 9, day: 28)
+#let het-tuan(n) = (bat-dau + duration(days: 7 * n - 1)).display("[day]/[month]/[year]")
+#let viec = (
+  ([Khảo sát giao dịch C2C, xây dựng mô hình nghiệp vụ], [Cả nhóm], 1),
+  ([Phân tích, đặc tả ca sử dụng, quy tắc nghiệp vụ, yêu cầu phi chức năng], [Cả nhóm], 2),
+  ([Thiết kế tổng thể: các module nghiệp vụ, sự kiện, durable workflow với Restate], [Đậu Văn Đăng Khoa], 3),
+  ([Nguyên mẫu toàn bộ màn hình ứng dụng Android, design system], [Nguyễn Tấn Khoa], 3),
+  ([Module tài khoản, đăng nhập, phiên và tài khoản nhân viên có TOTP], [Đậu Văn Đăng Khoa], 5),
+  ([Module tin đăng, ảnh và video; AI đọc tin, gợi ý giá; nhập tin Chợ Tốt], [Hồ Công Toản], 6),
+  ([Module trò chuyện, trả giá và đơn COD], [Đậu Văn Đăng Khoa, Nguyễn Tấn Khoa], 7),
+  ([Module vận chuyển, kết nối GHTK, GHN trên tài khoản người bán], [Đậu Văn Đăng Khoa], 6),
+  ([Module tìm kiếm và khám phá: từ khóa, ngữ nghĩa, ảnh, theo dõi tìm kiếm], [Hồ Công Toản], 6),
+  ([Đánh giá hai chiều, uy tín, cảnh báo lừa đảo, báo cáo vi phạm, thông báo], [Hồ Công Toản], 7),
+  ([Nối ứng dụng Android với hệ thống, sinh mã từ OpenAPI], [Nguyễn Tấn Khoa], 7),
+  ([Website cho người mua và người bán], [Nguyễn Tấn Khoa], 8),
+  ([Phiếu hỗ trợ, góp ý và trang điều hành cho nhân viên], [Đậu Văn Đăng Khoa, Hồ Công Toản], 8),
+  ([Trợ lý AI của trang điều hành trên den: sandbox, phê duyệt thay đổi, tệp, internet], [Đậu Văn Đăng Khoa, Hồ Công Toản], 10),
+  ([Cổng AI Bifrost, hạn mức chi phí và cài đặt AI], [Đậu Văn Đăng Khoa, Hồ Công Toản], 9),
+  ([Đẩy tin, thanh toán qua VNPay], [Hồ Công Toản], 9),
+  ([Kiểm thử đầu-cuối, kiểm thử tải, đo chất lượng tìm kiếm], [Cả nhóm], 10),
+  ([Triển khai trên cụm Kubernetes với Argo CD, giám sát hệ thống], [Đậu Văn Đăng Khoa], 10),
+  ([Trang tài liệu hệ thống, giao diện tiếng Anh], [Đậu Văn Đăng Khoa, Nguyễn Tấn Khoa], 10),
+  ([Viết báo cáo đồ án], [Cả nhóm], 10),
 )
+#table(
+  columns: (1cm, 1fr, 4cm, 2.6cm),
+  inset: (x: 6pt, y: 5pt),
+  align: (center + horizon, left + horizon, left + horizon, center + horizon),
+  table.header([*TT*], [*Công việc/Nhiệm vụ*], [*Sinh viên thực hiện*], [*Thời gian hoàn thành*]),
+  ..viec.enumerate(start: 1).map(((i, (cv, sv, tuan))) => ([#i], cv, sv, het-tuan(tuan))).flatten(),
+)
+
+#v(8pt)
+#align(center, text(weight: 700, size: 14pt)[NHÓM THỰC HIỆN TỰ ĐÁNH GIÁ])
+#v(2pt)
+// Điểm từ 0 đến 5, do nhóm tự chấm.
+#let diem = (
+  ([Đậu Văn Đăng Khoa], [5], [5], [5], [5], [5]),
+  ([Hồ Công Toản], [5], [5], [5], [5], [5]),
+  ([Nguyễn Tấn Khoa], [5], [5], [5], [5], [5]),
+)
+#table(
+  columns: (1cm, 1fr, 2.1cm, 2.1cm, 2.1cm, 2.1cm, 2.1cm),
+  inset: (x: 5pt, y: 5pt),
+  align: (center + horizon, left + horizon) + (center + horizon,) * 5,
+  table.header([*TT*], [*Sv thực hiện*], [*Thái độ tham gia*], [*Mức hoàn thành CV*], [*Kỹ năng giao tiếp*], [*Kỹ năng hợp tác*], [*Kỹ năng lãnh đạo*]),
+  ..diem.enumerate(start: 1).map(((i, r)) => ([#i],) + r).flatten(),
+)
+
+#block(above: 10pt, text(size: 11pt)[
+  _Ghi chú:_
+  - _Thái độ tham gia:_ điểm thái độ tham gia công việc chung của nhóm (từ 0: không tham gia, đến 5: chủ động, tích cực).
+  - _Mức hoàn thành công việc:_ điểm mức độ hoàn thành công việc được giao (từ 0: không hoàn thành, đến 5: hoàn thành xuất sắc).
+  - _Kỹ năng giao tiếp:_ điểm khả năng tương tác, giao tiếp trong nhóm (từ 0: không hoặc giao tiếp rất yếu, đến 5: giao tiếp xuất sắc).
+  - _Kỹ năng hợp tác:_ điểm khả năng hợp tác, hỗ trợ lẫn nhau, giải quyết mâu thuẫn, xung đột (từ 0 đến 5).
+  - _Kỹ năng lãnh đạo:_ điểm khả năng lãnh đạo (từ 0: không có khả năng lãnh đạo, đến 5: lãnh đạo tốt, tổ chức và điều phối công việc trong nhóm hiệu quả).
+])
 
 // ---- Các chương (template tự ngắt trang trước mỗi chương) --
 #include "chapters/01-gioi-thieu-de-tai.typ"

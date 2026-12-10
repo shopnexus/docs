@@ -51,10 +51,10 @@ Giao dịch bắt đầu bằng một phiên trả giá trên một tin đăng: 
   [Đường đi của kiện hàng và tiền trong giao dịch COD đồng kiểm],
   spacing: (34mm, 18mm),
   np((0, 0), [Người mua]),
-  ncore((1, 0), [Hệ thống]),
+  np((1, 0), [Hệ thống]),
   np((2, 0), [Người bán]),
-  nt((0, 1), [Đồng kiểm tại cửa]),
-  np((1, 1), [Hãng vận chuyển \ #text(size: 8pt)[(tài khoản người bán)]]),
+  naction((0, 1), [Đồng kiểm tại cửa]),
+  nr((1, 1), [Hãng vận chuyển \ #text(size: 8pt)[(tài khoản người bán)]]),
   edge((0, 0), (1, 0), "-|>", rel[yêu cầu COD]),
   edge((2, 0), (1, 0), "-|>", rel[gửi hàng]),
   edge((1, 0), (1, 1), "-|>", rel[tạo vận đơn], label-side: right),
@@ -87,7 +87,7 @@ AI được dùng ở bốn chỗ: điền tin đăng từ video, ảnh hoặc �
 
 Kiến trúc microservice chia hệ thống thành các dịch vụ nhỏ triển khai độc lập, mỗi dịch vụ sở hữu dữ liệu của mình (database-per-service) và chỉ giao tiếp qua API hoặc sự kiện [10][11]. Lợi ích là ranh giới rõ, mỗi dịch vụ thay đổi và mở rộng riêng. Cái giá là mọi lời gọi thành lời gọi mạng, mọi thay đổi chạm nhiều dịch vụ thành giao dịch phân tán, và chi phí vận hành tăng theo số dịch vụ [8]. Kiến trúc module hóa (modular monolith) giữ cùng các ranh giới đó nhưng chạy trong một tiến trình: ranh giới là quy tắc trong mã, chưa phải ranh giới mạng.
 
-Máy chủ của đề tài theo hướng này (ADR-0005). Mỗi module sở hữu dữ liệu của mình và đưa ra một hợp đồng dịch vụ. Module khác chỉ gọi qua hợp đồng đó, không đọc hay ghi dữ liệu của module khác, và một module công bố thay đổi bằng sự kiện mà không cần biết ai lắng nghe; một kiểm tra tự động chặn mọi vi phạm ranh giới. Nhờ vậy một module có thể tách ra chạy riêng mà vẫn giữ hợp đồng; module AI đã được tách như thế thành một dịch vụ riêng trên cụm. Với nhóm ba người trong mười hai tuần, cách này giữ được giao dịch cục bộ trên một PostgreSQL mà vẫn để ngỏ đường tách dịch vụ, đúng tinh thần kiến trúc microservice của đề tài.
+Máy chủ của đề tài theo hướng này (ADR-0005). Mỗi module sở hữu dữ liệu của mình và đưa ra một hợp đồng dịch vụ. Module khác chỉ gọi qua hợp đồng đó, không đọc hay ghi dữ liệu của module khác, và một module công bố thay đổi bằng sự kiện mà không cần biết ai lắng nghe; một kiểm tra tự động chặn mọi vi phạm ranh giới. Nhờ vậy một module có thể tách ra chạy riêng mà vẫn giữ hợp đồng; module AI đã được tách như thế thành một dịch vụ riêng trên cụm. Với nhóm ba người trong mười tuần, cách này giữ được database transaction cục bộ trên một PostgreSQL mà vẫn để ngỏ đường tách dịch vụ, đúng tinh thần kiến trúc microservice của đề tài.
 
 === Mô hình giao tiếp hướng sự kiện
 
@@ -97,41 +97,41 @@ Mỗi sự kiện của hệ thống mô tả một việc đã xảy ra, như t
 
 === Transactional Outbox và tính idempotent
 
-Nếu một module ghi cơ sở dữ liệu rồi mới gửi sự kiện sang message broker, sự cố giữa hai bước có thể làm mất sự kiện hoặc gửi sự kiện cho một thay đổi chưa từng được lưu. Mẫu Transactional Outbox giải quyết bằng cách ghi sự kiện vào một bảng trong cùng giao dịch với thay đổi, rồi một tiến trình chuyển tiếp đọc bảng đó và gửi đi [11]. Việc chuyển tiếp chỉ bảo đảm ít nhất một lần, nên bên nhận phải idempotent: xử lý một thông điệp hai lần cho cùng kết quả như một lần [7].
+Nếu một module ghi cơ sở dữ liệu rồi mới gửi sự kiện sang message broker, sự cố giữa hai bước có thể làm mất sự kiện hoặc gửi sự kiện cho một thay đổi chưa từng được lưu. Mẫu Transactional Outbox giải quyết bằng cách ghi sự kiện vào một bảng trong cùng một database transaction với thay đổi, tức hai lần ghi cùng thành công hoặc cùng bị hủy, rồi một tiến trình chuyển tiếp đọc bảng đó và gửi đi [11]. Việc chuyển tiếp chỉ bảo đảm ít nhất một lần, nên bên nhận phải idempotent: xử lý một thông điệp hai lần cho cùng kết quả như một lần [7].
 
 #fig(
   [Sự kiện đi từ một lần ghi đến các module lắng nghe],
-  spacing: (26mm, 14mm),
-  np((0, 0), [Module ghi \ thay đổi]),
-  ng((1, 0), [Một giao dịch: \ dữ liệu nghiệp vụ + sự kiện]),
-  np((2, 0), [Event bus]),
-  nt((2, 1), [Restate \ #text(size: 8pt)[khóa = mã sự kiện]]),
-  np((1, 1), [Các module lắng nghe \ #text(size: 8pt)[trả giá, thông báo, ...]]),
-  edge((0, 0), (1, 0), "-|>", rel[cùng commit]),
-  edge((1, 0), (2, 0), "-|>", rel[báo khi commit, \ quét định kỳ]),
-  edge((2, 0), (2, 1), "-|>", rel[ít nhất một lần], label-side: left),
-  edge((2, 1), (1, 1), "-|>", rel[thử lại riêng \ từng module]),
+  spacing: (24mm, 14mm),
+  np((0, 0), [Module ghi \ thay đổi], name: <m>),
+  nstore((1, 0), [Bảng sự kiện \ #text(size: 8pt)[(outbox)]], name: <t>),
+  np((2, 0), [Event bus], name: <b>),
+  np((2, 1), [Restate], name: <r>),
+  np((1, 1), [Các module lắng nghe \ #text(size: 8pt)[trả giá, thông báo, ...]], name: <l>),
+  edge(<m>, <t>, "-|>", rel[ghi sự kiện cùng \ database transaction]),
+  edge(<b>, <t>, "-|>", rel[đọc dòng chờ khi \ commit, mỗi giây]),
+  edge(<b>, <r>, "-|>", rel[giao sự kiện, \ ít nhất một lần], label-side: left),
+  edge(<r>, <l>, "-|>", rel[gọi handler, thử lại \ riêng từng module]),
 ) <c2-outbox>
 
-Hệ thống dùng một bảng trong PostgreSQL làm outbox; vì mọi bên nhận đều là module của cùng máy chủ, không cần broker riêng (@c2-outbox). Event bus thức dậy khi có commit và quét định kỳ, chuyển từng sự kiện sang Restate với mã sự kiện làm khóa idempotency; Restate gọi từng bên nhận và thử lại riêng cho đến khi thành công. Bên nhận sinh mã bản ghi của mình từ mã sự kiện nên lần nhận thứ hai không ghi thêm gì. Phía ứng dụng khách, các thao tác có thể tạo bản ghi trùng mang theo một khóa yêu cầu, nên một lần bấm lại sau khi mất kết nối nhận đúng kết quả của lần đầu.
+Hệ thống dùng một bảng trong PostgreSQL làm outbox; vì mọi bên nhận đều là module của cùng máy chủ, không cần broker riêng (@c2-outbox). Event bus thức dậy khi có commit và quét định kỳ, chuyển từng sự kiện sang Restate với mã sự kiện làm idempotency key; Restate gọi từng bên nhận và thử lại riêng cho đến khi thành công. Bên nhận sinh mã bản ghi của mình từ mã sự kiện nên lần nhận thứ hai không ghi thêm gì. Phía ứng dụng khách, các thao tác có thể tạo bản ghi trùng mang theo một khóa yêu cầu, nên một lần bấm lại sau khi mất kết nối nhận đúng kết quả của lần đầu.
 
 === Saga Pattern
 
-Saga chia một giao dịch dài thành chuỗi giao dịch cục bộ, mỗi bước có một bước bù trừ để hoàn tác khi các bước sau thất bại [6]. Saga có thể điều phối theo kiểu biên đạo (các bên phản ứng với sự kiện của nhau) hoặc theo kiểu nhạc trưởng (một bộ điều phối gọi lần lượt từng bên) [11]. Saga không có tính cô lập như giao dịch cơ sở dữ liệu, nên thiết kế phải chấp nhận trạng thái trung gian nhìn thấy được.
+Saga chia một thao tác dài đi qua nhiều module thành chuỗi database transaction cục bộ, mỗi bước có một bước bù trừ để hoàn tác khi các bước sau thất bại [6]. Saga có thể điều phối theo kiểu biên đạo (các bên phản ứng với sự kiện của nhau) hoặc theo kiểu nhạc trưởng (một bộ điều phối gọi lần lượt từng bên) [11]. Saga không có tính cô lập như database transaction, nên thiết kế phải chấp nhận trạng thái trung gian nhìn thấy được.
 
-Luồng gửi hàng là một saga kiểu nhạc trưởng do module trả giá điều phối: giữ tin ở module tin đăng, tạo vận đơn ở module vận chuyển, lưu đơn sang trạng thái đã gửi, rồi hủy các đơn đang chờ khác trên tin. Khi hãng từ chối tạo vận đơn, bước bù trừ trả tin về trạng thái bán. Khi việc lưu đơn thua một thao tác hủy diễn ra cùng lúc, luồng nhả tin và hủy vận đơn vừa tạo. Hết hạn lấy hàng cũng chạy chuỗi bù trừ tương tự: hủy đơn, nhả tin, rồi hủy kiện ở hãng. Vì saga chạy như một quy trình bền, chính các bước bù trừ cũng không bị bỏ dở khi máy chủ gặp sự cố.
+Luồng gửi hàng là một saga kiểu nhạc trưởng do module trả giá điều phối: giữ tin ở module tin đăng, tạo vận đơn ở module vận chuyển, lưu đơn sang trạng thái đã gửi, rồi hủy các đơn đang chờ khác trên tin. Khi hãng từ chối tạo vận đơn, bước bù trừ trả tin về trạng thái bán. Khi việc lưu đơn thua một thao tác hủy diễn ra cùng lúc, luồng nhả tin và hủy vận đơn vừa tạo. Hết hạn lấy hàng cũng chạy chuỗi bù trừ tương tự: hủy đơn, nhả tin, rồi hủy kiện ở hãng. Vì saga chạy như một durable workflow, chính các bước bù trừ cũng không bị bỏ dở khi máy chủ gặp sự cố.
 
-=== Durable Execution
+=== Durable execution
 
-Durable Execution cho phép viết một quy trình nhiều bước như một hàm bình thường, còn nền tảng thực thi ghi kết quả từng bước vào nhật ký. Khi tiến trình chết giữa chừng, hàm được chạy lại từ đầu nhưng các bước đã xong lấy kết quả từ nhật ký thay vì làm lại [3]. Điều kiện là phần quyết định phải tất định: mọi tác dụng phụ nằm trong bước, mọi quyết định nghiệp vụ dựa trên giá trị đã ghi trong nhật ký. Restate [22] hiện thực mô hình này bên cạnh ứng dụng: nó gọi các handler của máy chủ, giữ nhật ký, thử lại bước lỗi, cung cấp hẹn giờ bền và bảo đảm mỗi khóa chỉ có một lượt chạy tại một thời điểm.
+Durable execution cho phép viết một quy trình nhiều bước như một hàm bình thường, còn nền tảng thực thi ghi kết quả từng bước vào nhật ký. Khi tiến trình chết giữa chừng, hàm được chạy lại từ đầu nhưng các bước đã xong lấy kết quả từ nhật ký thay vì làm lại [3]. Điều kiện là phần quyết định phải tất định: mọi tác dụng phụ nằm trong bước, mọi quyết định nghiệp vụ dựa trên giá trị đã ghi trong nhật ký. Restate [22] hiện thực mô hình này bên cạnh ứng dụng: nó gọi các handler của máy chủ, giữ nhật ký, thử lại bước lỗi, cung cấp durable timer và bảo đảm mỗi khóa chỉ có một lượt chạy tại một thời điểm.
 
-Hệ thống chỉ đưa lên Restate những ca sử dụng có nhiều bước buộc phải hoàn tất sau sự cố (ADR-0002): đăng nhập, đăng tin, các bước của đơn COD, đọc video thành tin đăng, nhập tin từ Chợ Tốt, cùng việc chuyển sự kiện. Các ca còn lại là lời gọi thường, nên khi Restate ngừng, việc đọc dữ liệu và làm mới phiên đăng nhập vẫn chạy. Các hạn của đơn COD là hẹn giờ bền: người bán không gửi trong ba ngày thì đơn bị hủy, hãng không lấy hàng trong ba ngày thì đơn và vận đơn bị hủy, đơn đã giao tự hoàn tất sau ba ngày. Mỗi hẹn giờ khi chạy đọc lại đơn và không làm gì nếu đơn đã chuyển trạng thái. Đồng hồ được đọc một lần qua nhật ký, mã bản ghi được sinh trước bước ghi, nên một bước chạy lại ghi trúng bản ghi cũ thay vì tạo bản mới.
+Hệ thống chỉ đưa lên Restate những ca sử dụng có nhiều bước buộc phải hoàn tất sau sự cố (ADR-0002): đăng nhập, đăng tin, các bước của đơn COD, đọc video thành tin đăng, nhập tin từ Chợ Tốt, cùng việc chuyển sự kiện. Các ca còn lại là lời gọi thường, nên khi Restate ngừng, việc đọc dữ liệu và làm mới phiên đăng nhập vẫn chạy. Các hạn của đơn COD là durable timer: người bán không gửi trong ba ngày thì đơn bị hủy, hãng không lấy hàng trong ba ngày thì đơn và vận đơn bị hủy, đơn đã giao tự hoàn tất sau ba ngày. Mỗi hẹn giờ khi chạy đọc lại đơn và không làm gì nếu đơn đã chuyển trạng thái. Đồng hồ được đọc một lần qua nhật ký, mã bản ghi được sinh trước bước ghi, nên một bước chạy lại ghi trúng bản ghi cũ thay vì tạo bản mới.
 
 === WebSocket và Server-Sent Events
 
 WebSocket mở một kết nối hai chiều lâu dài sau một yêu cầu HTTP nâng cấp, phù hợp khi cả hai phía cùng gửi dữ liệu. Server-Sent Events (SSE) là luồng một chiều từ máy chủ trên một phản hồi HTTP thường; trình duyệt tự kết nối lại và tiếp tục từ sự kiện cuối đã nhận. SSE đơn giản hơn khi chỉ máy chủ có dữ liệu cần đẩy.
 
-Ứng dụng và website giữ một WebSocket để biết tài khoản có gì thay đổi: tin nhắn mới, lượt trả giá, thông báo. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, ghi trong cùng giao dịch với thay đổi; khi kết nối lại, ứng dụng gửi số thứ tự cuối đã thấy và nhận đúng phần còn thiếu, không mất, không trùng. Cập nhật chỉ mang mã, ứng dụng tự tải lại màn hình đang xem; chiều ngược lại mang trạng thái đang gõ. SSE được dùng ở hai chỗ cần hiện chữ khi mô hình đang viết: luồng đọc video thành tin đăng, và lượt trả lời của trợ lý AI trên trang điều hành. Ứng dụng đã đóng nhận thông báo đẩy qua Firebase Cloud Messaging.
+Ứng dụng và website giữ một WebSocket để biết tài khoản có gì thay đổi: tin nhắn mới, lượt trả giá, thông báo. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, ghi trong cùng database transaction với thay đổi; khi kết nối lại, ứng dụng gửi số thứ tự cuối đã thấy và nhận đúng phần còn thiếu, không mất, không trùng. Cập nhật chỉ mang mã, ứng dụng tự tải lại màn hình đang xem; chiều ngược lại mang trạng thái đang gõ. SSE được dùng ở hai chỗ cần hiện chữ khi mô hình đang viết: luồng đọc video thành tin đăng, và lượt trả lời của trợ lý AI trên trang điều hành. Ứng dụng đã đóng nhận thông báo đẩy qua Firebase Cloud Messaging.
 
 === LLM, Hybrid Search và Image Search
 
@@ -156,7 +156,7 @@ Trợ lý AI của trang điều hành theo đúng các nguyên tắc đó (ADR-
     table.header([Thành phần], [Công nghệ], [Vai trò trong hệ thống]),
     [Máy chủ], [Go, OpenAPI [19]], [Chứa các module nghiệp vụ, cung cấp một API chung cho ba ứng dụng và đẩy cập nhật tức thời],
     [Cơ sở dữ liệu], [PostgreSQL, ParadeDB, pgvector], [Lưu dữ liệu của mọi module; tìm kiếm theo từ khóa và theo ngữ nghĩa ngay trong cơ sở dữ liệu],
-    [Quy trình bền], [Restate], [Giữ các quy trình nhiều bước như đơn COD chạy tiếp sau sự cố, hẹn giờ các hạn, chuyển sự kiện giữa các module],
+    [Durable execution], [Restate], [Giữ các quy trình nhiều bước như đơn COD chạy tiếp sau sự cố, hẹn giờ các hạn, chuyển sự kiện giữa các module],
     [Lưu trữ đối tượng], [Garage], [Lưu ảnh, video của tin đăng và tệp của trợ lý AI],
     [AI], [Bifrost, BGE-M3, SigLIP 2], [Cổng gọi LLM có ngân sách và mô hình dự phòng; vector văn bản và vector ảnh cho tìm kiếm],
     [Trợ lý AI], [den], [Chạy vòng lặp của trợ lý AI trong sandbox, tách khỏi dữ liệu và khóa bí mật],

@@ -28,7 +28,7 @@ Mục tiêu tổng quát là xây dựng một hệ thống mua bán C2C giữa 
 
 == Đối tượng và phạm vi đề tài
 
-Đối tượng nghiên cứu là quy trình mua bán giữa các cá nhân trên mạng tại Việt Nam, các tác nhân tham gia (khách, người mua, người bán, hãng vận chuyển, điều phối viên, quản trị viên, dịch vụ AI) và các quy tắc nghiệp vụ giúp hai bên tin nhau khi hệ thống không giữ tiền. Về kỹ thuật, đối tượng là cách tổ chức một hệ thống module hóa có quy trình bền, tìm kiếm lai và trợ lý AI chạy trong môi trường cách ly.
+Đối tượng nghiên cứu là quy trình mua bán giữa các cá nhân trên mạng tại Việt Nam, các tác nhân tham gia (khách, người mua, người bán, hãng vận chuyển, điều phối viên, quản trị viên, dịch vụ AI) và các quy tắc nghiệp vụ giúp hai bên tin nhau khi hệ thống không giữ tiền. Về kỹ thuật, đối tượng là cách tổ chức một hệ thống module hóa có durable workflow, tìm kiếm lai và trợ lý AI chạy trong môi trường cách ly.
 
 Phạm vi của đề tài được tóm tắt ở @c1-pham-vi. Những phần ngoài phạm vi là quyết định có chủ ý: chúng mâu thuẫn với mô hình không giữ tiền, hoặc không cần thiết khi người mua chỉ trả tiền sau khi đã xem hàng.
 
@@ -54,5 +54,5 @@ Nhóm thực hiện đề tài theo các bước sau.
 - Khảo sát: tìm hiểu cách người dùng đang mua bán trên các nền tảng rao vặt, mạng xã hội và sàn thương mại điện tử, các rủi ro chính của mỗi bên, khung pháp lý về thương mại điện tử và bảo vệ người tiêu dùng [1][2], và tài liệu API của hai hãng vận chuyển.
 - Mô hình hóa nghiệp vụ: dùng UML với sơ đồ ca sử dụng, sơ đồ hoạt động, sơ đồ trạng thái và sơ đồ trình tự. Mọi ca sử dụng, yêu cầu chức năng, quy tắc nghiệp vụ, yêu cầu phi chức năng và quyết định kiến trúc (ADR) được ghi có mã trong một danh mục duy nhất. Báo cáo, tài liệu hệ thống và mã nguồn cùng trỏ về danh mục này, và một công cụ tự động báo chỗ thiếu hoặc lệch.
 - Thiết kế theo hợp đồng: giao diện lập trình của máy chủ được đặc tả bằng OpenAPI [19] trước khi hiện thực, và các ứng dụng dùng chung đặc tả đó. Giao diện được dựng bản mẫu trước khi viết mã.
-- Phát triển lặp: công việc chia thành ba giai đoạn, mỗi giai đoạn bốn tuần và kết thúc bằng một phiên bản chạy được. Sau mỗi giai đoạn, nhóm đối chiếu mô hình nghiệp vụ với hệ thống thật và rút gọn những phần không cần thiết.
+- Phát triển lặp: mười tuần thực hiện chia thành ba giai đoạn (bốn, ba và ba tuần), mỗi giai đoạn kết thúc bằng một phiên bản chạy được. Sau mỗi giai đoạn, nhóm đối chiếu mô hình nghiệp vụ với hệ thống thật và rút gọn những phần không cần thiết.
 - Kiểm chứng: kiểm thử tự động trên cơ sở dữ liệu thật, kiểm thử đầu-cuối đối chiếu từng phản hồi với đặc tả OpenAPI, kiểm thử tải theo hành vi người dùng, và đo chất lượng tìm kiếm trên bộ truy vấn mẫu bằng recall\@10 và nDCG\@10. Kết quả được trình bày ở Chương 5.
