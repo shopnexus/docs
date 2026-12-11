@@ -2,7 +2,6 @@
 
 = Hiện thực và triển khai hệ thống
 
-Chương này trình bày cách thiết kế ở chương 3 được hiện thực và đưa vào vận hành: các dịch vụ nền mà máy chủ dựa vào, cấu hình AI, cách triển khai và giám sát, việc kết nối hãng vận chuyển, và giao diện cho người dùng và nhân viên. Quy tắc nghiệp vụ của từng module đã trình bày ở chương 3.
 
 == Môi trường và công nghệ hiện thực
 
@@ -10,7 +9,7 @@ Chương này trình bày cách thiết kế ở chương 3 được hiện th�
 
 Máy chủ viết bằng Go, biên dịch thành một tệp chạy duy nhất gồm nhiều module nghiệp vụ (ADR-0005). Mỗi module chia lớp theo một chiều: lớp nhận yêu cầu và sự kiện, lớp dịch vụ là hợp đồng của module với mỗi ca sử dụng là một thao tác, lớp đọc ghi dữ liệu, và lớp thực thể cùng quy tắc nghiệp vụ. Module chỉ gọi module khác qua hợp đồng dịch vụ và không bao giờ đọc dữ liệu của module khác; một kiểm thử tự động từ chối mọi phụ thuộc trái quy tắc này. Nhờ vậy một module có thể tách sang tiến trình riêng sau một lời gọi mạng cùng hợp đồng mà không sửa nghiệp vụ [10][11]. Đó là cách đề tài hiện thực hướng microservice: ranh giới dịch vụ có từ đầu, còn việc tách tiến trình chỉ làm khi tải hoặc tổ chức đòi hỏi.
 
-Toàn bộ dữ liệu nằm trong một PostgreSQL 18 có phần mở rộng ParadeDB (chỉ mục BM25 cập nhật trong cùng database transaction với dữ liệu) và pgvector (vector của tin đăng và ảnh, chỉ mục HNSW [9][20][21]). Máy chủ từ chối khởi động khi lược đồ cơ sở dữ liệu chưa được cập nhật. Ảnh và video nằm trong Garage, kho đối tượng có API tương thích S3: ứng dụng tải thẳng lên bằng URL ký sẵn, máy chủ xử lý mỗi lần tải thành ảnh công khai và ảnh thu nhỏ, còn website lấy ảnh đúng cỡ qua một dịch vụ đổi cỡ ảnh. Thay đổi cho ứng dụng đang mở đi qua một WebSocket: mỗi tài khoản có một nhật ký cập nhật đánh số liên tục, ghi cùng database transaction với thay đổi, nên kết nối lại tiếp đúng chỗ đã dừng. Luồng chữ của AI khi đọc tin đăng thì đi qua Server-Sent Events.
+Toàn bộ dữ liệu nằm trên PostgreSQL có phần mở rộng ParadeDB (chỉ mục BM25 cập nhật trong cùng database transaction với dữ liệu) và pgvector (vector của tin đăng và ảnh, chỉ mục HNSW [9][20][21]). Máy chủ từ chối khởi động khi lược đồ cơ sở dữ liệu chưa được cập nhật. Ảnh và video nằm trong Garage, kho đối tượng có API tương thích S3: ứng dụng tải thẳng lên bằng URL ký sẵn, máy chủ xử lý mỗi lần tải thành ảnh công khai và ảnh thu nhỏ, còn website lấy ảnh đúng cỡ qua một dịch vụ đổi cỡ ảnh. Thay đổi cho ứng dụng đang mở đi qua một WebSocket: mỗi tài khoản có một nhật ký cập nhật đánh số liên tục, ghi cùng database transaction với thay đổi, nên kết nối lại tiếp đúng chỗ đã dừng. Luồng chữ của AI khi đọc tin đăng thì đi qua Server-Sent Events.
 
 === Dịch vụ điều phối durable execution
 
@@ -86,7 +85,7 @@ Website viết bằng Astro, kết xuất trên máy chủ Node, có các đảo
     stack(spacing: 4pt, assets("web/cod.png", height: 6.4cm), text(size: 8pt, fill: muted)[(a) Thiết lập giao COD trên website]),
     stack(spacing: 4pt, assets("mobile/order-ship-to-create.png", height: 6.4cm), text(size: 8pt, fill: muted)[(b) Tạo vận đơn]),
   ),
-  caption: [Người bán liên kết hãng vận chuyển và tạo vận đơn trên tài khoản của chính mình],
+  caption: [Người bán liên kết hãng vận chuyển và tạo vận đơn],
   kind: image,
 ) <c4-anh-cod>
 
@@ -102,6 +101,6 @@ Trang điều hành là ứng dụng React. Có hai vai trò: điều phối vi�
 
 #figure(
   assets("console/agent-turn.png", width: 13cm),
-  caption: [Một lượt hỏi trợ lý AI trên trang điều hành: các lệnh đã chạy và thay đổi chờ nhân viên duyệt],
+  caption: [Hỏi đáp trợ lý AI trên trang điều hành: các thay đổi chờ nhân viên duyệt],
   kind: image,
 ) <c4-anh-tro-ly>

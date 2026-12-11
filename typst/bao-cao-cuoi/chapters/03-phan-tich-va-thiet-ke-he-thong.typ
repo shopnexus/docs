@@ -4,7 +4,7 @@
 = PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG
 
 // Sơ đồ trôi về đầu hoặc cuối trang gần nhất, khỏi để trống nửa trang.
-#show figure.where(kind: image): set figure(placement: auto)
+#show figure.where(kind: image): set figure(placement: none)
 
 == Tác nhân và ca sử dụng
 
@@ -59,9 +59,21 @@ Các ca sử dụng được chia thành sáu nhóm nghiệp vụ. Các ca sử 
 
 === Đặc tả các ca sử dụng tiêu biểu
 
+#ucspec-of("UC-LST-01") <c3-uc-lst-01>
+
+#ucspec-of("UC-DSC-01") <c3-uc-dsc-01>
+
+#ucspec-of("UC-DEAL-02") <c3-uc-deal-02>
+
 #ucspec-of("UC-DEAL-03") <c3-uc-deal-03>
 
 #ucspec-of("UC-DEAL-04") <c3-uc-deal-04>
+
+#ucspec-of("UC-DEAL-05") <c3-uc-deal-05>
+
+#ucspec-of("UC-MOD-08") <c3-uc-mod-08>
+
+#ucspec-of("UC-MOD-06") <c3-uc-mod-06>
 
 === Lược đồ hoạt động của giao dịch COD
 
@@ -70,7 +82,7 @@ Các ca sử dụng được chia thành sáu nhóm nghiệp vụ. Các ca sử 
 Mỗi khi trạng thái đơn thay đổi, hệ thống thông báo ngay cho bên còn lại qua thông báo trong ứng dụng, thông báo đẩy và email. Nếu trạng thái được hệ thống tự động cập nhật do quá hạn gửi hàng, hãng không lấy hàng, tự hoàn tất hoặc giao không thành, cả hai bên đều nhận được thông báo. Sau khi đơn hoàn tất hoặc giao không thành, hai bên thực hiện đánh giá theo ca sử dụng UC-TRS-01.
 
 #fig(
-  [Lược đồ hoạt động của giao dịch COD (UC-DEAL-03, UC-DEAL-04, UC-DEAL-05)],
+  [Lược đồ hoạt động của giao dịch COD (UC-DEAL-03, 04, 05)],
   spacing: (8mm, 4.5mm),
   node((0, 0), strong[Người mua], stroke: none),
   node((1, 0), strong[Hệ thống], stroke: none),
@@ -232,7 +244,7 @@ Các quyết định kiến trúc được xác định từ yêu cầu nghiệp
   kind: image,
 ) <c3-tong-the>
 
-Máy chủ là một chương trình Go duy nhất, cung cấp HTTP API, điểm gọi riêng cho Restate và kênh WebSocket để cập nhật cuộc trò chuyện, trạng thái đơn theo thời gian thực. Ba thành phần lưu trữ và thực thi phía dưới gồm PostgreSQL, Restate và Garage. PostgreSQL kết hợp ParadeDB lưu toàn bộ bảng dữ liệu, chỉ mục toàn văn BM25 và vector của tin đăng [20][21]. Restate thực thi các durable workflow và chuyển giao sự kiện giữa các mô-đun [22]. Garage lưu ảnh, video và tệp qua giao diện tương thích S3. Ứng dụng khách tải ảnh trực tiếp lên kho lưu trữ bằng URL ký sẵn. Mọi lời gọi mô hình ngôn ngữ đều đi qua Bifrost [16]. Trợ lý AI trên trang điều hành được thực thi trên den, một runtime riêng. Máy chủ gửi từng lượt thực thi đến den, còn den chuyển từng lệnh về máy chủ để thực hiện theo quyền của nhân viên đặt câu hỏi, không kết nối trực tiếp đến cơ sở dữ liệu.
+Máy chủ là một chương trình Go, cung cấp HTTP API, điểm gọi riêng cho Restate và kênh WebSocket để cập nhật cuộc trò chuyện, trạng thái đơn theo thời gian thực. Ba thành phần lưu trữ và thực thi phía dưới gồm PostgreSQL, Restate và Garage. PostgreSQL kết hợp ParadeDB lưu toàn bộ bảng dữ liệu, chỉ mục toàn văn BM25 và vector của tin đăng [20][21]. Restate thực thi các durable workflow và chuyển giao sự kiện giữa các mô-đun [22]. Garage lưu ảnh, video và tệp qua giao diện tương thích S3. Ứng dụng khách tải ảnh trực tiếp lên kho lưu trữ bằng URL ký sẵn. Mọi lời gọi mô hình ngôn ngữ đều đi qua Bifrost [16]. Trợ lý AI trên trang điều hành được thực thi trên den, một runtime riêng. Máy chủ gửi từng lượt thực thi đến den, còn den chuyển từng lệnh về máy chủ để thực hiện theo quyền của nhân viên đặt câu hỏi, không kết nối trực tiếp đến cơ sở dữ liệu.
 
 Hệ thống có khả năng chịu lỗi từng phần. Khi Restate tạm ngừng, các thao tác đọc và thao tác không thuộc durable workflow vẫn hoạt động, còn sự kiện được giữ chờ trong bảng (NFR-MSG-01). Khi mô hình gặp lỗi, chức năng tìm kiếm sử dụng các từ trong truy vấn gốc.
 
@@ -253,9 +265,9 @@ Cùng một chương trình được vận hành theo hai vai trò. Vai trò API
 
 Các mô-đun phối hợp theo ba cách, tùy thuộc vào mức độ nhất quán mà nghiệp vụ yêu cầu.
 
-*Gọi đồng bộ qua hợp đồng dịch vụ.* Khi kết quả của mô-đun khác quyết định bước xử lý tiếp theo, mô-đun gọi trực tiếp hợp đồng dịch vụ tương ứng. Chẳng hạn, mô-đun trả giá gọi mô-đun tin đăng để giữ chỗ tin và gọi mô-đun vận chuyển để tạo vận đơn. Mô-đun vận chuyển cần đọc một số thông tin đơn hàng nhưng không phụ thuộc trực tiếp vào mô-đun trả giá. Nó chỉ khai báo thông tin cần đọc, còn mô-đun trả giá cung cấp khi hệ thống khởi động.
+Gọi đồng bộ qua hợp đồng dịch vụ: Khi kết quả của mô-đun khác quyết định bước xử lý tiếp theo, mô-đun gọi trực tiếp hợp đồng dịch vụ tương ứng. Chẳng hạn, mô-đun trả giá gọi mô-đun tin đăng để giữ chỗ tin và gọi mô-đun vận chuyển để tạo vận đơn. Mô-đun vận chuyển cần đọc một số thông tin đơn hàng nhưng không phụ thuộc trực tiếp vào mô-đun trả giá. Nó chỉ khai báo thông tin cần đọc, còn mô-đun trả giá cung cấp khi hệ thống khởi động.
 
-*Sự kiện qua transactional outbox.* Khi cần thông báo dữ liệu thay đổi, mô-đun ghi sự kiện vào bảng sự kiện trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ [11]. Hai thao tác cùng thành công hoặc cùng thất bại. Event bus được kích hoạt sau mỗi lần commit và quét định kỳ mỗi giây để lấy các bản ghi đang chờ, sau đó gửi đến Restate với mã sự kiện làm idempotency key. Restate tạo lời gọi riêng cho từng mô-đun đăng ký và thử lại độc lập đến khi thành công, do đó lỗi ở một mô-đun không ngăn các mô-đun khác xử lý.
+Sự kiện qua transactional outbox: Khi cần thông báo dữ liệu thay đổi, mô-đun ghi sự kiện vào bảng sự kiện trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ [11]. Hai thao tác cùng thành công hoặc cùng thất bại. Event bus được kích hoạt sau mỗi lần commit và quét định kỳ mỗi giây để lấy các bản ghi đang chờ, sau đó gửi đến Restate với mã sự kiện làm idempotency key. Restate tạo lời gọi riêng cho từng mô-đun đăng ký và thử lại độc lập đến khi thành công, do đó lỗi ở một mô-đun không ngăn các mô-đun khác xử lý.
 
 #fig(
   [Luồng sự kiện qua transactional outbox và Restate],
@@ -275,9 +287,11 @@ Các mô-đun phối hợp theo ba cách, tùy thuộc vào mức độ nhất q
   edge(<rs2>, <s3>, "-|>", rel[gọi handler]),
 ) <c3-outbox>
 
-Sự kiện được chuyển giao ít nhất một lần nên các bên nhận phải bảo đảm tính idempotent [7]. Thiết kế sử dụng hai quy tắc. Thứ nhất, sự kiện chỉ chứa loại thay đổi, chẳng hạn tin đã bán hoặc phiên trả giá có bước mới, và mã định danh của đối tượng thay đổi. Bên nhận đọc trạng thái hiện tại qua hợp đồng của mô-đun nguồn nên thứ tự, độ trễ hoặc việc nhận trùng sự kiện không làm thay đổi kết quả. Thứ hai, bên nhận sử dụng mã sự kiện để sinh mã bản ghi khi ghi dữ liệu, do đó việc nhận lại không tạo thêm bản ghi. Ví dụ, khi tin đăng bị ẩn, đã bán hoặc bị xóa, mô-đun trả giá rút mức giá đang mở và hủy các đơn đang chờ tạo trên tin đó. Với mỗi bước mới của phiên trả giá, mô-đun trò chuyện tạo tin nhắn hệ thống cho hai bên, còn mô-đun thông báo tạo thông báo tương ứng.
+Sự kiện được chuyển giao ít nhất một lần nên các bên nhận phải bảo đảm tính idempotent [7]. Thiết kế sử dụng hai quy tắc:
+- Thứ nhất, sự kiện chỉ chứa loại thay đổi, chẳng hạn tin đã bán hoặc phiên trả giá có bước mới, và mã định danh của đối tượng thay đổi. Bên nhận đọc trạng thái hiện tại qua hợp đồng của mô-đun nguồn nên thứ tự, độ trễ hoặc việc nhận trùng sự kiện không làm thay đổi kết quả.
+- Thứ hai, bên nhận sử dụng mã sự kiện để sinh mã bản ghi khi ghi dữ liệu, do đó việc nhận lại không tạo thêm bản ghi. Ví dụ, khi tin đăng bị ẩn, đã bán hoặc bị xóa, mô-đun trả giá rút mức giá đang mở và hủy các đơn đang chờ tạo trên tin đó. Với mỗi bước mới của phiên trả giá, mô-đun trò chuyện tạo tin nhắn hệ thống cho hai bên, còn mô-đun thông báo tạo thông báo tương ứng.
 
-*Durable workflow trên Restate.* Các ca sử dụng nhiều bước cần hoàn thành sau sự cố, gồm yêu cầu COD, tạo vận đơn, xác nhận nhận hàng, đăng tin và phân tích ảnh bằng AI, được thực thi dưới dạng durable workflow trên Restate [3][22]. Mỗi bước chỉ đọc, ghi dữ liệu hoặc gọi dịch vụ bên ngoài và lưu kết quả vào nhật ký. Các quyết định nghiệp vụ được thực hiện giữa các bước dựa trên giá trị đã lưu, bảo đảm quyết định không thay đổi khi quy trình được thực thi lại sau sự cố. Khi một bước thất bại do điều kiện nghiệp vụ, quy trình thực hiện thao tác bù trừ theo Saga [6]. Nếu hãng từ chối tạo vận đơn, tin đăng được giải phóng. Nếu đơn bị hủy khi vận đơn vừa được tạo, vận đơn tại hãng được hủy. Các thời hạn gửi hàng, lấy hàng và tự hoàn tất được quản lý bằng lời gọi hẹn giờ của Restate. Khi đến hạn, hệ thống đọc lại đơn và không xử lý nếu đơn đã chuyển trạng thái. Các thao tác chỉ đọc hoặc ghi một lần được thực hiện trực tiếp, không qua Restate.
+Durable workflow trên Restate: Các ca sử dụng nhiều bước cần hoàn thành sau sự cố, gồm yêu cầu COD, tạo vận đơn, xác nhận nhận hàng, đăng tin và phân tích ảnh bằng AI, được thực thi dưới dạng durable workflow trên Restate [3][22]. Mỗi bước chỉ đọc, ghi dữ liệu hoặc gọi dịch vụ bên ngoài và lưu kết quả vào nhật ký. Các quyết định nghiệp vụ được thực hiện giữa các bước dựa trên giá trị đã lưu, bảo đảm quyết định không thay đổi khi quy trình được thực thi lại sau sự cố. Khi một bước thất bại do điều kiện nghiệp vụ, quy trình thực hiện thao tác bù trừ theo Saga [6]. Nếu hãng từ chối tạo vận đơn, tin đăng được giải phóng. Nếu đơn bị hủy khi vận đơn vừa được tạo, vận đơn tại hãng được hủy. Các thời hạn gửi hàng, lấy hàng và tự hoàn tất được quản lý bằng lời gọi hẹn giờ của Restate. Khi đến hạn, hệ thống đọc lại đơn và không xử lý nếu đơn đã chuyển trạng thái. Các thao tác chỉ đọc hoặc ghi một lần được thực hiện trực tiếp, không qua Restate.
 
 == Thiết kế các module nghiệp vụ
 
@@ -299,11 +313,63 @@ Người bán quay một video ngắn hoặc chụp một ảnh, sau đó ứng 
 
 Kết quả AI tạo ra là bản nháp để người bán kiểm tra trước khi đăng theo luồng thông thường. AI không tự đăng tin. Gợi ý giá là chức năng riêng, trong đó máy chủ lấy các tin tương đồng nhất theo vector văn bản và ảnh, có cùng danh mục và tình trạng, thuộc nhóm đã bán gần đây hoặc đang bán. Khoảng giá được tính theo tứ phân vị, với trọng số của tin đã bán gấp đôi tin đang bán. Người bán có tin trên Chợ Tốt có thể liên kết trang cá nhân để nhập tin sang hệ thống. Mô hình hỗ trợ điền phần thông tin còn thiếu cho từng tin nhập.
 
+@c3-act-post mô tả luồng đăng tin có AI hỗ trợ của UC-LST-01. Kết quả phân tích chỉ được dùng để điền bản nháp, người bán kiểm tra và hoàn thiện thông tin trước khi đăng. Khi AI không trả được kết quả, người bán vẫn có thể tự điền biểu mẫu.
+
+#fig(
+  [Lược đồ hoạt động đăng tin có AI hỗ trợ],
+  spacing: (34mm, 8mm),
+  nstart((0, 0), name: <post-start>),
+  naction((0, 0.8), [Người bán chọn ảnh \ hoặc video, tải lên], name: <post-upload>),
+  naction((0, 1.8), [AI phân tích nội dung, \ hỗ trợ điền bản nháp], name: <post-ai>),
+  nd((0, 2.9), [Có kết quả \ phân tích?], name: <post-result>),
+  naction((1.7, 2.9), [Người bán tự điền \ tiêu đề và mô tả], name: <post-manual>),
+  naction((0, 4.1), [Người bán kiểm tra, sửa thông tin, \ điền giá, tình trạng, thông số \ và vị trí rồi bấm Đăng], name: <post-review>),
+  nd((0, 5.4), [Đủ điều kiện \ đăng tin?], name: <post-valid>),
+  naction((1.7, 5.4), [Thông báo lý do, \ chưa đăng tin], name: <post-invalid>),
+  nend((1.7, 6.3), name: <post-stop>),
+  naction((0, 6.6), [Lưu tin đang xử lý, \ gắn và chuẩn hóa ảnh], name: <post-save>),
+  nd((0, 7.8), [Mọi ảnh xử lý \ thành công?], name: <post-images>),
+  naction((1.7, 7.8), [Tin bị từ chối, \ hiển thị lý do ảnh lỗi], name: <post-rejected>),
+  nend((1.7, 8.7), name: <post-rejected-end>),
+  naction((0, 9), [Chuyển tin sang đang bán, \ xuất hiện trong tìm kiếm], name: <post-published>),
+  nend((0, 10), name: <post-end>),
+  edge(<post-start>, <post-upload>, "-|>"),
+  edge(<post-upload>, <post-ai>, "-|>"),
+  edge(<post-ai>, <post-result>, "-|>"),
+  edge(<post-result>, <post-review>, "-|>", rel[có]),
+  edge(<post-result>, <post-manual>, "-|>", rel[không]),
+  edge(<post-manual>, <post-review>, "-|>"),
+  edge(<post-review>, <post-valid>, "-|>"),
+  edge(<post-valid>, <post-save>, "-|>", rel[có]),
+  edge(<post-valid>, <post-invalid>, "-|>", rel[không]),
+  edge(<post-invalid>, <post-stop>, "-|>"),
+  edge(<post-save>, <post-images>, "-|>"),
+  edge(<post-images>, <post-published>, "-|>", rel[có]),
+  edge(<post-images>, <post-rejected>, "-|>", rel[không]),
+  edge(<post-rejected>, <post-rejected-end>, "-|>"),
+  edge(<post-published>, <post-end>, "-|>"),
+) <c3-act-post>
+
 === Trao đổi và trả giá
 
 Mỗi cặp người dùng có đúng một cuộc trò chuyện, dùng chung cho mọi tin đăng và phiên trả giá giữa hai bên. Gửi tin nhắn được thực hiện dưới dạng durable workflow có lưu idempotency key để yêu cầu gửi lại không tạo thêm tin nhắn. Trong cùng một giao dịch cơ sở dữ liệu, hệ thống cập nhật tin nhắn cuối của cuộc trò chuyện, ghi sự kiện tin nhắn mới và ghi cập nhật vào luồng WebSocket của hai bên. Mô-đun trò chuyện tiếp nhận sự kiện của từng lượt trả giá và từng bước xử lý đơn COD để chèn tin nhắn hệ thống, giúp lưu lại diễn biến phiên trả giá trong cuộc trò chuyện.
 
 Mỗi người mua có một phiên trả giá trên một tin đăng. Phiên giữ tối đa một mức giá đang mở, là giá đề nghị của người mua hoặc giá phản hồi của người bán. Số tiền phải là bội của 1.000 đồng và giá đề nghị phải ít nhất bằng một nửa giá niêm yết. Máy chủ tính và gửi kèm phạm vi giá hợp lệ để quy tắc được quản lý tại một nơi. Yêu cầu chấp nhận giá và yêu cầu COD phải kèm mức giá người dùng đã thấy. Nếu giá đã thay đổi, máy chủ từ chối yêu cầu. Khi hai bên thao tác đồng thời, thao tác lưu phát sinh xung đột bị từ chối và ứng dụng tải lại phiên (NFR-CONC-01). Khi tin bị sửa giá, ẩn, bán hoặc xóa, tiến trình nền cập nhật các phiên trả giá liên quan.
+
+@c3-state-negotiation trình bày các trạng thái chính của phiên trả giá trong UC-DEAL-02 và mối liên hệ với đơn COD. Việc đưa giá, phản giá, từ chối hoặc rút giá là các bước trong trạng thái trả giá, không phải những trạng thái độc lập. Chốt giá chưa làm tin được giữ chỗ. Khi đơn bị hủy hoặc giao không thành, phiên quay lại trả giá và bỏ mức giá đã chốt.
+
+#fig(
+  [Lược đồ trạng thái của phiên trả giá],
+  spacing: (25mm, 12mm),
+  nstart((0, 1), name: <neg-start>),
+  nt((1, 1), [đang trả giá], name: <neg-open>),
+  nt((3, 1), [đã chốt giá], name: <neg-agreed>),
+  nt((5, 1), [đã bán], name: <neg-sold>),
+  edge(<neg-start>, <neg-open>, "-|>"),
+  edge(<neg-open>, <neg-agreed>, "-|>", rel[chấp nhận giá; hoặc \ yêu cầu COD theo giá đã thấy]),
+  edge(<neg-agreed>, <neg-open>, "-|>", rel[hủy chốt khi chưa có đơn; \ đơn hủy hoặc giao không thành], bend: -35deg),
+  edge(<neg-agreed>, <neg-sold>, "-|>", rel[đơn COD \ hoàn tất]),
+) <c3-state-negotiation>
 
 === Đơn COD và hãng vận chuyển
 
@@ -348,6 +414,58 @@ Nội dung giải thích trong cảnh báo được máy chủ chuẩn bị sẵ
 Trợ lý AI trên trang điều hành được thực thi trên den, một runtime riêng. Máy chủ khởi tạo từng lượt hỏi và chuyển đến runtime. Runtime gọi mô hình qua Bifrost theo vòng lặp suy luận và hành động [14], đồng thời thực thi lệnh của mô hình trong sandbox. Trợ lý truy vấn và thao tác dữ liệu thông qua công cụ dòng lệnh. Mỗi lời gọi được runtime chuyển về máy chủ để thực hiện qua API của trang điều hành, sử dụng token của lượt thực thi và quyền của nhân viên đặt câu hỏi. Lời gọi chỉ được phép khi agent được cấp quyền tương ứng và vai trò của nhân viên cho phép thao tác đó. Runtime không kết nối đến cơ sở dữ liệu, không lưu giữ khóa và chỉ được truy cập Internet đến các tên miền đã duyệt khi quản trị viên cho phép.
 
 Trợ lý không tự ý thay đổi dữ liệu (BR-MOD-03). Mỗi thao tác ghi được gọi, chẳng hạn tạm khóa tài khoản hoặc trả lời phiếu hỗ trợ, được lưu thành yêu cầu phê duyệt và hiển thị dưới dạng thẻ trong cuộc trò chuyện, như minh họa tại @c4-anh-tro-ly. Sau khi nhân viên phê duyệt, máy chủ thực hiện yêu cầu dưới tên người duyệt và ghi vào nhật ký kiểm toán. Mỗi lượt thực thi có thời hạn 60 giây. Khi quá hạn, lượt dừng và giữ lại kết quả đã thực hiện để nhân viên có thể chọn Tiếp tục. Kết quả được truyền về trang điều hành qua Server-Sent Events, do đó việc đóng trang không làm dừng lượt thực thi.
+
+@c3-seq-agent minh họa trình tự thực hiện một lượt hỏi theo UC-MOD-08, bao gồm trường hợp nhân viên mở trợ lý từ một ca báo cáo theo UC-MOD-06. Công cụ chỉ được thực thi qua máy chủ sau khi kiểm tra quyền. Yêu cầu thay đổi dữ liệu được lưu chờ phê duyệt, tách biệt với bước mô hình đề nghị thao tác. Tại thời điểm phê duyệt, máy chủ kiểm tra lại quyền của cả người duyệt và nhân viên mà trợ lý đang làm thay.
+
+#seqfig([Trình tự trợ lý AI và phê duyệt thao tác], {
+  import chronos: *
+  seq-par("staff", [Nhân viên])
+  seq-par("console", [Trang \ điều hành])
+  seq-par("server", [Máy chủ])
+  seq-par("runtime", [den \ runtime])
+  _seq("staff", "console", comment: [gửi câu hỏi và bản ghi liên quan])
+  _seq("console", "server", comment: [mở lượt hỏi, kèm khóa chống trùng])
+  _seq("server", "server", comment: [kiểm tra quyền, ghi nhân viên đặt câu hỏi])
+  _seq("server", "runtime", comment: [chuyển lượt, lịch sử và token thực thi])
+  _seq("runtime", "runtime", comment: [gọi mô hình qua Bifrost])
+  _seq("runtime", "server", comment: [gọi công cụ qua API trang điều hành])
+  _seq("server", "server", comment: [kiểm tra quyền nhân viên và quyền của agent])
+  _alt(
+    seq-if[công cụ đọc dữ liệu được phép], {
+      _seq("server", "runtime", comment: [dữ liệu trong phạm vi quyền], dashed: true)
+    },
+    seq-if[công cụ đề nghị thay đổi dữ liệu], {
+      _seq("server", "server", comment: [lưu yêu cầu chờ duyệt, chưa thực thi])
+      _seq("server", "console", comment: [hiển thị thẻ phê duyệt qua SSE])
+      _seq("server", "runtime", comment: [thao tác đang chờ phê duyệt], dashed: true)
+    },
+    seq-if[công cụ vượt quyền], {
+      _seq("server", "runtime", comment: [từ chối thực thi], dashed: true)
+    },
+  )
+  _seq("runtime", "server", comment: [kết quả lượt hỏi và dẫn chiếu dữ liệu], dashed: true)
+  _seq("server", "console", comment: [lưu lịch sử, truyền kết quả qua SSE], dashed: true)
+  _alt(
+    seq-if[có yêu cầu chờ duyệt, nhân viên chấp thuận], {
+      _seq("staff", "console", comment: [duyệt thay đổi])
+      _seq("console", "server", comment: [gửi quyết định phê duyệt])
+      _seq("server", "server", comment: [kiểm tra lại quyền của hai nhân viên])
+      _alt(
+        seq-if[cả hai vẫn đủ quyền], {
+          _seq("server", "server", comment: [thực thi dưới tên người duyệt, ghi nhật ký])
+          _seq("server", "console", comment: [kết quả thực thi], dashed: true)
+        },
+        seq-if[không còn đủ quyền], {
+          _seq("server", "console", comment: [từ chối thực thi], dashed: true)
+        },
+      )
+    },
+    seq-if[có yêu cầu chờ duyệt, nhân viên từ chối], {
+      _seq("staff", "console", comment: [từ chối thay đổi])
+      _seq("console", "server", comment: [ghi nhận từ chối, không thực thi])
+    },
+  )
+}) <c3-seq-agent>
 
 == Thiết kế dữ liệu
 
@@ -488,7 +606,7 @@ Khi hãng từ chối tạo vận đơn, hệ thống giải phóng tin và hi�
 
 === Trình tự tìm kiếm bằng câu tự nhiên
 
-Đối với người dùng đã đăng nhập, mô hình ngôn ngữ diễn giải câu tìm kiếm thành các điều kiện có cấu trúc, sau đó hệ thống thực hiện tìm kiếm lai trong một truy vấn (@c3-seq-search). Mô hình chỉ diễn giải nội dung, không thực hiện hành động thay người dùng. Các điều kiện được hiển thị dưới dạng thẻ (chip) mà người dùng có thể tắt (BR-DSC-01). Thẻ điều kiện ưu tiên xếp hạng các tin phù hợp, không loại bỏ tin. Việc lọc loại trừ vẫn do bộ lọc riêng trên giao diện đảm nhiệm.
+Đối với người dùng đã đăng nhập, mô hình ngôn ngữ diễn giải câu tìm kiếm thành các điều kiện có cấu trúc, sau đó hệ thống thực hiện tìm kiếm lai trong một truy vấn (@c3-seq-search). Mô hình chỉ diễn giải nội dung, không thực hiện hành động thay người dùng. Các điều kiện được hiển thị dưới dạng thẻ (chip) mà người dùng có thể tắt (BR-DSC-01). Thẻ điều kiện ưu tiên xếp hạng các tin phù hợp, không loại bỏ tin.
 
 #seqfig([Trình tự tìm kiếm bằng câu tự nhiên], {
   import chronos: *

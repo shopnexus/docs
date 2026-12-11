@@ -173,17 +173,35 @@ Hệ thống áp dụng Restate cho các quy trình nhiều bước như đăng 
 
 === WebSocket và Server-Sent Events
 
- WebSocket thiết lập kết nối hai chiều lâu dài sau một yêu cầu nâng cấp giao thức HTTP, phù hợp với trường hợp cả hai phía đều gửi dữ liệu.
+WebSocket: Là giao thức duy trì kết nối hai chiều giữa ứng dụng khách và máy chủ sau bước nâng cấp kết nối HTTP. Hai bên có thể chủ động gửi dữ liệu trên cùng một kết nối, phù hợp với các chức năng cần trao đổi thông tin theo thời gian thực.
 
- Server-Sent Events (SSE) cung cấp luồng dữ liệu một chiều từ máy chủ thông qua một phản hồi HTTP thông thường. Trình duyệt tự động kết nối lại và tiếp tục từ sự kiện cuối đã nhận. SSE đơn giản hơn khi chỉ máy chủ có dữ liệu cần gửi đến ứng dụng khách.
+  Trong hệ thống, ứng dụng và website sử dụng WebSocket để nhận cập nhật về tin nhắn mới, lượt trả giá và thông báo. Ở chiều ngược lại, ứng dụng gửi trạng thái đang nhập tin nhắn đến máy chủ. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, được ghi trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ. Khi kết nối bị gián đoạn, ứng dụng gửi số thứ tự cuối đã nhận để máy chủ cung cấp các cập nhật còn thiếu, bảo đảm không mất hoặc trùng cập nhật. Nội dung cập nhật chỉ chứa mã định danh, ứng dụng tải lại dữ liệu qua API để cập nhật màn hình đang hiển thị.
 
-Ứng dụng và website duy trì kết nối WebSocket để nhận các thay đổi liên quan đến tài khoản như tin nhắn mới, lượt trả giá và thông báo. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, được ghi trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ. Khi kết nối lại, ứng dụng gửi số thứ tự cuối đã nhận và được cung cấp đúng phần còn thiếu, không mất hoặc trùng cập nhật. Nội dung cập nhật chỉ chứa mã định danh. Ứng dụng tải lại dữ liệu của màn hình đang hiển thị. Chiều giao tiếp từ ứng dụng đến máy chủ truyền trạng thái đang nhập tin nhắn. SSE được sử dụng trong trường hợp cần hiển thị nội dung cụ thể sau: quá trình phân tích video thành tin đăng và lượt trả lời của trợ lý AI trên trang điều hành. Khi ứng dụng đã đóng, thông báo đẩy được gửi qua Firebase Cloud Messaging.
+Server-Sent Events (SSE): Là cơ chế truyền dữ liệu một chiều từ máy chủ đến ứng dụng khách thông qua một phản hồi HTTP được duy trì mở. Cơ chế này phù hợp khi chỉ máy chủ cần gửi dữ liệu liên tục, không yêu cầu kênh trao đổi hai chiều như WebSocket. Trình duyệt hỗ trợ tự động kết nối lại khi gián đoạn. Việc tiếp tục từ sự kiện cuối đã nhận cần có mã sự kiện và cơ chế cung cấp lại dữ liệu tương ứng ở máy chủ.
+
+  Trong hệ thống, SSE được sử dụng để hiển thị từng phần kết quả phân tích video thành tin đăng và nội dung trả lời của trợ lý AI trên trang điều hành. Người dùng có thể theo dõi nội dung trong quá trình xử lý thay vì chờ toàn bộ kết quả hoàn tất.
 
 === LLM, Hybrid Search và Image Search
 
-Tìm kiếm theo từ khóa xếp hạng tài liệu dựa trên tần suất xuất hiện của từ có điều chỉnh theo độ dài tài liệu, tiêu biểu là BM25 [12]. Phương pháp này cho kết quả chính xác với tên riêng và mã máy nhưng bỏ sót khi người dùng diễn đạt bằng những từ khác với nội dung tin đăng. Tìm kiếm ngữ nghĩa biểu diễn truy vấn và tài liệu thành các vector trong cùng một không gian, sau đó tìm lân cận gần nhất theo độ tương đồng cosine. Chỉ mục đồ thị HNSW hỗ trợ tìm kiếm gần đúng nhanh trên tập dữ liệu lớn [9]. Mô hình biểu diễn ảnh và văn bản trong cùng một không gian như SigLIP 2 [13] cho phép tìm kiếm bằng ảnh và đối chiếu mô tả ngoại hình với ảnh tin đăng. Tìm kiếm lai (Hybrid Search) thực hiện song song các nhánh tìm kiếm, sau đó hợp nhất các danh sách kết quả bằng Reciprocal Rank Fusion (RRF). Mỗi tài liệu nhận tổng điểm từ các danh sách, trong đó điểm của từng danh sách bằng trọng số chia cho $k + "hạng"$, với $k = 60$ [5]. Do chỉ sử dụng thứ hạng, RRF không yêu cầu cân chỉnh các thang điểm khác nhau giữa những bộ xếp hạng.
+Tìm kiếm theo từ khóa xếp hạng tài liệu dựa trên tần suất xuất hiện của từ có điều chỉnh theo độ dài tài liệu, tiêu biểu là BM25 [12]. Phương pháp này cho kết quả chính xác với tên riêng và mã máy nhưng có thể bỏ sót khi người dùng diễn đạt bằng những từ khác với nội dung tin đăng. Tìm kiếm ngữ nghĩa bổ sung cho phương pháp này bằng cách biểu diễn truy vấn và tài liệu thành các vector trong cùng một không gian, sau đó tìm các vector gần nhất theo độ tương đồng cosine. Chỉ mục đồ thị HNSW hỗ trợ tìm kiếm gần đúng nhanh trên tập dữ liệu lớn [9].
 
-Hệ thống thực hiện tìm kiếm BM25 bằng ParadeDB [20] và tìm kiếm vector bằng pgvector [21] ngay trong PostgreSQL nên tin đăng có thể được tìm thấy ngay khi giao dịch ghi dữ liệu hoàn tất. Vector văn bản được tạo bằng BGE-M3 [4], một mô hình đa ngôn ngữ phù hợp với tiếng Việt. Vector ảnh được tạo bằng SigLIP 2. Với người dùng đã đăng nhập, LLM diễn giải câu tìm kiếm theo một cấu trúc cố định và trả về các tín hiệu về danh mục, khoảng giá, tình trạng, khu vực, cùng câu viết lại có dấu để tạo vector văn bản và mô tả ngoại hình để tạo vector ảnh. Mỗi tín hiệu được đối chiếu với dữ liệu thực tế rồi hiển thị thành một thẻ điều kiện (chip) mà người dùng có thể tắt. Mô hình chỉ đọc câu tìm kiếm, không thực hiện hành động thay người dùng. Khi mô hình gặp lỗi hoặc phản hồi chậm, hệ thống tìm kiếm bằng BM25 trên nguyên văn nội dung người dùng nhập. Mọi lời gọi mô hình từ xa đều đi qua cổng AI Bifrost [16], nơi cấp khóa ảo, ngân sách và mô hình dự phòng cho từng thành phần gọi (ADR-0004).
+Tìm kiếm bằng ảnh (Image Search) sử dụng hình ảnh làm đầu vào để truy xuất các tin đăng có nội dung tương đồng. Các mô hình như SigLIP 2 [13] biểu diễn ảnh và văn bản trong cùng một không gian vector, cho phép tìm kiếm bằng ảnh cũng như đối chiếu mô tả ngoại hình với ảnh tin đăng.
+
+Tìm kiếm lai (Hybrid Search) kết hợp các nhánh tìm kiếm nhằm tận dụng khả năng khớp từ khóa và nhận diện sự tương đồng về ngữ nghĩa, hình ảnh. Các nhánh được thực hiện song song, sau đó hợp nhất danh sách kết quả bằng Reciprocal Rank Fusion (RRF) [5]. Với trọng số riêng cho từng nhánh, điểm hợp nhất của tài liệu $d$ được tính như sau:
+
+#math.equation(
+  block: true,
+  numbering: "(1)",
+  $ "RRF"(d) = sum_(i in I(d)) frac(w_i, k + "rank"_i(d)) $,
+) <c2-rrf>
+
+Trong đó, $I(d)$ là tập các nhánh tìm kiếm có chứa tài liệu $d$, $w_i$ là trọng số của nhánh thứ $i$, $"rank"_i(d)$ là thứ hạng của tài liệu trong danh sách kết quả của nhánh đó, bắt đầu từ 1. Tham số $k$ điều chỉnh mức chênh lệch đóng góp giữa các thứ hạng. Khi các trọng số đều bằng 1, công thức trở về dạng RRF không trọng số. Do sử dụng thứ hạng thay vì điểm tương đồng trực tiếp, RRF không yêu cầu chuẩn hóa các thang điểm khác nhau giữa các bộ xếp hạng.
+
+Trong hệ thống, tìm kiếm BM25 được thực hiện bằng ParadeDB [20], còn tìm kiếm vector sử dụng pgvector [21]. Cả hai được tích hợp ngay trong PostgreSQL nên tin đăng có thể được tìm thấy ngay khi giao dịch ghi dữ liệu hoàn tất. Vector văn bản được tạo bằng BGE-M3 [4], một mô hình đa ngôn ngữ phù hợp với tiếng Việt. Vector ảnh được tạo bằng SigLIP 2.
+
+Đối với người dùng đã đăng nhập, mô hình ngôn ngữ lớn (LLM) diễn giải câu tìm kiếm theo một cấu trúc cố định. Kết quả gồm các tín hiệu về danh mục, khoảng giá, tình trạng và khu vực, cùng câu viết lại có dấu để tạo vector văn bản và mô tả ngoại hình để tạo vector ảnh. Mỗi tín hiệu được đối chiếu với dữ liệu thực tế rồi hiển thị thành một thẻ điều kiện (chip) mà người dùng có thể tắt. Mô hình chỉ đọc câu tìm kiếm, không thực hiện hành động thay người dùng. Khi mô hình gặp lỗi hoặc phản hồi chậm, hệ thống tìm kiếm bằng BM25 trên nguyên văn nội dung người dùng nhập.
+
+Mọi lời gọi mô hình từ xa đều đi qua cổng AI Bifrost [16]. Cổng này cấp khóa ảo, ngân sách và mô hình dự phòng cho từng thành phần gọi (ADR-0004).
 
 === Trợ lý AI và môi trường thực thi agent
 
@@ -197,7 +215,7 @@ Trợ lý AI trên trang điều hành tuân thủ các nguyên tắc này (ADR-
 
 #figure(
   table(
-    columns: (3cm, 1.1fr, 1.8fr),
+    columns: (3.7cm, 1.1fr, 1.8fr),
     align: (left, left, left),
     table.header([Thành phần], [Công nghệ], [Vai trò trong hệ thống]),
     [Backend], [Go, OpenAPI [19]], [Máy chủ tổ chức các module nghiệp vụ, cung cấp API dùng chung cho ứng dụng và đẩy cập nhật thời gian thực qua WebSocket],

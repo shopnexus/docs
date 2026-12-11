@@ -110,7 +110,7 @@
           row-gutter: 6pt,
           align: left,
           [Giáo viên hướng dẫn], [:], grid.cell(colspan: 2)[#info.gvhd],
-          [Nhóm sinh viên thực hiện], [:], grid.cell(colspan: 2)[],
+          [Nhóm sinh viên thực hiện], [:], grid.cell(colspan: 2)[C27],
           ..info
             .sinh-vien
             .map(sv => (
@@ -395,8 +395,10 @@
           #counter(page).at(loc).first()]
       ]
     }
-  }
+  };
 }
+      // Chỉ giới hạn phần chữ; đuôi dấu chấm và số trang vẫn tới lề phải.
+      block(above: 0.52em, below: 0.52em, width: 100%, inset: (right: 
 #let danh-muc-bang() = danh-muc-fig([DANH MỤC CÁC BẢNG], table, [Bảng])
 #let danh-muc-hinh() = danh-muc-fig([DANH MỤC CÁC HÌNH VẼ], image, [Hình])
 

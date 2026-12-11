@@ -84,7 +84,7 @@
     caption: caption,
     table(
       columns: (auto, 1fr, 4.2cm),
-      inset: (x: 6pt, y: 2.6pt),
+      inset: (x: 6pt, y: 6pt),
       align: (left + horizon, left + horizon, left + horizon),
       table.header([Mã], [Tên ca sử dụng], [Tác nhân chính]),
       ..rows,

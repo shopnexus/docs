@@ -150,7 +150,7 @@ UC-LST-03 được tài liệu nguồn ghi là dự kiến.
     [UC-DEAL-02], [Trả giá], [Người dùng],
     [UC-DEAL-03], [Yêu cầu giao COD], [Người dùng (vai trò mua)],
     [UC-DEAL-04], [Tạo đơn gửi hàng (vận đơn GHTK/GHN hoặc nhập mã)], [Người dùng (vai trò bán)],
-    [UC-DEAL-05], [Theo dõi đơn và nhận hàng đồng kiểm (nhận hoặc từ chối tại cửa)], [Người dùng (vai trò mua)],
+    [UC-DEAL-05], [Theo dõi đơn và nhận hàng đồng kiểm (nhận hoặc từ chối)], [Người dùng (vai trò mua)],
     [UC-DEAL-06], [Hủy đơn trước khi gửi hàng], [Người dùng],
   ),
   caption: [Ca sử dụng về trao đổi và giao dịch],
@@ -351,7 +351,7 @@ Hai ca dưới đây được sử dụng trong các luồng nghiệp vụ khác
   [Quy tắc liên quan], [#text("BR-DEAL-04, BR-DEAL-05, BR-DEAL-12.")],
 ) <tab-spec-shipping>
 
-#ucspec("UC-DEAL-05", "Theo dõi đơn và nhận hàng đồng kiểm (nhận hoặc từ chối tại cửa)",
+#ucspec("UC-DEAL-05", "Theo dõi đơn và nhận hàng đồng kiểm",
   [Tác nhân chính], [#text("Người mua; tác nhân phụ: hãng vận chuyển.")],
   [Tiền điều kiện], [#text("UC-DEAL-04 đã hoàn tất: đơn ở trạng thái đã gửi, vận đơn nằm trên tài khoản GHTK/GHN của người bán.")],
   [Hậu điều kiện], [#text("Nhận: đơn hoàn tất, tin và phiên trả giá đã bán, hai bên được mời đánh giá nhau (UC-TRS-01). Từ chối: đơn giao không thành, tin về đang bán, phiên trả giá về đang trả giá, số đơn giao không thành của người mua tăng (UC-TRS-04).")],

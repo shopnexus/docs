@@ -90,11 +90,17 @@
 // ---------------- LỜI CẢM ƠN ----------------
 #sechead([LỜI CẢM ƠN], outlined: true)
 
-Chúng em xin cảm ơn Ban Giám hiệu #info.truong-thuong #info.co-so-ngan và các thầy cô Khoa Công nghệ Thông tin 2 đã giảng dạy và tạo điều kiện để nhóm thực hiện đồ án tốt nghiệp này.
 
-Chúng em xin gửi lời cảm ơn đến thầy #info.gvhd đã hướng dẫn nhóm thực hiện đề tài, góp ý cho từng giai đoạn từ mô hình nghiệp vụ, kiến trúc cho đến cách kiểm thử và trình bày báo cáo.
+Trong suốt quá trình nghiên cứu và thực hiện đồ án, nhóm chúng em đã nhận được sự quan tâm, hướng dẫn và giúp đỡ tận tình từ quý thầy cô thuộc Khoa Công nghệ thông tin 2, Học viện Công nghệ Bưu chính Viễn thông – Cơ sở tại TP. Hồ Chí Minh.
 
-Do thời gian và kinh nghiệm còn hạn chế, đồ án khó tránh khỏi thiếu sót. Nhóm mong nhận được ý kiến của quý thầy cô để hoàn thiện đề tài.
+Trước hết, nhóm chúng em xin chân thành cảm ơn Học viện đã tạo điều kiện thuận lợi về cơ sở vật chất, môi trường học tập và nghiên cứu, giúp nhóm có thể vận dụng những kiến thức đã học vào quá trình thực hiện đồ án. Đồng thời, nhóm chúng em xin gửi lời cảm ơn sâu sắc đến quý thầy cô Khoa Công nghệ thông tin 2 đã tận tình giảng dạy, truyền đạt kiến thức chuyên môn và hỗ trợ nhóm trong suốt quá trình học tập.
+
+Đặc biệt, nhóm chúng em xin bày tỏ lòng biết ơn chân thành đến thầy Nguyễn Đức Thịnh, giảng viên Học viện Công nghệ Bưu chính Viễn thông – Cơ sở tại TP. Hồ Chí Minh, đã tận tình hướng dẫn, định hướng và đóng góp những ý kiến quý báu, giúp nhóm từng bước hoàn thiện đồ án.
+
+Mặc dù đã nỗ lực thực hiện đồ án với tinh thần nghiêm túc và trách nhiệm, nhưng do thời gian thực hiện có hạn và kiến thức, kinh nghiệm thực tiễn còn hạn chế, đồ án khó tránh khỏi những thiếu sót. Nhóm chúng em kính mong nhận được những ý kiến nhận xét và góp ý từ quý thầy cô để có thể bổ sung, khắc phục những hạn chế và hoàn thiện hơn trong quá trình học tập, nghiên cứu sau này.
+
+Nhóm chúng em xin chân thành cảm ơn!
+
 
 #ky-nhom
 
@@ -103,9 +109,9 @@ Do thời gian và kinh nghiệm còn hạn chế, đồ án khó tránh khỏi 
 // ---------------- LỜI CAM ĐOAN ----------------
 #sechead([LỜI CAM ĐOAN], outlined: true)
 
-Chúng em xin cam đoan rằng đây là đồ án do nhóm sinh viên thực hiện dưới sự hướng dẫn của thầy #info.gvhd. Các nội dung, mã nguồn và kết quả trình bày trong đồ án là trung thực, do nhóm tự xây dựng và chưa từng được công bố trong bất kỳ công trình nào khác. Những tài liệu, số liệu và ý tưởng tham khảo từ các nguồn khác đều được trích dẫn và ghi rõ trong danh mục tài liệu tham khảo.
-
-Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn chịu trách nhiệm trước Hội đồng và Học viện.
+  Chúng em xin cam đoan rằng đây là đồ án do nhóm sinh viên thực hiện dưới sự hướng dẫn của thầy #info.gvhd. Các nội dung, mã nguồn và kết quả trình bày trong đồ án là trung thực, do nhóm tự xây dựng và chưa từng được công bố trong bất kỳ công trình nào khác. Những tài liệu, số liệu và ý tưởng tham khảo từ các nguồn khác đều được trích dẫn và ghi rõ trong danh mục tài liệu tham khảo.
+  
+  Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn chịu trách nhiệm trước Hội đồng và Học viện.
 
 #ky-nhom
 
@@ -183,11 +189,9 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
 
 Mua bán đồ giữa các cá nhân trên mạng ngày càng phổ biến, nhưng phần lớn vẫn dựa vào lời hứa của người lạ: người mua chuyển khoản trước hoặc hai bên tự hẹn giao nhận, và khi hàng không đúng mô tả thì không có quy tắc chung nào để dựa vào. Các sàn lớn giải bài toán niềm tin bằng cách giữ tiền của người mua, điều đòi hỏi giấy phép trung gian thanh toán và một bộ phận phân xử khiếu nại. Đề tài "#info.de-tai" đi theo hướng khác: để hãng vận chuyển giữ vai trò trung gian qua hình thức giao hàng thu tiền hộ có đồng kiểm, còn hệ thống chỉ ghi nhận dữ kiện và giúp hai bên tìm thấy nhau.
 
-Mục đích của đồ án là xây dựng một hệ thống mua bán C2C gồm ứng dụng Android, website cho người mua và người bán, trang điều hành cho nhân viên và máy chủ dùng chung. Giao dịch trong hệ thống là đơn COD đồng kiểm tạo trên tài khoản GHTK hoặc GHN của chính người bán; hệ thống không giữ tiền và không phán xử từng vụ việc, uy tín của mỗi người là các số liệu quan sát được. AI được dùng để viết tin đăng từ ảnh hoặc video, hiểu câu tìm kiếm tự nhiên, cảnh báo dấu hiệu lừa đảo trong trò chuyện và hỗ trợ nhân viên tra cứu, xử lý hồ sơ.
+Mục đích của đồ án là xây dựng một hệ thống mua bán C2C trên ứng dụng Android, website cho người dùng trao đổi mua bán, bên cạnh đó cũng bao gồm trang web điều hành cho nhân viên. Giao dịch trong hệ thống là đơn COD đồng kiểm tạo trên tài khoản GHTK hoặc GHN của chính người bán; hệ thống không giữ tiền và không phán xử các vụ việc hậu giao dịch, uy tín của mỗi người là các số liệu quan sát được. AI được dùng để viết tin đăng từ ảnh hoặc video, hiểu câu tìm kiếm tự nhiên, cảnh báo dấu hiệu lừa đảo trong trò chuyện và hỗ trợ nhân viên tra cứu, xử lý hồ sơ.
 
 Đối tượng nghiên cứu là quy trình mua bán giữa các cá nhân và các quy tắc nghiệp vụ giúp hai bên tin nhau khi hệ thống không giữ tiền. Phạm vi là một hệ thống thử nghiệm; không gồm thanh toán tạm giữ, ứng dụng iOS, gian hàng doanh nghiệp và việc ký hợp đồng với hãng vận chuyển. Nhóm khảo sát các nền tảng hiện có, mô hình hóa nghiệp vụ bằng UML, ghi yêu cầu và quy tắc thành danh mục có mã, rồi xây dựng và kiểm thử hệ thống theo các kịch bản nghiệp vụ.
-
-Báo cáo gồm sáu chương. Chương 1 giới thiệu đề tài. Chương 2 trình bày khảo sát, mô hình nghiệp vụ và cơ sở lý thuyết. Chương 3 phân tích yêu cầu và thiết kế hệ thống. Chương 4 mô tả việc hiện thực và triển khai. Chương 5 trình bày kiểm thử và đánh giá. Chương 6 nêu kết luận và hướng phát triển.
 
 #pagebreak()
 // Theo mẫu "Phân công nhiệm vụ nhóm thực hiện" của khoa (12/2026). Thời gian

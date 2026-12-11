@@ -11,7 +11,7 @@ Khi việc mua bán diễn ra qua các tin đăng và tin nhắn rời rạc, th
 
 Khi xử lý phiếu hỗ trợ hoặc báo cáo vi phạm, nhân viên cần đối chiếu thông tin tài khoản, tin đăng, đơn COD và lịch sử trao đổi. Việc tra cứu thủ công có thể tốn thời gian và bỏ sót chi tiết. Trợ lý AI có thể hỗ trợ truy xuất, tổng hợp thông tin và đề xuất hướng xử lý kèm dẫn chứng đến các bản ghi liên quan. Trợ lý AI chỉ khai thác dữ liệu trong phạm vi quyền truy cập được cho phép. Việc kiểm tra đề xuất và thực hiện thao tác quản lý vẫn do nhân viên phụ trách quyết định.
 
-Từ những vấn đề trên, nhóm lựa chọn đề tài “#info.de-tai”. Kết hợp nghiên cứu kiến trúc phần mềm và ứng dụng trợ lý AI, đề tài hướng đến xây dựng hệ thống mua bán giữa các cá nhân, hỗ trợ cả hàng mới và hàng đã qua sử dụng. Trong đó, nhu cầu giao dịch hàng đã qua sử dụng là trọng tâm khảo sát để xác định các chức năng giúp người dùng tiếp cận thông tin rõ ràng, theo dõi giao dịch thuận tiện, nâng cao trải nghiệm người sử dụng.
+Từ những vấn đề trên, nhóm lựa chọn đề tài “#info.de-tai”. Kết hợp nghiên cứu kiến trúc phần mềm và ứng dụng trợ lý AI, đề tài hướng đến xây dựng hệ thống mua bán giữa các cá nhân, hỗ trợ cả hàng mới và hàng đã qua sử dụng. Trong đó, nhu cầu giao dịch hàng đã qua sử dụng là trọng tâm khảo sát để xác định các chức năng giúp người dùng tiếp cận thông tin rõ ràng, theo dõi giao dịch thuận tiện, nâng cao trải nghiệm người dùng.
 
 
 == Mục tiêu của đề tài
@@ -52,7 +52,7 @@ Các tác nhân trong phạm vi hệ thống gồm khách, người mua, ngườ
 
 == Phương pháp nghiên cứu
 
-Nhóm kết hợp khảo sát, mô hình hóa nghiệp vụ, thiết kế theo hợp đồng, phát triển theo vòng lặp và kiểm chứng thực nghiệm. Các phương pháp được thực hiện từ bước xác định nhu cầu đến thiết kế, hiện thực và đánh giá hệ thống, cụ thể như sau:
+Nhóm kết hợp khảo sát, mô hình hóa nghiệp vụ, thiết kế theo hợp đồng và kiểm chứng thực nghiệm. Các phương pháp được thực hiện từ bước xác định nhu cầu đến thiết kế, hiện thực và đánh giá hệ thống, cụ thể như sau:
 
 - Khảo sát hiện trạng và nghiên cứu tài liệu: Tìm hiểu cách người dùng giao dịch trên các nền tảng rao vặt, mạng xã hội và sàn thương mại điện tử, xác định những rủi ro chính đối với người mua và người bán. Đồng thời, nghiên cứu khung pháp lý về thương mại điện tử, bảo vệ người tiêu dùng [1][2] và tài liệu API của hai hãng vận chuyển.
 - Mô hình hóa nghiệp vụ: Sử dụng UML để mô tả tác nhân, chức năng, luồng xử lý, trạng thái và tương tác giữa các thành phần thông qua sơ đồ ca sử dụng, hoạt động, trạng thái và trình tự. Các mô hình là cơ sở phân tích luồng nghiệp vụ chính và các trường hợp ngoại lệ trước khi hiện thực. Các ca sử dụng, yêu cầu chức năng, quy tắc nghiệp vụ, yêu cầu phi chức năng và quyết định kiến trúc (ADR) được định danh thống nhất giữa báo cáo, tài liệu hệ thống và mã nguồn. 
