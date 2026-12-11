@@ -182,7 +182,8 @@
 // Tác nhân là người đứng bên trái, hệ thống ngoài đứng bên phải.
 #let _external = ("carrier", "llm", "vnpay")
 
-#let _stick(name) = stack(
+// Hình người kèm tên. `w: auto` cho ô tên vừa chữ, để đường nối bắt sát hình.
+#let _stick(name, w: 24mm, size: 8pt) = stack(
   spacing: 3pt,
   align(center, box(width: 16pt, height: 28pt, {
     let s = 0.8pt + ink
@@ -192,7 +193,7 @@
     place(top + left, line(start: (8pt, 19pt), end: (2pt, 28pt), stroke: s))
     place(top + left, line(start: (8pt, 19pt), end: (14pt, 28pt), stroke: s))
   })),
-  align(center, box(width: 24mm, align(center, text(size: 8pt, name)))),
+  align(center, if w == auto { text(size: size, name) } else { box(width: w, align(center, text(size: size, name))) }),
 )
 
 #let _ucs-of(key) = _live(req.uc).filter(u => u.id.split("-").at(1) == key)
@@ -214,7 +215,7 @@
   out
 }
 
-#let _actor-node(x, y, key) = node((x, y), _stick(_actor(key)),
+#let _actor-node(x, y, key, w: 24mm, size: 8pt) = node((x, y), _stick(_actor(key), w: w, size: size),
   stroke: none, fill: none, inset: 2pt, name: label("act-" + key))
 
 // Một nhóm ca: khung hệ thống, các ca xếp một cột, tác nhân hai bên.
@@ -262,7 +263,10 @@
 
 // Lược đồ tổng quát: tác nhân, quan hệ tổng quát hóa và các nhóm ca.
 #let uc-overview(caption: [Lược đồ ca sử dụng tổng quát]) = {
-  let keys = req.groups.keys().filter(k => k != "SHR" and _ucs-of(k).len() > 0)
+  // Thứ tự nhóm chọn cho ít đường cắt nhau nhất (13 chỗ, thứ tự đăng ký cho 23).
+  let pref = ("DSC", "ACC", "DEAL", "MOD", "TRS", "LST")
+  let all = req.groups.keys().filter(k => k != "SHR" and _ucs-of(k).len() > 0)
+  let keys = pref.filter(k => k in all) + all.filter(k => k not in pref)
   let rows-of = (:)
   for (i, k) in keys.enumerate() {
     for u in _ucs-of(k) {
@@ -274,27 +278,38 @@
       }
     }
   }
+  // Nhân viên đứng bên phải cạnh nhóm Vận hành, cùng các tác nhân ngoài hệ thống.
+  let staff = ("moderator", "admin")
+  let right = (_external + staff).filter(k => k in rows-of)
+  let act(x, y, k) = _actor-node(x, y, k, w: auto, size: 9pt)
   let nodes = ()
   for (i, k) in keys.enumerate() {
     let n = _ucs-of(k).len()
-    nodes.push(node((2, i * 1.6), box(width: 48mm, align(center, text(size: 8pt)[*#req.groups.at(k).vi* \ #n ca sử dụng])),
-      fill: white, stroke: 0.8pt + ink, corner-radius: 0pt, inset: 6pt, name: label("grp-" + k)))
+    nodes.push(node((3, i), box(width: 40mm, align(center, text(size: 9pt)[*#req.groups.at(k).vi* \ #n ca sử dụng])),
+      fill: white, stroke: 0.8pt + ink, corner-radius: 0pt, inset: 5pt, name: label("grp-" + k)))
   }
-  // Người mua, người bán là vai của người dùng: đứng sát trên và dưới Người dùng.
-  let order = ("guest", "buyer", "user", "seller", "moderator", "admin").filter(k => k in rows-of)
-  let step = (keys.len() - 1) * 1.6 / calc.max(1, order.len() - 1)
-  for (j, k) in order.enumerate() { nodes.push(_actor-node(0, j * step, k)) }
-  for (k, y) in _place-actors(_external.filter(k => k in rows-of), rows-of, 1.25) {
-    nodes.push(_actor-node(3, y * 1.6, k))
+  // Người dùng đứng giữa Người mua và Người bán, lùi sang trái, để hai mũi
+  // tên tổng quát hóa và các đường nối của Người dùng không đè lên nhau.
+  let left = ("guest", "buyer", "user", "seller").filter(k => k in rows-of)
+  for (j, k) in left.enumerate() {
+    nodes.push(act(if k == "user" { 0 } else { 1 }, 0.2 + j * 1.2, k))
+  }
+  let ext = right.filter(k => k not in staff)
+  for (k, y) in _place-actors(ext, rows-of, 1.1) { nodes.push(act(5, y, k)) }
+  let st = right.filter(k => k in staff)
+  for (j, k) in st.enumerate() {
+    let y = rows-of.at(k).sum() / rows-of.at(k).len()
+    nodes.push(act(5, y + (j - (st.len() - 1) / 2) * 1.1, k))
   }
   let edges = ()
   for (a, r) in rows-of.pairs() {
-    let side = if a in _external { "east" } else { "west" }
+    let side = if a in right { "east" } else { "west" }
     for i in r { edges.push(edge(label("act-" + a), (name: label("grp-" + keys.at(i)), anchor: side), "-", stroke: 0.7pt + ink, snap-to: (auto, none))) }
   }
   let gen = (inherit: "solid", fill: white, stroke: 0.7pt + ink, size: 8)
   for k in ("buyer", "seller") {
-    edges.push(edge(label("act-" + k), label("act-user"), stroke: 0.7pt + ink, marks: (none, gen)))
+    if k in rows-of { edges.push(edge(label("act-" + k), label("act-user"), stroke: 0.7pt + ink, marks: (none, gen))) }
   }
-  fig(caption, spacing: (34mm, 4mm), ..nodes, ..edges)
+  // Cột 2 và 4 để trống, nên khoảng từ tác nhân tới nhóm gấp đôi khoảng cột.
+  fig(caption, spacing: (13mm, 5mm), ..nodes, ..edges)
 }
