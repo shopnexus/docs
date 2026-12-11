@@ -28,64 +28,23 @@
 #set page(numbering: "i")
 #counter(page).update(1)
 
-// ---------------- PHÊ DUYỆT ----------------
-// #sechead([PHÊ DUYỆT], outlined: false)
+// ---------------- PHÊ DUYỆT, GIAO NHIỆM VỤ ----------------
+// Trang giữ chỗ. Khi đóng quyển, thay trang này bằng phiếu giao đề cương
+// đồ án đã được phê duyệt, bản chính có chữ ký tươi, theo hướng dẫn nộp
+// quyển của khoa.
+#sechead([PHÊ DUYỆT, GIAO NHIỆM VỤ ĐỀ TÀI], outlined: false)
 
-// #align()[Đồ án tốt nghiệp với đề tài “#info.de-tai” do nhóm #info.ma-nhom, lớp #info.lop thực hiện, đã được giáo viên hướng dẫn xem xét và đồng ý cho bảo vệ trước hội đồng.]
+#v(1fr)
+#align(center, block[
+  #set par(first-line-indent: 0pt, justify: false)
+  #text(fill: luma(110), style: "italic")[
+    Trang này được thay bằng phiếu giao đề cương đồ án tốt nghiệp \
+    đã được phê duyệt (bản chính, có chữ ký) khi đóng quyển.
+  ]
+])
+#v(1fr)
 
-// #v(0.6cm)
-// #set par(first-line-indent: 0pt)
-// Nhận xét của giáo viên hướng dẫn:
-
-// #for _ in range(8) [#box(width: 1fr, repeat[.]) \ ]
-
-// Điểm đánh giá: #box(width: 4cm, repeat[.]) (bằng chữ: #box(width: 1fr, repeat[.]))
-
-// #v(1cm)
-// #align(right, block(width: 55%, align(center)[
-//   #emph[TP.HCM, ngày … tháng 12 năm 2026] \
-//   #strong[GIÁO VIÊN HƯỚNG DẪN] \
-//   #emph[(Ký và ghi rõ họ tên)] \
-//   #v(2cm)
-//   #info.gvhd
-// ]))
-// #set par(first-line-indent: (amount: 1cm, all: true))
-
-// #pagebreak()
-
-// // ---------------- GIAO NHIỆM VỤ ----------------
-// #sechead([GIAO NHIỆM VỤ ĐỀ TÀI], outlined: false)
-
-// #table(
-//   columns: (3.6cm, 1fr),
-//   fill: none,
-//   inset: (x: 8pt, y: 7pt),
-//   [*Tên đề tài*], [#info.de-tai],
-//   [*Nhóm*], [#info.ma-nhom: #info.sinh-vien.map(((t, m)) => [#t (#m)]).join(", ")],
-//   [*Lớp*], [#info.lop],
-//   [*Giáo viên hướng dẫn*], [#info.gvhd],
-//   [*Nội dung nhiệm vụ*], align(left)[
-//     #set enum(indent: 0pt)
-//     1. Khảo sát giao dịch C2C giữa các cá nhân tại Việt Nam, đề xuất mô hình nghiệp vụ trong đó hệ thống không giữ tiền và không phán xử.
-//     2. Phân tích, đặc tả yêu cầu bằng UML: ca sử dụng, quy tắc nghiệp vụ, yêu cầu chức năng và phi chức năng.
-//     3. Thiết kế hệ thống theo các phân hệ nghiệp vụ: tài khoản, tin đăng, tìm kiếm, trò chuyện, trả giá và đơn COD, vận chuyển, đánh giá và uy tín, hỗ trợ, thông báo.
-//     4. Hiện thực dịch vụ nền, ứng dụng Android và website cho người mua, người bán, trang điều hành cho nhân viên; tích hợp GHTK, GHN cho đơn COD đồng kiểm; dùng AI để điền tin đăng, hiểu câu tìm kiếm, cảnh báo lừa đảo và hỗ trợ nhân viên.
-//     5. Kiểm thử trên hạ tầng thật, đánh giá kết quả và viết báo cáo.
-//   ],
-//   [*Sản phẩm*], [Hệ thống dịch vụ nền, ứng dụng Android, website, trang điều hành cho nhân viên, bộ kịch bản kiểm thử và quyển báo cáo đồ án.],
-//   [*Thời gian thực hiện*], [10 tuần, từ ngày 28/09/2026 đến ngày 06/12/2026.],
-// )
-
-// #v(0.8cm)
-// #grid(
-//   columns: (1fr, 1fr, 1fr),
-//   align: center,
-//   [*Giáo viên hướng dẫn* \ #emph[(Ký và ghi rõ họ tên)]],
-//   [*Trưởng bộ môn* \ #emph[(Ký và ghi rõ họ tên)]],
-//   [*Khoa* \ #emph[(Ký và ghi rõ họ tên)]],
-// )
-
-// #pagebreak()
+#pagebreak()
 
 // ---------------- LỜI CẢM ƠN ----------------
 #sechead([LỜI CẢM ƠN], outlined: true)
@@ -216,7 +175,7 @@ Mục đích của đồ án là xây dựng một hệ thống mua bán C2C tr�
   ([Phiếu hỗ trợ, góp ý và trang điều hành cho nhân viên], [Đậu Văn Đăng Khoa, Hồ Công Toản], 8),
   ([Trợ lý AI của trang điều hành trên den: sandbox, phê duyệt thay đổi, tệp, internet], [Đậu Văn Đăng Khoa, Hồ Công Toản], 10),
   ([Cổng AI Bifrost, hạn mức chi phí và cài đặt AI], [Đậu Văn Đăng Khoa, Hồ Công Toản], 9),
-  ([Đẩy tin, thanh toán qua VNPay], [Hồ Công Toản], 9),
+  ([Đẩy tin, thanh toán qua SePay], [Hồ Công Toản], 9),
   ([Kiểm thử đầu-cuối, kiểm thử tải, đo chất lượng tìm kiếm], [Cả nhóm], 10),
   ([Triển khai trên cụm Kubernetes với Argo CD, giám sát hệ thống], [Đậu Văn Đăng Khoa], 10),
   ([Trang tài liệu hệ thống, giao diện tiếng Anh], [Đậu Văn Đăng Khoa, Nguyễn Tấn Khoa], 10),
