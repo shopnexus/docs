@@ -30,7 +30,7 @@ groups.forEach(([t, title, items], i) => {
 s.zone(16, by, 744, bh, tone.gray, "Nền dùng chung");
 chips(16, by, 744, 3, ["Cấu hình", "PostgreSQL", "Restate", "Event bus", "HTTP", "WebSocket", "Lỗi, ngôn ngữ", "OpenTelemetry"]);
 s.zone(774, by, 710, bh, tone.sand, "Bộ kết nối dịch vụ ngoài");
-chips(774, by, 710, 3, ["Firebase, Google", "FCM, email", "GHTK, GHN", "VNPay", "Chợ Tốt", "Bifrost", "Mô hình nhúng"]);
+chips(774, by, 710, 3, ["Firebase, Google", "FCM, email", "GHTK, GHN", "SePay", "Chợ Tốt", "Bifrost", "Mô hình nhúng"]);
 
 const ay = 16 + gh;
 s.arrow([[388, ay + 2], [388, by - 2]], { label: "mọi module dùng", at: [400, ay + 40], anchor: "start" });

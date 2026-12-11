@@ -1,7 +1,7 @@
 // Hình "Kiến trúc tổng thể của hệ thống" (bao-cao-cuoi, chương 3).
 import { sheet, tone } from "./draw.mjs";
 
-const s = sheet(1500, 880);
+const s = sheet(1600, 880);
 const col = [302, 554, 806], cw = 236, cx = col.map((x) => x + cw / 2);
 
 // Ứng dụng khách
@@ -27,7 +27,7 @@ s.text(1034, 205, "đẩy cập nhật", { size: 22, color: "#5f6b7a", anchor: "
 
 // Dịch vụ bên ngoài
 s.zone(16, 250, 212, 290, tone.gray, "Dịch vụ ngoài", { dash: true });
-["GHTK, GHN", "VNPay", "Firebase", "Email", "Chợ Tốt"].forEach((t, i) =>
+["GHTK, GHN", "SePay", "Firebase", "Email", "Chợ Tốt"].forEach((t, i) =>
   s.card(34, 292 + i * 48, 176, 40, t, null, { size: 23, fill: "#f6f7f8", stroke: "#c9ced4" }),
 );
 s.arrow([[280, 455], [230, 455]]);
@@ -46,15 +46,16 @@ s.arrow([[cx[1], 528], [cx[1], 670]], { mark: "both", label: "workflow, sự ki�
 s.arrow([[cx[2], 526], [cx[2], 670]], { label: "lưu ảnh, tệp", at: [cx[2] + 12, 598], anchor: "start" });
 
 // Trợ lý AI
-s.zone(1160, 240, 324, 342, tone.indigo, "Trợ lý AI");
-s.card(1182, 284, 280, 100, "Runtime den", "mỗi lượt một sandbox");
-s.card(1182, 462, 280, 100, "Cổng AI Bifrost", "khóa, hạn mức, log");
-s.arrow([[1062, 316], [1180, 316]], { label: "gửi lượt", at: [1121, 298] });
-s.arrow([[1180, 356], [1062, 356]], { label: "trả lệnh", at: [1121, 376] });
-s.arrow([[1062, 500], [1180, 500]], { label: "gọi mô hình", at: [1112, 476] });
-s.arrow([[1322, 384], [1322, 460]], { label: "gọi mô hình", at: [1334, 422], anchor: "start" });
-s.card(1182, 672, 280, 100, "Nhà cung cấp", "mô hình ngôn ngữ", { dash: true, fill: "#fafafa" });
-s.arrow([[1322, 562], [1322, 670]], { label: "chuyển lời gọi", at: [1334, 625], anchor: "start" });
+// Khe giữa hai vùng rộng 200 để nhãn trên mũi tên không chạm viền vùng.
+s.zone(1260, 240, 324, 342, tone.indigo, "Trợ lý AI");
+s.card(1282, 284, 280, 100, "Runtime den", "mỗi lượt một sandbox");
+s.card(1282, 462, 280, 100, "Cổng AI Bifrost", "khóa, hạn mức, log");
+s.arrow([[1062, 316], [1280, 316]], { label: "gửi lượt", at: [1160, 296] });
+s.arrow([[1280, 356], [1062, 356]], { label: "trả lệnh", at: [1160, 378] });
+s.arrow([[1062, 500], [1280, 500]], { label: "gọi mô hình", at: [1160, 478] });
+s.arrow([[1422, 384], [1422, 460]], { label: "gọi mô hình", at: [1434, 422], anchor: "start" });
+s.card(1282, 672, 280, 100, "Nhà cung cấp", "mô hình ngôn ngữ", { dash: true, fill: "#fafafa" });
+s.arrow([[1422, 562], [1422, 670]], { label: "chuyển lời gọi", at: [1434, 625], anchor: "start" });
 
 // Chú giải
 const ly = 838;

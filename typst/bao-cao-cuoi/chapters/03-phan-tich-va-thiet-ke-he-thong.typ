@@ -142,7 +142,7 @@ Mỗi khi trạng thái đơn thay đổi, hệ thống thông báo ngay cho bê
     align: (left + top, left + top, left + top),
     table.header([Nhóm], [Chức năng chính], [Mã]),
     [Tài khoản và định danh], [Đăng nhập bằng số điện thoại, Google hoặc mã OTP email. Quản lý phiên đăng nhập trên các thiết bị, hồ sơ, chế độ vắng mặt, sổ địa chỉ, chặn và xóa tài khoản. Liên kết tài khoản hãng vận chuyển của người bán.], [FR-ACC-01…09],
-    [Đăng bán], [Đăng tin từ ảnh hoặc video với AI hỗ trợ điền thông tin và gợi ý giá. Quản lý tin, mua gói đẩy tin qua VNPay, nhập tin từ Chợ Tốt, tải và chuẩn hóa ảnh.], [FR-LST-01…04, \ FR-SHR-01],
+    [Đăng bán], [Đăng tin từ ảnh hoặc video với AI hỗ trợ điền thông tin và gợi ý giá. Quản lý tin, mua gói đẩy tin qua SePay, nhập tin từ Chợ Tốt, tải và chuẩn hóa ảnh.], [FR-LST-01…04, \ FR-SHR-01],
     [Khám phá], [Tìm kiếm bằng ngôn ngữ tự nhiên và hình ảnh, lọc tin, duyệt danh mục và xem tin tương tự. Lưu tin, nhận thông báo giảm giá, xem hồ sơ người bán, truy cập trang chủ và theo dõi tìm kiếm.], [FR-DSC-01…06],
     [Trao đổi và giao dịch], [Trò chuyện theo cặp người dùng và tham gia phiên trả giá. Yêu cầu COD, tạo vận đơn, hủy đơn, đồng bộ trạng thái vận đơn và quản lý các thời hạn. Gửi thông báo trong ứng dụng, thông báo đẩy và email.], [FR-DEAL-01…04, \ FR-SHR-02],
     [Hậu giao dịch và uy tín], [Đánh giá hai chiều được ẩn tới khi cả hai bên cùng viết. Cung cấp số liệu uy tín và cảnh báo lừa đảo trong cuộc trò chuyện.], [FR-TRS-01, 03, 04],
@@ -226,7 +226,7 @@ Các quyết định kiến trúc được xác định từ yêu cầu nghiệp
     [Runtime không đọc dữ liệu trực tiếp mà chuyển từng lệnh về máy chủ. Máy chủ thực hiện lệnh qua API của trang điều hành với quyền của nhân viên đặt câu hỏi, vì vậy trợ lý không thể thực hiện thao tác ngoài quyền của nhân viên đó. Lệnh thay đổi dữ liệu được lưu thành yêu cầu phê duyệt, chỉ thực hiện khi nhân viên có quyền chấp thuận và được ghi vào nhật ký kiểm toán. Nếu mô hình bị dẫn dắt, đề xuất vẫn phải chờ nhân viên xem xét.],
 
     [Phí đẩy tin là khoản thu duy nhất của hệ thống. Việc giữ số dư hoặc hoàn tiền phát sinh yêu cầu đối soát và xử lý khiếu nại, là những công việc đã được loại khỏi phạm vi theo ADR-0001.],
-    [Mỗi lần mua được thanh toán riêng qua VNPay. Hệ thống không có ví và không thực hiện hoàn tiền (ADR-0006, BR-LST-07).],
+    [Mỗi lần mua được thanh toán riêng qua SePay. Hệ thống không có ví và không thực hiện hoàn tiền (ADR-0006, BR-LST-07).],
     [Hệ thống không duy trì số dư nên không có khoản tiền lưu lại để đối soát. Sau khi nhận thanh toán, gói dịch vụ luôn được kích hoạt, kể cả khi tin không ở trạng thái đang bán, do đó không phát sinh trường hợp cần hoàn tiền. Thời hạn thanh toán được gửi kèm sang cổng và các khoản thanh toán quá hạn bị từ chối, tránh việc thanh toán muộn cho gói đã hủy.],
   ),
 ) <c3-adr>

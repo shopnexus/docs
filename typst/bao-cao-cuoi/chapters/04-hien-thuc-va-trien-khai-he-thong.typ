@@ -25,7 +25,7 @@ Mô hình tự chạy nằm trong module AI: chuyển giọng nói tiếng Việ
 
 === Triển khai và giám sát
 
-Hệ thống chạy theo hai cách đọc chung một cấu hình. Docker Compose dựng các môi trường dev, prod và test trên một máy, mỗi môi trường có cơ sở dữ liệu, Restate và Garage riêng. Môi trường thật là một cụm k3s chạy hai stack dev và prod tách biệt (@c4-trien-khai). Mỗi lần đẩy mã lên nhánh chính, GitHub Actions kiểm tra rồi dựng image, và Argo CD đưa image mới vào stack dev. Stack prod chỉ chạy một bản phát hành có gắn thẻ của kho gốc. Máy chủ từ chối khởi động ở chế độ prod nếu còn bật hãng vận chuyển giả lập, cổng thanh toán giả lập hay số điện thoại thử nghiệm; hiện prod chưa bật hãng vận chuyển, VNPay và trợ lý AI.
+Hệ thống chạy theo hai cách đọc chung một cấu hình. Docker Compose dựng các môi trường dev, prod và test trên một máy, mỗi môi trường có cơ sở dữ liệu, Restate và Garage riêng. Môi trường thật là một cụm k3s chạy hai stack dev và prod tách biệt (@c4-trien-khai). Mỗi lần đẩy mã lên nhánh chính, GitHub Actions kiểm tra rồi dựng image, và Argo CD đưa image mới vào stack dev. Stack prod chỉ chạy một bản phát hành có gắn thẻ của kho gốc. Máy chủ từ chối khởi động ở chế độ prod nếu còn bật hãng vận chuyển giả lập, cổng thanh toán giả lập hay số điện thoại thử nghiệm; hiện prod chưa bật hãng vận chuyển, SePay và trợ lý AI.
 
 #figure(
   table(
