@@ -88,7 +88,7 @@
 
     #v(0.9cm)
     #for dong in tieu-de [
-      #text(size: 35pt, weight: "bold")[#dong] \
+      #text(size: 36pt, weight: "bold")[#dong] \
       #v(0.3em)
     ]
 
@@ -305,7 +305,7 @@
     #if it.numbering != none [#context counter(heading).display(it.numbering)]#it.body
   ])
   show heading.where(level: 3): it => block(width: 100%, above: 1em, below: 0.6em, text(
-    size: 12pt,
+    size: 13pt,
     weight: "bold",
   )[
     #if it.numbering != none [#context counter(heading).display(it.numbering)]#it.body
@@ -318,6 +318,14 @@
   // Bìa chính (có gáy), rồi bìa phụ
   bia-chinh(tieu-de: tieu-de, thoi-diem: thoi-diem, khoa-hoc: khoa-hoc)
   pagebreak()
+
+  // Trang lót trắng
+[
+  #set page(numbering: none, header: none, footer: none)
+  #box()
+  #pagebreak()
+]
+  // Bìa phụ
   bia(tieu-de: tieu-de, thoi-diem: thoi-diem)
   pagebreak()
 
@@ -365,14 +373,15 @@
     strong(it)
   }
   show outline.entry.where(level: 2): it => strong(it)
-  outline(title: [MỤC LỤC], indent: 1.5em, depth: 3)
+  sechead([MỤC LỤC], outlined: true)
+  outline(title: none, indent: 1.5em, depth: 3)
 }
 // Danh mục hình/bảng dựng thủ công thay vì dùng `outline`.
 // Lý do: số hình đánh theo chương ("Hình 3.1") phải đọc bộ đếm chương TẠI VỊ TRÍ
 // của hình. `outline` lại dựng số ở vị trí của chính nó — nằm trong phần đầu quyển,
 // nơi bộ đếm chương vẫn bằng 0 — nên mọi mục sẽ mất phần số chương.
 #let danh-muc-fig(title, kind, supplement) = {
-  sechead(title, outlined: false)
+  sechead(title, outlined: true)
   context {
     for f in query(figure.where(kind: kind)) {
       let loc = f.location()

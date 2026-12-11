@@ -1,4 +1,4 @@
-  // ============================================================
+// ============================================================
 //  ĐỒ ÁN TỐT NGHIỆP ĐẠI HỌC — BÁO CÁO CUỐI (Tháng 12/2026)
 //  Đề tài đọc từ common/info.typ. Thứ tự phần đầu theo hướng dẫn
 //  ĐATN (QĐ 449/QĐ-HV): phê duyệt, giao nhiệm vụ, lời cảm ơn,
@@ -29,70 +29,70 @@
 #counter(page).update(1)
 
 // ---------------- PHÊ DUYỆT ----------------
-#sechead([PHÊ DUYỆT], outlined: false)
+// #sechead([PHÊ DUYỆT], outlined: false)
 
-#align(center)[Đồ án tốt nghiệp với đề tài “#info.de-tai” do nhóm #info.ma-nhom, lớp #info.lop thực hiện, đã được giáo viên hướng dẫn xem xét và đồng ý cho bảo vệ trước hội đồng.]
+// #align()[Đồ án tốt nghiệp với đề tài “#info.de-tai” do nhóm #info.ma-nhom, lớp #info.lop thực hiện, đã được giáo viên hướng dẫn xem xét và đồng ý cho bảo vệ trước hội đồng.]
 
-#v(0.6cm)
-#set par(first-line-indent: 0pt)
-Nhận xét của giáo viên hướng dẫn:
+// #v(0.6cm)
+// #set par(first-line-indent: 0pt)
+// Nhận xét của giáo viên hướng dẫn:
 
-#for _ in range(8) [#box(width: 1fr, repeat[.]) \ ]
+// #for _ in range(8) [#box(width: 1fr, repeat[.]) \ ]
 
-Điểm đánh giá: #box(width: 4cm, repeat[.]) (bằng chữ: #box(width: 1fr, repeat[.]))
+// Điểm đánh giá: #box(width: 4cm, repeat[.]) (bằng chữ: #box(width: 1fr, repeat[.]))
 
-#v(1cm)
-#align(right, block(width: 55%, align(center)[
-  #emph[TP.HCM, ngày … tháng 12 năm 2026] \
-  #strong[GIÁO VIÊN HƯỚNG DẪN] \
-  #emph[(Ký và ghi rõ họ tên)] \
-  #v(2cm)
-  #info.gvhd
-]))
-#set par(first-line-indent: (amount: 1cm, all: true))
+// #v(1cm)
+// #align(right, block(width: 55%, align(center)[
+//   #emph[TP.HCM, ngày … tháng 12 năm 2026] \
+//   #strong[GIÁO VIÊN HƯỚNG DẪN] \
+//   #emph[(Ký và ghi rõ họ tên)] \
+//   #v(2cm)
+//   #info.gvhd
+// ]))
+// #set par(first-line-indent: (amount: 1cm, all: true))
 
-#pagebreak()
+// #pagebreak()
 
-// ---------------- GIAO NHIỆM VỤ ----------------
-#sechead([GIAO NHIỆM VỤ ĐỀ TÀI], outlined: false)
+// // ---------------- GIAO NHIỆM VỤ ----------------
+// #sechead([GIAO NHIỆM VỤ ĐỀ TÀI], outlined: false)
 
-#table(
-  columns: (3.6cm, 1fr),
-  fill: none,
-  inset: (x: 8pt, y: 7pt),
-  [*Tên đề tài*], [#info.de-tai],
-  [*Nhóm*], [#info.ma-nhom: #info.sinh-vien.map(((t, m)) => [#t (#m)]).join(", ")],
-  [*Lớp*], [#info.lop],
-  [*Giáo viên hướng dẫn*], [#info.gvhd],
-  [*Nội dung nhiệm vụ*], align(left)[
-    #set enum(indent: 0pt)
-    1. Khảo sát giao dịch C2C giữa các cá nhân tại Việt Nam, đề xuất mô hình nghiệp vụ trong đó hệ thống không giữ tiền và không phán xử.
-    2. Phân tích, đặc tả yêu cầu bằng UML: ca sử dụng, quy tắc nghiệp vụ, yêu cầu chức năng và phi chức năng.
-    3. Thiết kế hệ thống theo các phân hệ nghiệp vụ: tài khoản, tin đăng, tìm kiếm, trò chuyện, trả giá và đơn COD, vận chuyển, đánh giá và uy tín, hỗ trợ, thông báo.
-    4. Hiện thực dịch vụ nền, ứng dụng Android và website cho người mua, người bán, trang điều hành cho nhân viên; tích hợp GHTK, GHN cho đơn COD đồng kiểm; dùng AI để điền tin đăng, hiểu câu tìm kiếm, cảnh báo lừa đảo và hỗ trợ nhân viên.
-    5. Kiểm thử trên hạ tầng thật, đánh giá kết quả và viết báo cáo.
-  ],
-  [*Sản phẩm*], [Hệ thống dịch vụ nền, ứng dụng Android, website, trang điều hành cho nhân viên, bộ kịch bản kiểm thử và quyển báo cáo đồ án.],
-  [*Thời gian thực hiện*], [10 tuần, từ ngày 28/09/2026 đến ngày 06/12/2026.],
-)
+// #table(
+//   columns: (3.6cm, 1fr),
+//   fill: none,
+//   inset: (x: 8pt, y: 7pt),
+//   [*Tên đề tài*], [#info.de-tai],
+//   [*Nhóm*], [#info.ma-nhom: #info.sinh-vien.map(((t, m)) => [#t (#m)]).join(", ")],
+//   [*Lớp*], [#info.lop],
+//   [*Giáo viên hướng dẫn*], [#info.gvhd],
+//   [*Nội dung nhiệm vụ*], align(left)[
+//     #set enum(indent: 0pt)
+//     1. Khảo sát giao dịch C2C giữa các cá nhân tại Việt Nam, đề xuất mô hình nghiệp vụ trong đó hệ thống không giữ tiền và không phán xử.
+//     2. Phân tích, đặc tả yêu cầu bằng UML: ca sử dụng, quy tắc nghiệp vụ, yêu cầu chức năng và phi chức năng.
+//     3. Thiết kế hệ thống theo các phân hệ nghiệp vụ: tài khoản, tin đăng, tìm kiếm, trò chuyện, trả giá và đơn COD, vận chuyển, đánh giá và uy tín, hỗ trợ, thông báo.
+//     4. Hiện thực dịch vụ nền, ứng dụng Android và website cho người mua, người bán, trang điều hành cho nhân viên; tích hợp GHTK, GHN cho đơn COD đồng kiểm; dùng AI để điền tin đăng, hiểu câu tìm kiếm, cảnh báo lừa đảo và hỗ trợ nhân viên.
+//     5. Kiểm thử trên hạ tầng thật, đánh giá kết quả và viết báo cáo.
+//   ],
+//   [*Sản phẩm*], [Hệ thống dịch vụ nền, ứng dụng Android, website, trang điều hành cho nhân viên, bộ kịch bản kiểm thử và quyển báo cáo đồ án.],
+//   [*Thời gian thực hiện*], [10 tuần, từ ngày 28/09/2026 đến ngày 06/12/2026.],
+// )
 
-#v(0.8cm)
-#grid(
-  columns: (1fr, 1fr, 1fr),
-  align: center,
-  [*Giáo viên hướng dẫn* \ #emph[(Ký và ghi rõ họ tên)]],
-  [*Trưởng bộ môn* \ #emph[(Ký và ghi rõ họ tên)]],
-  [*Khoa* \ #emph[(Ký và ghi rõ họ tên)]],
-)
+// #v(0.8cm)
+// #grid(
+//   columns: (1fr, 1fr, 1fr),
+//   align: center,
+//   [*Giáo viên hướng dẫn* \ #emph[(Ký và ghi rõ họ tên)]],
+//   [*Trưởng bộ môn* \ #emph[(Ký và ghi rõ họ tên)]],
+//   [*Khoa* \ #emph[(Ký và ghi rõ họ tên)]],
+// )
 
-#pagebreak()
+// #pagebreak()
 
 // ---------------- LỜI CẢM ƠN ----------------
-#sechead([LỜI CẢM ƠN], outlined: false)
+#sechead([LỜI CẢM ƠN], outlined: true)
 
 Chúng em xin cảm ơn Ban Giám hiệu #info.truong-thuong #info.co-so-ngan và các thầy cô Khoa Công nghệ Thông tin 2 đã giảng dạy và tạo điều kiện để nhóm thực hiện đồ án tốt nghiệp này.
 
-Chúng em xin gửi lời cảm ơn đến thầy #info.gvhd đã hướng dẫn nhóm trong suốt mười tuần, góp ý cho từng giai đoạn từ mô hình nghiệp vụ, kiến trúc cho đến cách kiểm thử và trình bày báo cáo.
+Chúng em xin gửi lời cảm ơn đến thầy #info.gvhd đã hướng dẫn nhóm thực hiện đề tài, góp ý cho từng giai đoạn từ mô hình nghiệp vụ, kiến trúc cho đến cách kiểm thử và trình bày báo cáo.
 
 Do thời gian và kinh nghiệm còn hạn chế, đồ án khó tránh khỏi thiếu sót. Nhóm mong nhận được ý kiến của quý thầy cô để hoàn thiện đề tài.
 
@@ -101,7 +101,7 @@ Do thời gian và kinh nghiệm còn hạn chế, đồ án khó tránh khỏi 
 #pagebreak()
 
 // ---------------- LỜI CAM ĐOAN ----------------
-#sechead([LỜI CAM ĐOAN], outlined: false)
+#sechead([LỜI CAM ĐOAN], outlined: true)
 
 Chúng em xin cam đoan rằng đây là đồ án do nhóm sinh viên thực hiện dưới sự hướng dẫn của thầy #info.gvhd. Các nội dung, mã nguồn và kết quả trình bày trong đồ án là trung thực, do nhóm tự xây dựng và chưa từng được công bố trong bất kỳ công trình nào khác. Những tài liệu, số liệu và ý tưởng tham khảo từ các nguồn khác đều được trích dẫn và ghi rõ trong danh mục tài liệu tham khảo.
 
@@ -115,7 +115,7 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
 #pagebreak()
 
 // ---------------- CHỮ VIẾT TẮT ----------------
-#sechead([DANH MỤC CÁC KÝ HIỆU VÀ CHỮ VIẾT TẮT], outlined: false)
+#sechead([DANH MỤC CÁC KÝ HIỆU VÀ CHỮ VIẾT TẮT], outlined: true)
 
 #table(
   inset: (x: 7pt, y: 3.5pt),
@@ -154,7 +154,7 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
 // Thuật ngữ kỹ thuật giữ tiếng Anh; nội dung đọc từ i18n/glossary.yaml, nơi
 // make i18n cũng chặn các cách gọi khác trong báo cáo.
 #pagebreak()
-#sechead([DANH MỤC THUẬT NGỮ], outlined: false)
+#sechead([DANH MỤC THUẬT NGỮ], outlined: true)
 
 #{
   let sec = yaml("/i18n/glossary.yaml").sections.find(s => s.title == "Thuật ngữ kỹ thuật")
@@ -169,6 +169,7 @@ Nếu phát hiện có bất kỳ sự gian lận nào, nhóm xin hoàn toàn ch
 #pagebreak()
 
 #danh-muc-bang()
+#pagebreak()
 #danh-muc-hinh()
 
 // ============================================================
@@ -308,4 +309,5 @@ Báo cáo gồm sáu chương. Chương 1 giới thiệu đề tài. Chương 2 
   [ParadeDB, Full-Text Search in PostgreSQL, docs.paradedb.com.],
   [pgvector, Vector Similarity Search for PostgreSQL, github.com/pgvector/pgvector.],
   [Restate, Durable Execution Engine, docs.restate.dev.],
+  [den, Design at a glance, #link("https://den-agent.github.io/den/design/")[den-agent.github.io/den/design/].],
 )

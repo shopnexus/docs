@@ -2,41 +2,39 @@
 
 = Kiểm thử và đánh giá
 
-Chương này trình bày cách nhóm kiểm thử hệ thống, các kịch bản nghiệp vụ trọng tâm, mức đáp ứng yêu cầu phi chức năng và kết quả đo chất lượng tìm kiếm. Mọi con số trong chương lấy từ lần chạy có lưu kết quả; chỗ nào chưa đo được thì ghi rõ.
-
 == Phương pháp kiểm thử
 
 === Phạm vi và nguyên tắc lựa chọn
 
-Kiểm thử tập trung vào nơi quy tắc nghiệp vụ sống và những tình huống dễ hỏng của một hệ thống phân tán: bước đã ghi rồi mới lỗi, yêu cầu bị gửi lại, hai người thao tác cùng lúc, hãng vận chuyển báo trùng hoặc báo muộn. Máy chủ không dùng bản giả lập cơ sở dữ liệu: mọi thứ chạm tới kho được kiểm trên PostgreSQL thật, mỗi kiểm thử dùng một bản sao riêng của một cơ sở dữ liệu mẫu, vì một bản giả lập phải chép lại hành vi của PostgreSQL và lại cần kiểm thử riêng. Mọi kiểm thử chạy song song.
+Hoạt động kiểm thử tập trung vào các thành phần thực thi quy tắc nghiệp vụ và những tình huống lỗi thường gặp trong hệ thống phân tán. Các tình huống được xem xét gồm lỗi phát sinh sau khi dữ liệu đã được ghi, yêu cầu được gửi lại, nhiều người dùng thao tác đồng thời và hãng vận chuyển gửi trạng thái trùng lặp hoặc chậm trễ. Các ca kiểm thử có truy cập dữ liệu đều sử dụng PostgreSQL thực tế thay vì cơ sở dữ liệu giả lập. Mỗi ca kiểm thử sử dụng một bản sao riêng của cơ sở dữ liệu mẫu, cho phép các ca kiểm thử chạy song song mà không ảnh hưởng đến nhau. Cách tổ chức này tránh việc phải tái hiện hành vi của PostgreSQL trong một bản giả lập rồi tiếp tục kiểm chứng bản giả lập đó.
 
-Ở mức đầu-cuối, toàn bộ máy chủ chạy trong tiến trình kiểm thử và chỉ thế giới bên ngoài được thay: token Firebase và Google do bộ phát hành thử ký, email rơi vào hộp thư kiểm thử đọc được, Bifrost và các mô hình phía sau trả lời từ bản giả, module ai dùng mô hình giả, hãng vận chuyển và VNPay chạy chế độ giả lập, runtime den là bản giả. Mỗi phản hồi được đối chiếu với đặc tả OpenAPI, và khi mọi kiểm thử đạt, bộ chạy còn báo lỗi nếu có trường hợp lỗi đã khai trong đặc tả mà chưa kiểm thử nào gặp (NFR-API-01). Ở phía ứng dụng, nhóm ưu tiên kiểm thử logic trên JVM và ViewModel, chỉ dùng Robolectric cho một số thao tác giao diện, và không kiểm thử bằng ảnh chụp màn hình. @c5-muc tóm tắt các mức kiểm thử.
+Ở mức kiểm thử đầu cuối, toàn bộ máy chủ được khởi chạy trong tiến trình kiểm thử, còn các dịch vụ bên ngoài được thay thế bằng thành phần phục vụ kiểm thử. Token Firebase và Google được ký bởi bộ phát hành dùng cho kiểm thử, email được chuyển đến hộp thư có thể truy xuất để đối chiếu. Bifrost, các mô hình phía sau và mô-đun AI sử dụng phản hồi giả lập. Hãng vận chuyển, SePay và môi trường thực thi tác nhân AI (den) cũng được giả lập. Mỗi phản hồi của máy chủ được đối chiếu với đặc tả OpenAPI. Sau khi các kiểm thử đạt, bộ chạy tiếp tục kiểm tra độ phủ và báo lỗi nếu còn trường hợp lỗi đã khai báo trong đặc tả nhưng chưa được kiểm thử nào thực hiện (NFR-API-01). Đối với ứng dụng Android, nhóm ưu tiên kiểm thử logic trên JVM và ViewModel, chỉ sử dụng Robolectric cho một số thao tác giao diện và không sử dụng kiểm thử bằng ảnh chụp màn hình. @c5-muc tóm tắt các mức kiểm thử của hệ thống.
 
 #figure(
   table(
     columns: (3.6cm, 1fr, 3.4cm),
     align: (left, left, left),
     table.header([Mức], [Nội dung], [Thời điểm chạy]),
-    [Quy tắc nghiệp vụ và dữ liệu], [Kiểm trên PostgreSQL thật, gồm cả ghi lạc quan; thời gian được cố định để kiểm hạn], [Trước khi đẩy mã],
-    [Luồng Restate], [Cho một bước ghi xong rồi lỗi để kiểm chạy lại không ghi trùng], [Trước khi đẩy mã],
-    [Đầu-cuối máy chủ], [Toàn bộ máy chủ, đối chiếu OpenAPI], [Trước khi đẩy mã],
-    [Ứng dụng Android], [Logic, ViewModel, một số thao tác giao diện, kiểm tra mã tĩnh], [Mỗi lần đẩy mã],
-    [Website, trang điều hành], [Kiểm kiểu, kiểm thử đơn vị, kiểm tra mã tĩnh], [Mỗi lần đẩy mã],
-    [Tải], [k6 với các kịch bản người dùng và hình dạng tải khác nhau], [Chạy tay],
-    [Chất lượng tìm kiếm], [Bộ mẫu câu truy vấn có đáp án, mô hình thật], [Chạy tay],
+    [Quy tắc nghiệp vụ và dữ liệu], [Kiểm thử trên PostgreSQL thật, gồm cả cơ chế khóa lạc quan (optimistic locking) khi nhiều thao tác cùng cập nhật một bản ghi. Đồng hồ hệ thống được cố định để kiểm tra chính xác các mốc thời hạn.], [Trước khi đẩy mã],
+    [Luồng Restate], [Chủ động gây lỗi sau bước ghi dữ liệu để kiểm tra việc thực thi lại không tạo dữ liệu trùng], [Trước khi đẩy mã],
+    [Đầu cuối máy chủ], [Kiểm thử toàn bộ máy chủ và đối chiếu phản hồi với OpenAPI], [Trước khi đẩy mã],
+    [Ứng dụng Android], [Kiểm thử logic, ViewModel, một số thao tác giao diện và kiểm tra mã tĩnh], [Mỗi lần đẩy mã],
+    [Website, trang điều hành], [Kiểm tra kiểu dữ liệu, kiểm thử đơn vị và kiểm tra mã tĩnh], [Mỗi lần đẩy mã],
+    [Tải], [Sử dụng k6 với các kịch bản người dùng và mô hình tải khác nhau], [Chạy thủ công],
+    [Chất lượng tìm kiếm], [Sử dụng bộ truy vấn có đáp án tham chiếu và mô hình thực tế], [Chạy thủ công],
   ),
   caption: [Các mức kiểm thử của hệ thống],
 ) <c5-muc>
 
 === Môi trường và cách thực hiện
 
-Kiểm thử máy chủ chạy trên một stack riêng gồm PostgreSQL (ParadeDB), Restate và Garage, dữ liệu nằm trong bộ nhớ nên dừng stack là sạch, và kiểm thử từ chối chạy trên bất kỳ cơ sở dữ liệu nào khác. Bộ kiểm thử chạy cùng bộ dò tranh chấp dữ liệu và kiểm tra mã tĩnh. Trên CI, mỗi lần đẩy mã máy chủ được kiểm tra tĩnh và quét lỗ hổng thư viện, và image chỉ được dựng khi bước này đạt; bộ kiểm thử cần stack nên được chạy trước khi đẩy. Website, trang điều hành và ứng dụng Android có bước kiểm riêng; CI còn kiểm hợp đồng API giữa website và máy chủ, kiểm cấu hình cụm khớp với Docker Compose, và quét lộ bí mật trên mọi kho.
+Kiểm thử máy chủ được thực hiện trên một môi trường riêng gồm PostgreSQL (ParadeDB), Restate và Garage. Dữ liệu được lưu trong bộ nhớ và được xóa khi môi trường dừng hoạt động. Bộ kiểm thử từ chối chạy trên cơ sở dữ liệu ngoài môi trường này. Quá trình kiểm thử được thực hiện cùng với bộ dò tranh chấp dữ liệu và công cụ kiểm tra mã tĩnh. Trên hệ thống tích hợp liên tục (CI), mỗi lần đẩy mã máy chủ đều kích hoạt bước kiểm tra mã tĩnh và quét lỗ hổng thư viện. Bản đóng gói của ứng dụng chỉ được phát hành khi các bước này đạt yêu cầu. Do cần môi trường dịch vụ riêng, bộ kiểm thử máy chủ được chạy trước khi đẩy mã. Website, trang điều hành và ứng dụng Android có các bước kiểm tra riêng. Ngoài ra, CI còn kiểm tra hợp đồng API giữa website và máy chủ, đối chiếu cấu hình cụm với Docker Compose và quét thông tin nhạy cảm bị lộ trên tất cả kho mã nguồn.
 
-Lần chạy dùng cho báo cáo này thực hiện ngày 09/12/2026 trên nhánh chính của máy chủ. Các kiểm thử quy tắc nghiệp vụ, luồng và bộ đầu-cuối đều đạt, kể cả bước đối chiếu mọi phản hồi đã khai báo trong đặc tả OpenAPI.
+Lần chạy được sử dụng trong báo cáo thực hiện trên nhánh chính của máy chủ. Các kiểm thử quy tắc nghiệp vụ, luồng thực thi và kiểm thử đầu cuối đều đạt, bao gồm bước đối chiếu mọi phản hồi đã khai báo trong đặc tả OpenAPI.
 
 == Các kịch bản nghiệp vụ trọng tâm
 
-Các kịch bản ở @c5-kich-ban đi theo vòng đời một giao dịch, từ đăng nhập tới đánh giá, cộng hai chức năng AI có rủi ro cao nhất. Mỗi kịch bản gọi API thật như ứng dụng; cột cuối là kết quả lần chạy ngày 09/12/2026. Báo cáo vi phạm, tạm khóa tài khoản và đẩy tin qua VNPay giả lập cũng có kiểm thử đầu-cuối riêng và đều đạt.
+Các kịch bản trong @c5-kich-ban được xây dựng theo vòng đời giao dịch, từ đăng nhập đến đánh giá sau giao dịch, đồng thời bao gồm hai chức năng AI có mức rủi ro cao nhất. Mỗi kịch bản gọi API thực tế theo cách ứng dụng tương tác với máy chủ. Các chức năng báo cáo vi phạm, tạm khóa tài khoản và thanh toán đẩy tin qua SePay giả lập cũng có kiểm thử đầu cuối riêng và đều đạt.
 
 #figure(
   {
@@ -46,16 +44,16 @@ Các kịch bản ở @c5-kich-ban đi theo vòng đời một giao dịch, từ
       inset: (x: 5pt, y: 5pt),
       align: (left, left, left, left),
       table.header([Mã], [Kịch bản và kết quả mong đợi], [Ca sử dụng], [Kết quả]),
-      [KB-01], [Đăng ký rồi đăng nhập bằng số điện thoại; gửi lại cùng idempotency key nhận lại đúng phiên cũ; hai lần đăng ký cùng số cùng lúc chỉ tạo một tài khoản], [#box[UC-ACC-01]], [Đạt],
-      [KB-02], [Đăng tin: tin qua xử lý ảnh rồi sang đang bán; gửi lại không tạo tin thứ hai; thiếu số điện thoại, vượt hạn mức, sai trường bị từ chối], [#box[UC-LST-01], #box[UC-LST-02]], [Đạt],
-      [KB-03], [AI đọc video hoặc ảnh thành bản nháp; chữ hiện dần; video quá ngắn, không có món hàng trả lỗi đúng loại], [#box[UC-LST-01]], [Đạt (mô hình giả)],
-      [KB-04], [Tìm bằng câu, bằng ảnh, tin tương tự; khách bị giới hạn tần suất; ảnh không nhúng được báo lỗi tạm thời], [#box[UC-DSC-01], #box[UC-DSC-02]], [Đạt],
-      [KB-05], [Trả giá tới chốt giá; tin đổi giá hoặc bị ẩn thì giá đang mở bị rút; nước đi sai lượt bị từ chối], [#box[UC-DEAL-02]], [Đạt],
-      [KB-06], [Yêu cầu COD, tạo vận đơn, người mua xác nhận nhận hàng, tin thành đã bán; gửi lại yêu cầu COD và hủy cùng khóa không tạo đơn thứ hai], [#box[UC-DEAL-03], #box[UC-DEAL-04], #box[UC-DEAL-05]], [Đạt],
-      [KB-07], [Hãng báo đã giao thì hẹn giờ tự hoàn tất đơn; hãng báo hoàn thì đơn giao không thành và tin mở bán lại], [#box[UC-DEAL-05]], [Đạt],
-      [KB-08], [Đánh giá hai chiều ẩn tới khi cả hai viết; sửa sau khi hiện bị khóa; đánh dấu hữu ích], [#box[UC-TRS-01], #box[UC-TRS-05]], [Đạt],
-      [KB-09], [Tin nhắn đòi chuyển cọc ngoài ứng dụng sinh cảnh báo lừa đảo cho người nhận, người gửi không thấy], [#box[UC-DEAL-01]], [Đạt (mô hình giả)],
-      [KB-10], [Trợ lý AI đề xuất tạm khóa tài khoản; thay đổi chỉ chạy khi nhân viên có quyền duyệt; vai trò thiếu quyền bị từ chối], [#box[UC-MOD-08]], [Đạt (runtime giả)],
+      [KB-01], [Đăng ký và đăng nhập bằng số điện thoại. Gửi lại yêu cầu với cùng khóa idempotency trả về đúng phiên đã tạo. Hai yêu cầu đăng ký đồng thời với cùng số điện thoại chỉ tạo một tài khoản], [#box[UC-ACC-01]], [Đạt],
+      [KB-02], [Tin đăng chuyển sang trạng thái đang bán sau khi xử lý ảnh. Gửi lại yêu cầu không tạo thêm tin. Yêu cầu thiếu số điện thoại, vượt hạn mức hoặc có trường dữ liệu không hợp lệ bị từ chối], [#box[UC-LST-01], #box[UC-LST-02]], [Đạt],
+      [KB-03], [AI phân tích video hoặc ảnh để tạo bản nháp và hiển thị nội dung từng phần. Video quá ngắn hoặc không có món hàng trả về đúng loại lỗi], [#box[UC-LST-01]], [Đạt (mô hình giả)],
+      [KB-04], [Tìm kiếm bằng câu truy vấn, hình ảnh và tin tương tự. Khách bị giới hạn tần suất truy cập. Khi không thể tạo vector ảnh, hệ thống trả về lỗi tạm thời], [#box[UC-DSC-01], #box[UC-DSC-02]], [Đạt],
+      [KB-05], [Trả giá đến khi chốt giá. Các đề nghị giá đang mở được rút khi tin thay đổi giá hoặc bị ẩn. Thao tác trả giá không đúng lượt bị từ chối], [#box[UC-DEAL-02]], [Đạt],
+      [KB-06], [Tạo yêu cầu COD và vận đơn. Khi người mua xác nhận nhận hàng, tin chuyển sang trạng thái đã bán. Gửi lại yêu cầu COD và yêu cầu hủy với cùng khóa tương ứng không tạo thêm đơn], [#box[UC-DEAL-03], #box[UC-DEAL-04], #box[UC-DEAL-05]], [Đạt],
+      [KB-07], [Trạng thái đã giao từ hãng vận chuyển kích hoạt bộ hẹn giờ tự hoàn tất đơn. Khi hãng báo hoàn hàng, đơn chuyển sang trạng thái giao không thành và tin được mở bán lại], [#box[UC-DEAL-05]], [Đạt],
+      [KB-08], [Đánh giá hai chiều được ẩn cho đến khi cả hai bên gửi đánh giá. Sau khi công khai, đánh giá không được chỉnh sửa. Người dùng có thể đánh dấu đánh giá hữu ích], [#box[UC-TRS-01], #box[UC-TRS-05]], [Đạt],
+      [KB-09], [Tin nhắn yêu cầu chuyển tiền đặt cọc ngoài ứng dụng tạo cảnh báo lừa đảo cho người nhận. Người gửi không nhìn thấy cảnh báo], [#box[UC-DEAL-01]], [Đạt (mô hình giả)],
+      [KB-10], [Trợ lý AI đề xuất tạm khóa tài khoản. Thao tác chỉ được thực hiện sau khi nhân viên có quyền phê duyệt chấp thuận. Vai trò không đủ quyền bị từ chối], [#box[UC-MOD-08]], [Đạt (runtime giả)],
     )
   },
   caption: [Các kịch bản nghiệp vụ trọng tâm và kết quả],
@@ -63,7 +61,11 @@ Các kịch bản ở @c5-kich-ban đi theo vòng đời một giao dịch, từ
 
 == Đối chiếu yêu cầu phi chức năng
 
-Hiệu năng được đo bằng một lượt kiểm thử tải k6 hình dạng stress trên stack dev ngày 09/12/2026: bốn kịch bản khách xem, thành viên xem, hai bên trả giá và nhắn tin, và ứng dụng giữ WebSocket, tải tăng dần theo từng bậc của mức đỉnh, tới 787 người dùng ảo. Stack dev chạy một bản sao máy chủ, mọi nút k3d chung một máy với k6. Lượt đo trước đó cùng ngày dừng ngay ở bậc đầu vì Trang chủ và tìm kiếm mất khoảng nửa giây mỗi lần; truy vấn được sửa để đọc theo chỉ mục rồi đo lại. Lượt đo lại chạy khoảng 15 phút, tới bậc 2,5 lần mức đỉnh, thì dừng vì một lần triển khai bản máy chủ mới giữa chừng làm đóng các WebSocket của bản cũ; tới lúc đó mọi ngưỡng về độ trễ và lỗi đều đạt. Trong toàn lượt, 42.819 yêu cầu không có yêu cầu nào lỗi và mọi phép kiểm đều đạt; p95 chung là 100 ms, Trang chủ 43 ms, màn hình tin đăng 12 ms, tìm kiếm của khách 145 ms, tin nhắn 59 ms. Tin trả giá tới WebSocket của người bán có p95 12 ms, tin nhắn 44 ms, và không lượt trả giá nào bị lỡ. Cơ sở dữ liệu dùng khoảng 1,5 lõi ở bậc cao nhất nên máy chưa bão hòa, tức điểm gãy thật nằm trên mức đã đo. Lượt chạy không đo tìm kiếm có mô hình đọc câu, vì mỗi lượt như vậy là một lần gọi mô hình trả phí.
+Hiệu năng được đánh giá bằng kiểm thử tải k6 theo mô hình stress trên môi trường phát triển. Bốn kịch bản gồm khách xem nội dung, thành viên xem nội dung, hai bên trả giá và nhắn tin, cùng ứng dụng duy trì kết nối WebSocket. Tải được tăng theo từng bậc so với mức đỉnh, đạt tối đa 787 người dùng ảo. Môi trường sử dụng một bản sao máy chủ, các nút k3d và công cụ k6 cùng chạy trên một máy.
+
+Lần đo đầu tiên trong ngày dừng ở bậc tải đầu do các yêu cầu trang chủ và tìm kiếm mất khoảng nửa giây mỗi lượt. Sau khi điều chỉnh truy vấn để truy xuất theo chỉ mục, nhóm thực hiện đo lại. Lần đo thứ hai kéo dài khoảng 15 phút và đạt mức tải gấp 2,5 lần mức đỉnh. Lượt chạy dừng do việc triển khai phiên bản máy chủ mới trong quá trình đo làm đóng các kết nối WebSocket của phiên bản cũ. Tại thời điểm đó, tất cả ngưỡng độ trễ và tỷ lệ lỗi đều đạt yêu cầu.
+
+Trong toàn bộ lượt đo, 42.819 yêu cầu được thực hiện mà không ghi nhận yêu cầu lỗi, đồng thời tất cả phép kiểm đều đạt. Độ trễ p95 chung là 100 ms. Theo từng nhóm thao tác, p95 của trang chủ là 43 ms, màn hình tin đăng là 12 ms, tìm kiếm của khách là 145 ms và tin nhắn là 59 ms. Độ trễ p95 để thông tin trả giá đến WebSocket của người bán là 12 ms, còn tin nhắn là 44 ms. Không ghi nhận lượt trả giá nào bị bỏ lỡ. Ở bậc tải cao nhất, cơ sở dữ liệu sử dụng khoảng 1,5 core CPU và máy chưa đạt trạng thái bão hòa, cho thấy điểm giới hạn tải thực tế nằm ngoài mức đã đo. Lượt chạy chưa đánh giá tìm kiếm có bước diễn giải truy vấn bằng mô hình do mỗi lượt phát sinh một lời gọi mô hình trả phí.
 
 #figure(
   {
@@ -73,21 +75,21 @@ Hiệu năng được đo bằng một lượt kiểm thử tải k6 hình dạn
       inset: (x: 5pt, y: 5pt),
       align: (left, left, left),
       table.header([Mã], [Cách kiểm], [Kết quả]),
-      [#box[NFR-DUR-01]], [Kiểm thử luồng Restate với bước ghi xong rồi lỗi: không trùng dòng, không gửi trùng email], [Đạt],
-      [#box[NFR-IDEM-01]], [Kiểm thử đầu-cuối gửi lại cùng khóa (đăng nhập, đăng tin, COD, hủy); báo cáo trùng của hãng], [Đạt],
-      [#box[NFR-IDEM-02]], [Thông báo thanh toán lặp của VNPay giả lập chỉ đổi trạng thái một lần], [Đạt],
-      [#box[NFR-CONC-01]], [Kiểm thử ghi lạc quan; đăng ký cùng lúc; hạn mức dưới khóa], [Đạt],
-      [#box[NFR-MSG-01]], [Kiểm thử bộ phát sự kiện; sự kiện ghi cùng database transaction với thay đổi], [Đạt],
-      [#box[NFR-PERF-01]], [k6 stress tới 2,5 lần mức đỉnh: xem dữ liệu p95 dưới 300 ms; tìm kiếm có câu đã đọc chưa đo dưới tải], [Đạt một phần],
-      [#box[NFR-SEC-01]], [Kiểm thử phiên: refresh token dùng lại thu hồi phiên; hạn mức gửi OTP], [Đạt],
-      [#box[NFR-SEC-02]], [Thông báo sai chữ ký và trang kết quả không ghi thanh toán (VNPay giả lập)], [Đạt],
-      [#box[NFR-PRIV-01]], [Kiểm thử xóa siêu dữ liệu ảnh; che dữ liệu cá nhân trong nhật ký; niêm phong token hãng], [Đạt],
-      [#box[NFR-OBS-01]], [Kiểm thử gắn mã vết vào phản hồi và lỗi], [Đạt],
-      [#box[NFR-PERF-02]], [Kiểm thử dừng, tiếp tục và kết thúc lượt của trợ lý AI với runtime giả], [Đạt (runtime giả)],
-      [#box[NFR-PRIV-02]], [Có trong mã (ghi lượt đọc, xóa phần trích khi xóa tài khoản); chưa có kiểm thử tự động riêng], [Chưa kiểm],
-      [#box[NFR-API-01]], [Đối chiếu OpenAPI trên mọi phản hồi đầu-cuối; bước độ phủ chưa chạy ở lần 09/12], [Đạt một phần],
-      [#box[NFR-ARCH-01]], [Kiểm thử từ chối phụ thuộc trái lớp hoặc trái ranh giới module], [Đạt],
-      [#box[NFR-UX-01]], [Android 12 trở lên, kiểm tra không dùng màu thô; kiểm website ở bề rộng điện thoại], [Đạt theo cấu hình],
+      [#box[NFR-DUR-01]], [Gây lỗi sau bước ghi dữ liệu trong luồng Restate để kiểm tra việc thực thi lại không tạo bản ghi hoặc gửi email trùng], [Đạt],
+      [#box[NFR-IDEM-01]], [Gửi lại yêu cầu với cùng khóa trong các luồng đăng nhập, đăng tin, COD và hủy. Kiểm tra thông báo trạng thái trùng từ hãng vận chuyển], [Đạt],
+      [#box[NFR-IDEM-02]], [Gửi lặp thông báo thanh toán từ SePay giả lập và kiểm tra trạng thái chỉ thay đổi một lần], [Đạt],
+      [#box[NFR-CONC-01]], [Kiểm tra cơ chế ghi lạc quan, đăng ký đồng thời và kiểm soát hạn mức bằng khóa], [Đạt],
+      [#box[NFR-MSG-01]], [Kiểm thử bộ phát sự kiện và việc ghi sự kiện trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ], [Đạt],
+      [#box[NFR-PERF-01]], [Kiểm thử k6 stress đến 2,5 lần mức đỉnh, p95 của thao tác xem dữ liệu dưới 300 ms. Chưa đo dưới tải đối với tìm kiếm có bước diễn giải truy vấn], [Đạt một phần],
+      [#box[NFR-SEC-01]], [Kiểm tra việc thu hồi phiên khi refresh token bị sử dụng lại và giới hạn số lần gửi OTP], [Đạt],
+      [#box[NFR-SEC-02]], [Kiểm tra thông báo sai chữ ký và bảo đảm trang kết quả không ghi nhận thanh toán với SePay giả lập], [Đạt],
+      [#box[NFR-PRIV-01]], [Kiểm tra việc xóa siêu dữ liệu ảnh, che dữ liệu cá nhân trong nhật ký và niêm phong token hãng vận chuyển], [Đạt],
+      [#box[NFR-OBS-01]], [Kiểm tra việc gắn mã truy vết vào phản hồi và thông báo lỗi], [Đạt],
+      [#box[NFR-PERF-02]], [Kiểm tra việc dừng, tiếp tục và kết thúc lượt thực thi của trợ lý AI bằng runtime giả lập], [Đạt (runtime giả)],
+      [#box[NFR-PRIV-02]], [Đã hiện thực việc ghi nhận lượt đọc và xóa phần trích khi xóa tài khoản, nhưng chưa có kiểm thử tự động riêng], [Chưa kiểm],
+      [#box[NFR-API-01]], [Đối chiếu mọi phản hồi đầu cuối với OpenAPI. Bước kiểm tra độ phủ chưa được chạy trong lần kiểm thử ngày 09/12], [Đạt một phần],
+      [#box[NFR-ARCH-01]], [Kiểm tra việc từ chối các phụ thuộc trái lớp hoặc vi phạm ranh giới mô-đun], [Đạt],
+      [#box[NFR-UX-01]], [Cấu hình hỗ trợ Android 12 trở lên, kiểm tra không sử dụng màu thô và kiểm tra website ở chiều rộng màn hình điện thoại], [Đạt theo cấu hình],
     )
   },
   caption: [Đối chiếu yêu cầu phi chức năng],
@@ -97,11 +99,15 @@ Hiệu năng được đo bằng một lượt kiểm thử tải k6 hình dạn
 
 === Bộ dữ liệu và độ đo
 
-Bộ mẫu gồm 42 tin đăng thuộc tám nhóm danh mục (điện thoại, laptop, xe, thời trang, nội thất, gia dụng, đồ trẻ em, thể thao), mỗi tin có tiêu đề, mô tả, thông số và một ảnh do nhóm sinh bằng mô hình tạo ảnh. Trên đó có 46 câu truy vấn, mỗi câu ghi sẵn các tin đúng: 30 câu chữ (viết tắt và sai chính tả như "ip13 pm", "samsum s22"; không dấu như "tai nghe chong on sony"; đồng nghĩa như "xe đạp trẻ em"; mô tả ngoại hình như "xe máy màu đỏ"; và tên gọi thường), 10 câu tìm bằng ảnh chụp lại món hàng, và 6 câu tin tương tự. Bộ chạy đăng các tin qua luồng đăng tin thật, chờ chúng được nhúng, rồi chạy từng câu qua tìm kiếm với mô hình thật. Độ đo là recall\@10 (tỉ lệ tin đúng nằm trong 10 kết quả đầu) và nDCG\@10 (thưởng cho tin đúng đứng cao).
+Bộ dữ liệu thử nghiệm gồm 42 tin đăng thuộc tám nhóm danh mục: điện thoại, laptop, xe, thời trang, nội thất, gia dụng, đồ trẻ em và thể thao. Mỗi tin có tiêu đề, mô tả, thông số và một ảnh do nhóm tạo bằng mô hình sinh ảnh. Trên bộ dữ liệu này, nhóm xây dựng 46 truy vấn có xác định trước các tin phù hợp. Trong đó, 30 truy vấn văn bản bao gồm các dạng viết tắt và sai chính tả như "ip13 pm", "samsum s22", không dấu như "tai nghe chong on sony", đồng nghĩa như "xe đạp trẻ em", mô tả ngoại hình như "xe máy màu đỏ" và tên gọi thông thường. Các truy vấn còn lại gồm 10 truy vấn bằng ảnh chụp lại món hàng và 6 truy vấn tìm tin tương tự.
+
+Bộ chạy đưa các tin vào hệ thống thông qua luồng đăng tin thực tế, chờ hoàn tất quá trình tạo vector, sau đó thực hiện từng truy vấn với mô hình thực tế. Hai độ đo được sử dụng là Recall\@10, thể hiện tỷ lệ tin phù hợp xuất hiện trong 10 kết quả đầu, và nDCG\@10, đánh giá chất lượng xếp hạng với điểm số cao hơn khi tin phù hợp xuất hiện ở vị trí đầu.
 
 === Kết quả thực nghiệm
 
-Bộ mẫu được chạy hai lần ngày 09/12/2026 trên mã nguồn hiện tại, gọi mô hình qua cổng Bifrost như hệ thống thật (@c5-tim-kiem). Lần thứ nhất có đủ các bước: Gemini 3.6 Flash đọc câu, BGE-M3 nhúng văn bản và SigLIP 2 nhúng ảnh. Lần thứ hai bỏ bước mô hình đọc câu, đúng như khi mô hình lỗi hoặc quá chậm: hệ thống tìm bằng chính chữ của câu, vẫn kết hợp BM25 với vector. So sánh hai lần cho thấy phần đóng góp của bước đọc câu.
+Bộ truy vấn được chạy hai lần trên phiên bản mã nguồn hiện tại, sử dụng mô hình thông qua cổng Bifrost như khi hệ thống hoạt động thực tế (@c5-tim-kiem).
+- Lần thứ nhất thực hiện đầy đủ các bước, gồm Gemini 3.6 Flash diễn giải truy vấn, BGE-M3 tạo vector văn bản và SigLIP 2 tạo vector ảnh.
+- Lần thứ hai bỏ bước diễn giải truy vấn, tương ứng với cơ chế dự phòng khi mô hình gặp lỗi hoặc phản hồi quá chậm. Trong trường hợp này, hệ thống sử dụng nguyên văn truy vấn và vẫn kết hợp BM25 với tìm kiếm vector. Việc so sánh hai lần chạy giúp đánh giá đóng góp của bước diễn giải truy vấn.
 
 #figure(
   table(
@@ -109,20 +115,24 @@ Bộ mẫu được chạy hai lần ngày 09/12/2026 trên mã nguồn hiện t
     align: (left, center, center, center, center, center),
     table.header(
       table.cell(rowspan: 2)[Loại truy vấn], table.cell(rowspan: 2)[Số câu],
-      table.cell(colspan: 2)[Có mô hình đọc câu], table.cell(colspan: 2)[Chỉ chữ của câu],
-      [recall\@10], [nDCG\@10], [recall\@10], [nDCG\@10],
+      table.cell(colspan: 2)[Có diễn giải truy vấn], table.cell(colspan: 2)[Dùng nguyên văn truy vấn],
+      [Recall\@10], [nDCG\@10], [Recall\@10], [nDCG\@10],
     ),
-    [Câu chữ], [30], [1,000], [1,000], [0,933], [0,875],
+    [Văn bản], [30], [1,000], [1,000], [0,933], [0,875],
     [Tìm bằng ảnh], [10], [1,000], [1,000], [1,000], [1,000],
     [Tin tương tự], [6], [1,000], [1,000], [1,000], [1,000],
     [Tất cả], [46], [1,000], [1,000], [0,957], [0,919],
   ),
-  caption: [Kết quả đo chất lượng tìm kiếm ngày 09/12/2026],
+  caption: [Kết quả đo chất lượng tìm kiếm],
   placement: auto,
 ) <c5-tim-kiem>
 
-Có mô hình đọc câu, mọi tin đúng đều đứng đầu kết quả. Khi chỉ dùng chữ của câu, tìm bằng ảnh và tin tương tự không đổi vì không cần đọc câu, nhưng câu chữ trượt hai câu: câu viết tắt kiểu "ip13 pm" trả về ốp lưng iPhone 13 thay cho chiếc iPhone 13 Pro Max, và câu đồng nghĩa "máy tính chơi game" không đưa được chiếc laptop gaming vào 10 kết quả đầu. Vài câu khác có tin đúng nhưng đứng sau món cùng loại, như đồng hồ thông minh, đồ chơi lắp ghép và xe tay ga màu đỏ. Mỗi lần mô hình đọc câu mất khoảng 1,3 đến 2,7 giây, trong giới hạn 4 giây.
+Khi có bước diễn giải truy vấn, tất cả tin phù hợp đều được xếp ở đầu danh sách kết quả. Khi sử dụng nguyên văn truy vấn, kết quả tìm kiếm bằng ảnh và tìm tin tương tự không thay đổi do không sử dụng bước diễn giải. Tuy nhiên, có hai truy vấn văn bản không tìm được tin mong đợi. Truy vấn viết tắt "ip13 pm" trả về ốp lưng iPhone 13 thay vì iPhone 13 Pro Max, còn truy vấn đồng nghĩa "máy tính chơi game" không đưa được laptop gaming vào 10 kết quả đầu. Một số truy vấn khác vẫn tìm được tin phù hợp nhưng xếp sau các món cùng loại, chẳng hạn đồng hồ thông minh, đồ chơi lắp ghép và xe tay ga màu đỏ. Mỗi lượt diễn giải truy vấn mất khoảng 1,3 đến 2,7 giây, nằm trong giới hạn 4 giây.
 
 === Nhận xét và hạn chế
 
-Kết quả cho thấy tìm kiếm lai xử lý được những dạng câu khó mà tìm theo từ khóa đơn thuần bỏ sót, như câu không dấu, gõ sai, đồng nghĩa và mô tả ngoại hình, và tìm bằng ảnh tìm đúng món hàng từ một ảnh chụp khác. Bước đọc câu chính là phần xử lý câu viết tắt và câu đồng nghĩa xa với chữ trong tin; khi mô hình lỗi, tìm kiếm vẫn chạy nhưng kém đi ở đúng những câu đó. Tuy vậy, khi có mô hình bộ mẫu đã bão hòa nên không phân biệt được mô hình nào tốt hơn. Bộ mẫu còn nhỏ, do chính nhóm soạn, ảnh là ảnh sinh, và mỗi câu chỉ có một đến hai tin đúng trong 42 tin, dễ hơn nhiều so với kho tin thật. Hệ thống chưa có dữ liệu truy cập thật để đánh giá. Mỗi phản hồi tìm kiếm đã mang một mã lượt tìm mà ứng dụng gửi lại kèm lượt hiển thị và lượt bấm, nên khi có người dùng thật có thể đo tỉ lệ bấm theo từng truy vấn; trước đó cần một bộ mẫu khó hơn, nhiều tin gây nhiễu hơn và có đánh giá độ liên quan của người.
+Trong phạm vi bộ dữ liệu thử nghiệm, tìm kiếm lai xử lý được các dạng truy vấn khó đối với tìm kiếm từ khóa đơn thuần, gồm truy vấn không dấu, sai chính tả, đồng nghĩa và mô tả ngoại hình. Tìm kiếm bằng ảnh cũng xác định được món hàng từ một ảnh chụp khác. Bước diễn giải truy vấn đóng góp vào việc xử lý các cách viết tắt và cách diễn đạt đồng nghĩa khác biệt với nội dung tin đăng. Khi mô hình gặp lỗi, hệ thống vẫn duy trì được chức năng tìm kiếm nhưng chất lượng giảm ở những dạng truy vấn này.
+
+Tuy nhiên, kết quả khi có bước diễn giải đã đạt mức tối đa trên bộ mẫu nên chưa đủ để phân biệt chất lượng giữa các mô hình. Bộ dữ liệu còn nhỏ, do nhóm tự xây dựng và sử dụng ảnh sinh. Mỗi truy vấn chỉ có một đến hai tin phù hợp trong tổng số 42 tin, do đó mức độ khó thấp hơn đáng kể so với kho tin thực tế. Hệ thống cũng chưa có dữ liệu truy cập thực tế để đánh giá hành vi tìm kiếm của người dùng.
+
+Mỗi phản hồi tìm kiếm đã có mã định danh lượt tìm kiếm để ứng dụng gửi lại cùng sự kiện hiển thị và nhấp vào tin. Cơ chế này tạo cơ sở đo tỷ lệ nhấp theo từng truy vấn khi có người dùng thực tế. Trước đó, cần mở rộng bộ dữ liệu đánh giá với các truy vấn khó hơn, bổ sung nhiều tin gây nhiễu và có sự đánh giá mức độ liên quan của con người.

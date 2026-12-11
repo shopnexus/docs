@@ -2,50 +2,46 @@
 
 = KHẢO SÁT VÀ CƠ SỞ LÝ THUYẾT
 
-Chương này khảo sát các nền tảng mua bán giữa cá nhân đang phổ biến, từ đó đề xuất mô hình nghiệp vụ của hệ thống. Phần cơ sở lý thuyết trình bày các kỹ thuật mà kiến trúc dựa vào, mỗi kỹ thuật kèm cách hệ thống áp dụng. Cuối chương là bảng công nghệ sử dụng.
-
 == Khảo sát hiện trạng
 
 === Các nền tảng mua bán đồ cũ hiện có
 
-Chợ Tốt là nền tảng rao vặt lâu năm tại Việt Nam. Người bán đăng tin theo danh mục và khu vực, người mua tìm tin rồi nhắn tin hoặc gọi điện cho người bán. Phần lớn giao dịch do hai bên tự thỏa thuận: gặp mặt trao tay, hoặc người bán gửi hàng và người mua chuyển khoản. Nền tảng thu tiền chủ yếu từ các dịch vụ trả phí giúp tin hiển thị nổi bật. Ưu điểm là lượng tin lớn và đăng tin nhanh; hạn chế là nền tảng đứng ngoài phần giao nhận và thanh toán, nên rủi ro chuyển khoản trước hay hàng không đúng mô tả do người dùng tự chịu.
+Chợ Tốt là nền tảng rao vặt lâu năm tại Việt Nam. Người bán đăng tin theo danh mục và khu vực. Người mua tìm kiếm tin đăng, sau đó liên hệ với người bán qua tin nhắn hoặc điện thoại. Phần lớn giao dịch do hai bên tự thỏa thuận, thông qua gặp mặt trực tiếp hoặc người bán gửi hàng và người mua chuyển khoản. Nguồn thu của nền tảng chủ yếu đến từ các dịch vụ trả phí giúp tin đăng hiển thị nổi bật. Ưu điểm của Chợ Tốt là số lượng tin đăng lớn và quy trình đăng tin nhanh. Tuy nhiên, nền tảng không tham gia vào quá trình giao nhận và thanh toán nên người dùng tự chịu rủi ro khi chuyển khoản trước hoặc nhận hàng không đúng mô tả.
 
-Facebook Marketplace và các nhóm mua bán trên Facebook cho phép người dùng đăng món hàng bằng tài khoản cá nhân và trao đổi qua Messenger. Người dùng không cần cài thêm ứng dụng và người mua xem được trang cá nhân của người bán. Tuy vậy, tin đăng ít cấu trúc nên khó tìm theo tình trạng hay mức giá, tài khoản mới dễ tạo, và tại Việt Nam giao dịch diễn ra hoàn toàn ngoài nền tảng. Các kiểu lừa đảo như đòi đặt cọc, gửi đường link lạ hay giả làm hãng vận chuyển xuất hiện thường xuyên ở kênh này.
+Facebook Marketplace và các nhóm mua bán trên Facebook cho phép người dùng đăng bán hàng hóa bằng tài khoản cá nhân và trao đổi qua Messenger. Người dùng không cần cài đặt thêm ứng dụng, đồng thời người mua có thể xem trang cá nhân của người bán. Tuy nhiên, thông tin tin đăng ít được tổ chức theo cấu trúc nên khó tìm kiếm theo tình trạng hoặc mức giá. Tài khoản mới dễ được tạo và giao dịch tại Việt Nam diễn ra hoàn toàn ngoài nền tảng. Các hình thức lừa đảo như yêu cầu đặt cọc, gửi liên kết lạ hoặc giả danh hãng vận chuyển thường xuyên xuất hiện trên kênh này.
 
-Shopee, cùng các sàn thương mại điện tử tương tự như Lazada hay TikTok Shop, hướng chủ yếu đến mô hình B2C nhưng vẫn cho cá nhân mở gian hàng. Sàn điều phối vận chuyển và giữ tiền của người mua cho đến khi người mua xác nhận đã nhận hàng; khi có tranh chấp, sàn xét yêu cầu trả hàng và hoàn tiền. Cách làm này tạo được niềm tin, nhưng đòi hỏi tư cách pháp lý để giữ tiền, một bộ phận xử lý khiếu nại tăng theo số đơn, và vì thế sàn thu phí trên từng đơn. Quy trình đăng bán được thiết kế cho hàng mới có nhiều đơn vị, ít phù hợp với một món đồ cũ duy nhất có giá trả được.
+Shopee và các sàn thương mại điện tử tương tự như Lazada, TikTok Shop chủ yếu hướng đến mô hình B2C nhưng vẫn cho phép cá nhân mở gian hàng. Sàn điều phối vận chuyển và giữ tiền của người mua cho đến khi người mua xác nhận đã nhận hàng. Khi có tranh chấp, sàn xem xét yêu cầu trả hàng và hoàn tiền. Cách tổ chức này tạo được niềm tin nhưng đòi hỏi tư cách pháp lý để giữ tiền và bộ phận xử lý khiếu nại có quy mô lớn. Quy trình đăng bán được thiết kế cho hàng mới với nhiều đơn vị tồn kho nên ít phù hợp với việc bán một món đồ cũ duy nhất có thể được người mua trả giá.
 
 === So sánh và định hướng của đề tài
-
-@c2-so-sanh tóm tắt khác biệt giữa ba nhóm nền tảng và hướng đề tài chọn. Bảng chỉ so sánh ở mức mô hình hoạt động, không đánh giá quy mô hay số liệu kinh doanh.
 
 #figure(
   table(
     columns: (2.6cm, 1fr, 1fr, 1fr, 1.15fr),
     align: (left, left, left, left, left),
     table.header([Tiêu chí], [Chợ Tốt], [Facebook Marketplace], [Shopee], [Hệ thống của đề tài]),
-    [Mô hình], [Rao vặt C2C], [Rao vặt trên mạng xã hội], [Sàn TMĐT, chủ yếu B2C], [C2C, hàng mới và đã qua sử dụng],
-    [Trả giá], [Qua tin nhắn, tự do], [Qua Messenger, tự do], [Theo giá niêm yết], [Trả giá có cấu trúc trong cuộc trò chuyện],
-    [Giao nhận và tiền], [Hai bên tự lo], [Hai bên tự lo], [Sàn điều phối và giữ tiền], [COD đồng kiểm qua tài khoản hãng của người bán, hệ thống không giữ tiền],
-    [Tranh chấp], [Người dùng tự giải quyết], [Người dùng tự giải quyết], [Sàn xét trả hàng, hoàn tiền], [Không phân xử; từ chối nhận tại cửa thay cho hoàn tiền],
+    [Mô hình], [Rao vặt], [Rao vặt trên mạng xã hội], [Sàn thương mại điện tử, chủ yếu B2C], [C2C, hàng mới và đã qua sử dụng],
+    [Trả giá], [Tự do qua tin nhắn], [Tự do qua Messenger], [Theo giá niêm yết], [Trả giá có cấu trúc trong cuộc trò chuyện],
+    [Giao nhận và thanh toán], [Hai bên tự quyết định], [Hai bên tự quyết định], [Sàn điều phối và giữ tiền], [COD đồng kiểm qua tài khoản hãng vận chuyển của người bán. Hệ thống không giữ tiền],
+    [Tranh chấp], [Người dùng tự giải quyết], [Người dùng tự giải quyết], [Sàn xem xét yêu cầu trả hàng, hoàn tiền], [Không phân xử. Người mua từ chối nhận hàng thay cho việc hoàn tiền],
     [Uy tín], [Đánh giá người bán], [Trang cá nhân, đánh giá], [Đánh giá sản phẩm và gian hàng], [Số liệu quan sát được, đánh giá hai chiều],
-    [Nguồn thu], [Dịch vụ tin nổi bật], [Không thu trên giao dịch], [Phí trên mỗi đơn], [Chỉ phí đẩy tin],
+    [Nguồn thu], [Dịch vụ tin nổi bật], [Không thu phí trên giao dịch], [Phí trên mỗi đơn hàng], [Chỉ thu phí đẩy tin],
   ),
   caption: [So sánh mô hình hoạt động của các nền tảng mua bán giữa cá nhân],
 ) <c2-so-sanh>
 
-Từ khảo sát, đề tài giữ ưu điểm của rao vặt (đăng nhanh, trả giá trực tiếp, không phí trên đơn) và lấp khoảng trống ở phần giao nhận mà không đi theo hướng giữ tiền của sàn. Niềm tin được dựng từ ba thứ: người mua xem hàng trước khi trả tiền, dữ kiện giao nhận do hãng vận chuyển báo về, và số liệu uy tín tính từ các giao dịch đó. Hoạt động này vẫn nằm trong khuôn khổ Luật Thương mại điện tử [2] và Luật Bảo vệ quyền lợi người tiêu dùng [1], nhưng vì hệ thống không nhận tiền hàng, phần nghĩa vụ liên quan đến thanh toán và hoàn tiền thuộc về hai bên giao dịch và hãng vận chuyển.
+Từ kết quả khảo sát, đề tài kế thừa các ưu điểm của mô hình rao vặt gồm đăng tin nhanh, trả giá trực tiếp và không thu phí trên đơn hàng, đồng thời không lựa chọn mô hình giữ tiền. Người mua kiểm tra hàng trước khi thanh toán, mọi vấn đề phát sinh sau giao dịch do hai bên tự thỏa thuận và giải quyết với nhau.
 
 == Mô hình nghiệp vụ
 
 === Mô hình C2C
 
-Hệ thống là nơi các cá nhân mua bán với nhau; một tài khoản vừa có thể mua vừa có thể bán. Mô hình dựa trên hai ràng buộc: hệ thống không giữ tiền của ai và không phân xử từng vụ việc (ADR-0001). Các quy tắc còn lại suy ra từ hai ràng buộc này. Chỉ có một cách mua trong ứng dụng là COD có đồng kiểm; người mua không trả gì trong ứng dụng nên hệ thống không bao giờ phải hoàn tiền. Bán hàng chỉ cần số điện thoại đã xác minh, vì hãng vận chuyển đã kiểm tra danh tính người bán khi mở tài khoản cho họ.
+Hệ thống hỗ trợ giao dịch giữa các cá nhân, trong đó một tài khoản có thể tham gia cả vai trò mua và bán. Mô hình được xây dựng trên hai ràng buộc: hệ thống không giữ tiền của người dùng và không phân xử từng vụ việc (ADR-0001). Các quy tắc nghiệp vụ còn lại được xác định từ hai ràng buộc này. Phương thức giao dịch là giao hàng thu tiền hộ (COD) có đồng kiểm.
 
-Ngoài người mua và người bán, mô hình có hãng vận chuyển (GHTK, GHN) là nguồn dữ kiện giao nhận, và nhân viên gồm điều phối viên, quản trị viên. Nhân viên chỉ xử lý bốn loại việc: hàng cấm hoặc hàng giả, lừa đảo có tổ chức, yêu cầu của cơ quan chức năng và phiếu hỗ trợ; khối lượng việc vì vậy không tăng theo số đơn. Hệ thống không thu phí trên đơn. Khoản tiền duy nhất hệ thống thu là phí đẩy tin, người bán trả qua VNPay cho từng lần mua, không có ví và không hoàn tiền (ADR-0006).
+Ngoài người mua và người bán, mô hình còn có hãng vận chuyển (GHTK, GHN) cung cấp thông tin giao nhận và nhân viên gồm điều phối viên, quản trị viên. Nhân viên chịu trách nhiệm xử lý các trường hợp thuộc danh mục hàng cấm hoặc hàng giả, lừa đảo có tổ chức, yêu cầu của cơ quan chức năng và phiếu hỗ trợ. Hệ thống không thu phí trên đơn hàng, chỉ thu phí đẩy tin thông qua gói người bán theo tháng và lượt đẩy tin mua lẻ.
 
 === Giao hàng thu tiền hộ và đồng kiểm
 
-Giao dịch bắt đầu bằng một phiên trả giá trên một tin đăng: người mua mua ngay theo giá niêm yết, hoặc đưa giá đề nghị và người bán phản giá cho đến khi chốt giá. Chốt giá không giữ hàng, nên nhiều người mua có thể cùng chốt giá trên một tin. Người mua sau đó gửi yêu cầu COD kèm địa chỉ nhận. Người bán đã liên kết tài khoản GHTK hoặc GHN của mình một lần; khi người bán bấm gửi hàng, hệ thống tạo vận đơn trên chính tài khoản đó, đặt người nhận trả phí vận chuyển, giữ tin cho người mua này và hủy các đơn đang chờ của người mua khác.
+Giao dịch bắt đầu từ một phiên trả giá gắn với tin đăng. Người mua có thể mua ngay theo giá niêm yết hoặc đưa ra mức giá đề nghị, sau đó hai bên trao đổi các mức giá cho đến khi chốt giá. Việc chốt giá không đồng nghĩa với giữ hàng nên nhiều người mua có thể cùng chốt giá trên một tin đăng. Sau đó, người mua gửi yêu cầu COD kèm địa chỉ nhận hàng. Người bán đã liên kết tài khoản GHTK hoặc GHN của mình với hệ thống. Khi người bán thực hiện thao tác gửi hàng, hệ thống tạo vận đơn trên tài khoản đó, thiết lập người nhận thanh toán phí vận chuyển, giữ tin đăng cho người mua tương ứng và hủy các đơn đang chờ của những người mua khác.
 
 #fig(
   [Đường đi của kiện hàng và tiền trong giao dịch COD đồng kiểm],
@@ -53,7 +49,7 @@ Giao dịch bắt đầu bằng một phiên trả giá trên một tin đăng: 
   np((0, 0), [Người mua]),
   np((1, 0), [Hệ thống]),
   np((2, 0), [Người bán]),
-  naction((0, 1), [Đồng kiểm tại cửa]),
+  naction((0, 1), [Kiểm hàng khi nhận]),
   nr((1, 1), [Hãng vận chuyển \ #text(size: 8pt)[(tài khoản người bán)]]),
   edge((0, 0), (1, 0), "-|>", rel[yêu cầu COD]),
   edge((2, 0), (1, 0), "-|>", rel[gửi hàng]),
@@ -65,39 +61,53 @@ Giao dịch bắt đầu bằng một phiên trả giá trên một tin đăng: 
   edge((1, 1), (2, 0), "-|>", rel[tiền COD hoặc \ kiện hoàn về], label-pos: 0.68, label-side: right),
 ) <c2-cod>
 
-Như @c2-cod, hãng vận chuyển lấy hàng và báo từng bước về hệ thống. Tại cửa, người mua mở kiện xem hàng: đúng thì trả shipper tiền hàng cùng phí vận chuyển, không đúng thì từ chối nhận và không mất tiền, kiện quay về người bán. Từ chối nhận chính là cơ chế hoàn tiền thực sự. Sau khi người mua đã trả tiền, hệ thống không có cách đòi lại, và ứng dụng nói rõ điều này trước khi trả. Tiền COD do hãng chuyển cho người bán theo điều khoản tài khoản của người bán; hệ thống không chạm vào tiền hàng lẫn phí vận chuyển.
-
-Đơn hoàn tất khi người mua xác nhận đã nhận hàng, hoặc tự hoàn tất sau ba ngày kể từ khi hãng báo đã giao. Kiện bị từ chối hoặc hoàn về làm đơn thất bại và tin được bán lại. Kiện thất lạc sau khi lấy hàng là lỗi của hãng, không tính cho bên nào. Hai bên được hủy đơn cho đến khi người bán gửi hàng; sau đó không bên nào hủy được. Khi người mua từ chối nhận, người bán chịu phí vận chuyển hai chiều, nên mỗi người mua chỉ có tối đa ba đơn COD đang mở để giới hạn rủi ro này cho người bán.
+@c2-cod mô tả quá trình giao nhận và thanh toán trong giao dịch COD đồng kiểm. Hãng vận chuyển lấy hàng và cập nhật trạng thái về hệ thống. Khi nhận hàng, người mua mở kiện để kiểm tra: nếu hàng đúng mô tả, người mua thanh toán tiền hàng và phí vận chuyển cho nhân viên giao hàng. Nếu không đúng mô tả, người mua từ chối nhận và kiện hàng được chuyển về người bán. Sau khi người mua đã thanh toán, mọi vấn đề phát sinh do người mua và người bán tự giải quyết. Tiền thu hộ COD được hãng vận chuyển chuyển cho người bán theo điều khoản áp dụng đối với tài khoản của người bán.
 
 === Cơ chế uy tín và đánh giá
 
-Vì hệ thống không phân xử, uy tín là các dữ kiện người dùng xem được trước khi giao dịch, không có điểm, bậc hay huy hiệu để kiếm hoặc mua. Trên tin đăng và trang người bán, người mua thấy số sao trung bình và số đánh giá ở vai trò người bán, số món đã bán, thời gian người bán thường trả lời và việc số điện thoại đã được xác minh. Trang cá nhân hiển thị thêm đánh giá ở vai trò người mua; người mua tự xem được số đơn COD và số đơn thất bại của mình trong 90 ngày gần nhất. Mọi tài khoản có chung một hạn mức, gói trả phí không nâng được hạn mức hay thay đổi những gì người khác thấy.
+Uy tín trên nền tảng được thể hiện bằng các dữ kiện mà người dùng có thể xem trước khi giao dịch. Trên tin đăng và trang người bán, người mua có thể xem số sao trung bình, số lượt đánh giá ở vai trò người bán, số món đã bán và thời gian người bán thường phản hồi.
 
-Sau khi đơn hoàn tất hoặc thất bại, hai bên đánh giá lẫn nhau một lần. Đánh giá được ẩn cho đến khi cả hai đã viết hoặc hết bảy ngày, để không bên nào viết theo số sao của bên kia; người được đánh giá trả lời đánh giá một lần. Trong cuộc trò chuyện, hệ thống đọc tin nhắn tìm các dấu hiệu lừa đảo thường gặp (đòi trả tiền trước, kéo ra ngoài ứng dụng, xin mã OTP, giả danh ngân hàng hay hãng vận chuyển, gửi biên lai giả, hối thúc) và hiện cảnh báo lừa đảo cho người nhận, không cho người bị cảnh báo. Không có chế tài tự động: nhân viên chỉ hành động theo báo cáo vi phạm, bằng cách ẩn tin hoặc tạm khóa tài khoản. Hệ thống không giữ tiền nên chế tài chỉ lấy đi quyền, không phạt tiền.
+Trong cuộc trò chuyện, hệ thống phân tích tin nhắn để phát hiện các dấu hiệu lừa đảo thường gặp như yêu cầu thanh toán trước, chuyển trao đổi ra ngoài nền tảng, yêu cầu cung cấp mã OTP, giả danh ngân hàng hoặc hãng vận chuyển, gửi biên lai giả và hối thúc đối phương. Hệ thống không áp dụng chế tài tự động. Nhân viên chỉ thực hiện thao tác xử lý khi có báo cáo vi phạm, thông qua việc ẩn tin đăng hoặc tạm khóa tài khoản.
 
 === Mô tả tổng quan hệ thống
 
-Hệ thống gồm ba ứng dụng khách và một máy chủ. Ứng dụng Android và website dành cho người mua, người bán; trang điều hành là ứng dụng web cho nhân viên. Cả ba gọi chung một HTTP API do máy chủ Go cung cấp. Máy chủ chia thành các module nghiệp vụ như tài khoản, tin đăng, trả giá và đơn COD, vận chuyển, trò chuyện, uy tín, tìm kiếm, đẩy tin, thanh toán, thông báo và hỗ trợ. Hệ thống tích hợp Firebase để xác minh số điện thoại, GHTK và GHN cho vận chuyển [17][18], VNPay cho phí đẩy tin, và Chợ Tốt để người bán chuyển tin đã có sang.
+Hệ thống phục vụ mua bán hàng mới và hàng đã qua sử dụng giữa các cá nhân. Người dùng có thể đăng tin bán hàng, tìm kiếm tin đăng, trao đổi, trả giá, tạo đơn COD có đồng kiểm và theo dõi giao nhận. Các chức năng AI hỗ trợ người dùng chuẩn bị nội dung tin đăng, diễn giải nhu cầu tìm kiếm và nhận biết dấu hiệu lừa đảo trong cuộc trò chuyện. Đối với nhân viên, hệ thống cung cấp trợ lý AI để tra cứu hồ sơ, tổng hợp thông tin và đề xuất hướng xử lý yêu cầu.
 
-AI được dùng ở bốn chỗ: điền tin đăng từ video, ảnh hoặc đường link; hiểu câu tìm kiếm tự nhiên; cảnh báo lừa đảo trong cuộc trò chuyện; và trợ lý AI giúp nhân viên đọc hồ sơ, đề xuất thao tác. Trong phạm vi đồ án, hãng vận chuyển chạy bằng bản giả lập dựng từ tài liệu API của hãng; việc ký hợp đồng với hãng nằm ngoài phạm vi.
+Người mua và người bán sử dụng ứng dụng Android hoặc website, còn điều phối viên và quản trị viên làm việc trên trang điều hành riêng. Các ứng dụng cùng truy cập HTTP API do máy chủ Go cung cấp. Máy chủ được tổ chức thành các mô-đun nghiệp vụ gồm tài khoản, tin đăng, trả giá và đơn COD, vận chuyển, trò chuyện, uy tín, tìm kiếm, đẩy tin, thanh toán, thông báo và hỗ trợ.
+
+Trong khuôn khổ đề tài, nhóm tập trung thực hiện các nội dung chính sau:
+
+- Xây dựng các chức năng đăng và quản lý tin, tìm kiếm, trò chuyện, trả giá, tạo đơn COD, theo dõi giao nhận và đánh giá sau giao dịch.
+- Phát triển ứng dụng Android và website dành cho người mua, người bán, đồng thời xây dựng trang điều hành dành cho điều phối viên và quản trị viên.
+- Tích hợp Firebase để xác minh số điện thoại và kết nối GHTK, GHN để hỗ trợ vận chuyển trên tài khoản của người bán [17][18].
+- Tích hợp AI để tự động điền thông tin tin đăng từ video, ảnh hoặc liên kết, hỗ trợ người bán chuẩn bị nội dung đăng bán.
+- Xây dựng tìm kiếm bằng ngôn ngữ tự nhiên và hình ảnh, kết hợp tìm kiếm từ khóa với tìm kiếm ngữ nghĩa để hỗ trợ người dùng tìm tin phù hợp.
+- Phân tích nội dung cuộc trò chuyện để cảnh báo các dấu hiệu lừa đảo, cung cấp thêm thông tin tham khảo cho người dùng trước khi giao dịch.
+- Tích hợp trợ lý AI hỗ trợ nhân viên đọc hồ sơ, tổng hợp thông tin và đề xuất hướng xử lý có dẫn chiếu dữ liệu. Trợ lý chỉ truy cập dữ liệu trong phạm vi được cấp quyền, các đề xuất thay đổi dữ liệu phải được nhân viên phê duyệt trước khi thực hiện.
+- Cung cấp dịch vụ đẩy tin thông qua gói người bán theo tháng hoặc lượt đẩy tin mua lẻ, thanh toán qua SePay.
+- Xây dựng API dùng chung cho các ứng dụng và tổ chức các mô-đun theo ranh giới trách nhiệm, làm cơ sở phát triển và kiểm thử các luồng nghiệp vụ.
+
+Trong phạm vi đồ án, tích hợp vận chuyển được kiểm thử bằng dịch vụ giả lập xây dựng theo tài liệu API của GHTK và GHN. Việc ký hợp đồng chính thức và vận hành tích hợp trên hệ thống thực tế của hãng không thuộc phạm vi thực hiện.
+
 
 == Cơ sở lý thuyết
 
-=== Kiến trúc module hóa và ranh giới dữ liệu
+=== Kiến trúc mô-đun hóa và ranh giới dữ liệu
 
-Kiến trúc microservice chia hệ thống thành các dịch vụ nhỏ triển khai độc lập, mỗi dịch vụ sở hữu dữ liệu của mình (database-per-service) và chỉ giao tiếp qua API hoặc sự kiện [10][11]. Lợi ích là ranh giới rõ, mỗi dịch vụ thay đổi và mở rộng riêng. Cái giá là mọi lời gọi thành lời gọi mạng, mọi thay đổi chạm nhiều dịch vụ thành giao dịch phân tán, và chi phí vận hành tăng theo số dịch vụ [8]. Kiến trúc module hóa (modular monolith) giữ cùng các ranh giới đó nhưng chạy trong một tiến trình: ranh giới là quy tắc trong mã, chưa phải ranh giới mạng.
+Kiến trúc microservice phân chia hệ thống thành các dịch vụ nhỏ có thể triển khai độc lập. Mỗi dịch vụ sở hữu dữ liệu riêng theo nguyên lý Database-per-Service và chỉ giao tiếp thông qua API hoặc sự kiện [10][11]. Cách tổ chức này xác định rõ ranh giới giữa các dịch vụ, cho phép từng dịch vụ thay đổi và mở rộng độc lập. Tuy nhiên, các lời gọi giữa dịch vụ trở thành lời gọi qua mạng, những thay đổi liên quan đến nhiều dịch vụ trở thành giao dịch phân tán và chi phí vận hành tăng theo số lượng dịch vụ [8]. Kiến trúc mô-đun hóa trong một ứng dụng nguyên khối (modular monolith) giữ các ranh giới tương tự nhưng vận hành trong cùng một tiến trình. Ranh giới giữa các mô-đun được bảo đảm bằng quy tắc trong mã nguồn, chưa phải ranh giới giao tiếp qua mạng.
 
-Máy chủ của đề tài theo hướng này (ADR-0005). Mỗi module sở hữu dữ liệu của mình và đưa ra một hợp đồng dịch vụ. Module khác chỉ gọi qua hợp đồng đó, không đọc hay ghi dữ liệu của module khác, và một module công bố thay đổi bằng sự kiện mà không cần biết ai lắng nghe; một kiểm tra tự động chặn mọi vi phạm ranh giới. Nhờ vậy một module có thể tách ra chạy riêng mà vẫn giữ hợp đồng; module AI đã được tách như thế thành một dịch vụ riêng trên cụm. Với nhóm ba người trong mười tuần, cách này giữ được database transaction cục bộ trên một PostgreSQL mà vẫn để ngỏ đường tách dịch vụ, đúng tinh thần kiến trúc microservice của đề tài.
+Máy chủ của đề tài được tổ chức theo hướng này (ADR-0005). Mỗi mô-đun sở hữu dữ liệu riêng và công bố một hợp đồng dịch vụ. Các mô-đun khác chỉ tương tác thông qua hợp đồng đó, không trực tiếp đọc hoặc ghi dữ liệu của nhau. Khi có thay đổi, mô-đun phát sự kiện mà không cần biết các bên đăng ký nhận. Cơ chế kiểm tra tự động ngăn chặn mọi vi phạm ranh giới. Nhờ đó, một mô-đun có thể được tách ra vận hành độc lập mà vẫn giữ nguyên hợp đồng dịch vụ.
 
+#pagebreak()
 === Mô hình giao tiếp hướng sự kiện
 
-Trong mô hình hướng sự kiện, bên phát công bố một sự kiện mô tả điều đã xảy ra, các bên quan tâm đăng ký loại sự kiện đó và tự phản ứng. Bên phát không biết bên nhận, nên thêm một phản ứng mới không phải sửa bên phát [8][11]. Đổi lại, bên nhận phải chịu được sự kiện đến trễ, sai thứ tự hoặc lặp lại.
+Trong mô hình hướng sự kiện, khi có một thay đổi xảy ra, bên phát công bố một sự kiện để mô tả thay đổi đó. Những bên quan tâm sẽ đăng ký nhận loại sự kiện tương ứng và tự xử lý phần việc của mình. Bên phát không cần biết ai đang nhận, nên khi cần thêm một bên xử lý mới, bên phát không phải sửa gì [8][11]. Bù lại, bên nhận phải xử lý được cả sự kiện đến chậm, sai thứ tự hoặc bị gửi lặp.
 
-Mỗi sự kiện của hệ thống mô tả một việc đã xảy ra, như tin đã bán hay đơn đã đổi trạng thái, và chỉ mang mã của đối tượng đã đổi. Bên nhận đọc trạng thái hiện tại qua service của module nguồn, nên thứ tự hay số lần nhận không làm đổi kết quả. Ví dụ, khi tin bị ẩn hoặc đã bán, module trả giá tự hủy các đơn đang chờ trên tin đó, còn module thông báo gửi thông báo đẩy; module tin đăng không gọi trực tiếp module nào trong hai module này.
+Trong hệ thống này, mỗi sự kiện cho biết một thay đổi đã xảy ra, ví dụ tin đăng đã bán hoặc đơn hàng đổi trạng thái, và chỉ chứa mã định danh của đối tượng thay đổi. Khi nhận sự kiện, bên nhận đọc trạng thái hiện tại qua dịch vụ của mô-đun nguồn. Vì vậy, thứ tự và số lần nhận sự kiện không làm thay đổi kết quả xử lý. Chẳng hạn, khi một tin đăng bị ẩn hoặc đã bán, mô-đun trả giá tự động hủy các đơn đang chờ trên tin đó, còn mô-đun thông báo gửi thông báo đẩy. Mô-đun tin đăng không gọi trực tiếp hai mô-đun này.
 
 === Transactional Outbox và tính idempotent
 
-Nếu một module ghi cơ sở dữ liệu rồi mới gửi sự kiện sang message broker, sự cố giữa hai bước có thể làm mất sự kiện hoặc gửi sự kiện cho một thay đổi chưa từng được lưu. Mẫu Transactional Outbox giải quyết bằng cách ghi sự kiện vào một bảng trong cùng một database transaction với thay đổi, tức hai lần ghi cùng thành công hoặc cùng bị hủy, rồi một tiến trình chuyển tiếp đọc bảng đó và gửi đi [11]. Việc chuyển tiếp chỉ bảo đảm ít nhất một lần, nên bên nhận phải idempotent: xử lý một thông điệp hai lần cho cùng kết quả như một lần [7].
+Khi một mô-đun ghi dữ liệu vào cơ sở dữ liệu rồi mới gửi sự kiện đến message broker, sự cố giữa hai bước có thể làm mất sự kiện hoặc dẫn đến việc gửi sự kiện cho một thay đổi chưa được lưu. Mẫu thiết kế Transactional Outbox giải quyết vấn đề này bằng cách ghi sự kiện vào một bảng trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ. Hai thao tác ghi cùng thành công hoặc cùng bị hủy. Sau đó, một tiến trình chuyển tiếp đọc bảng sự kiện và gửi đi [11]. Việc chuyển tiếp chỉ bảo đảm sự kiện được gửi ít nhất một lần nên bên nhận phải có tính idempotent: xử lý cùng một thông điệp hai lần cho kết quả như khi xử lý một lần [7].
 
 #fig(
   [Sự kiện đi từ một lần ghi đến các module lắng nghe],
@@ -113,59 +123,96 @@ Nếu một module ghi cơ sở dữ liệu rồi mới gửi sự kiện sang m
   edge(<r>, <l>, "-|>", rel[gọi handler, thử lại \ riêng từng module]),
 ) <c2-outbox>
 
-Hệ thống dùng một bảng trong PostgreSQL làm outbox; vì mọi bên nhận đều là module của cùng máy chủ, không cần broker riêng (@c2-outbox). Event bus thức dậy khi có commit và quét định kỳ, chuyển từng sự kiện sang Restate với mã sự kiện làm idempotency key; Restate gọi từng bên nhận và thử lại riêng cho đến khi thành công. Bên nhận sinh mã bản ghi của mình từ mã sự kiện nên lần nhận thứ hai không ghi thêm gì. Phía ứng dụng khách, các thao tác có thể tạo bản ghi trùng mang theo một khóa yêu cầu, nên một lần bấm lại sau khi mất kết nối nhận đúng kết quả của lần đầu.
 
 === Saga Pattern
 
-Saga chia một thao tác dài đi qua nhiều module thành chuỗi database transaction cục bộ, mỗi bước có một bước bù trừ để hoàn tác khi các bước sau thất bại [6]. Saga có thể điều phối theo kiểu biên đạo (các bên phản ứng với sự kiện của nhau) hoặc theo kiểu nhạc trưởng (một bộ điều phối gọi lần lượt từng bên) [11]. Saga không có tính cô lập như database transaction, nên thiết kế phải chấp nhận trạng thái trung gian nhìn thấy được.
+Saga tổ chức một thao tác kéo dài qua nhiều mô-đun thành chuỗi giao dịch cơ sở dữ liệu cục bộ. Mỗi bước có một thao tác bù trừ để hoàn tác khi các bước tiếp theo thất bại [6]. Saga có thể được phối hợp theo hình thức biên đạo (choreography), trong đó các bên phản ứng với sự kiện của nhau, hoặc điều phối tập trung (orchestration), trong đó một bộ điều phối lần lượt gọi từng bên [11]. Saga không bảo đảm tính cô lập như giao dịch cơ sở dữ liệu nên thiết kế phải chấp nhận các trạng thái trung gian có thể được quan sát.
 
-Luồng gửi hàng là một saga kiểu nhạc trưởng do module trả giá điều phối: giữ tin ở module tin đăng, tạo vận đơn ở module vận chuyển, lưu đơn sang trạng thái đã gửi, rồi hủy các đơn đang chờ khác trên tin. Khi hãng từ chối tạo vận đơn, bước bù trừ trả tin về trạng thái bán. Khi việc lưu đơn thua một thao tác hủy diễn ra cùng lúc, luồng nhả tin và hủy vận đơn vừa tạo. Hết hạn lấy hàng cũng chạy chuỗi bù trừ tương tự: hủy đơn, nhả tin, rồi hủy kiện ở hãng. Vì saga chạy như một durable workflow, chính các bước bù trừ cũng không bị bỏ dở khi máy chủ gặp sự cố.
+Luồng gửi hàng được tổ chức thành Saga theo hình thức điều phối tập trung, do mô-đun trả giá phụ trách. Các bước gồm giữ tin tại mô-đun tin đăng, tạo vận đơn tại mô-đun vận chuyển, lưu đơn ở trạng thái đã gửi và hủy các đơn đang chờ khác trên cùng tin. Khi hãng từ chối tạo vận đơn, thao tác bù trừ đưa tin về trạng thái đang bán. Nếu một thao tác hủy đồng thời được ghi nhận trước bước lưu đơn, quy trình giải phóng tin đang giữ và hủy vận đơn vừa tạo. Khi hết thời hạn lấy hàng, hệ thống thực hiện chuỗi bù trừ tương tự: hủy đơn, giải phóng tin và hủy vận đơn tại hãng. Do Saga được thực thi dưới dạng quy trình bền vững (durable workflow), các bước bù trừ cũng không bị bỏ dở khi máy chủ gặp sự cố.
 
-=== Durable execution
+#fig(
+  [Luồng gửi hàng và các thao tác bù trừ theo Saga],
+  spacing: (18mm, 24mm),
+  naction((0, 0), text("1. Giữ tin đăng"), name: <saga-giu>),
+  naction((1, 0), text("2. Tạo vận đơn"), name: <saga-tao>),
+  naction((2, 0), align(center)[#text("3. Lưu đơn đã gửi") \ và hủy đơn chờ khác], name: <saga-luu>),
+  naction((0, 1), [Giải phóng tin \ về trạng thái đang bán], name: <saga-mo>),
+  naction((2, 1), [Hủy vận đơn \ đã tạo], name: <saga-huy>),
+  edge(<saga-giu>, <saga-tao>, "-|>"),
+  edge(<saga-tao>, <saga-luu>, "-|>", rel[tạo thành công]),
+  edge(<saga-tao>, <saga-mo>, "-|>", rel[tạo vận đơn bị từ chối], stroke: (dash: "dashed")),
+  edge(<saga-luu>, <saga-huy>, "-|>", rel[có yêu cầu hủy \ trước khi lưu đơn], label-side: right, stroke: (dash: "dashed")),
+  edge(<saga-huy>, <saga-mo>, "-|>", rel[bù trừ các bước đã hoàn tất], stroke: (dash: "dashed")),
+) <c2-saga>
 
-Durable execution cho phép viết một quy trình nhiều bước như một hàm bình thường, còn nền tảng thực thi ghi kết quả từng bước vào nhật ký. Khi tiến trình chết giữa chừng, hàm được chạy lại từ đầu nhưng các bước đã xong lấy kết quả từ nhật ký thay vì làm lại [3]. Điều kiện là phần quyết định phải tất định: mọi tác dụng phụ nằm trong bước, mọi quyết định nghiệp vụ dựa trên giá trị đã ghi trong nhật ký. Restate [22] hiện thực mô hình này bên cạnh ứng dụng: nó gọi các handler của máy chủ, giữ nhật ký, thử lại bước lỗi, cung cấp durable timer và bảo đảm mỗi khóa chỉ có một lượt chạy tại một thời điểm.
+Trong hình, mũi tên nét liền biểu diễn luồng thực hiện chính, còn mũi tên nét đứt biểu diễn luồng bù trừ.
 
-Hệ thống chỉ đưa lên Restate những ca sử dụng có nhiều bước buộc phải hoàn tất sau sự cố (ADR-0002): đăng nhập, đăng tin, các bước của đơn COD, đọc video thành tin đăng, nhập tin từ Chợ Tốt, cùng việc chuyển sự kiện. Các ca còn lại là lời gọi thường, nên khi Restate ngừng, việc đọc dữ liệu và làm mới phiên đăng nhập vẫn chạy. Các hạn của đơn COD là durable timer: người bán không gửi trong ba ngày thì đơn bị hủy, hãng không lấy hàng trong ba ngày thì đơn và vận đơn bị hủy, đơn đã giao tự hoàn tất sau ba ngày. Mỗi hẹn giờ khi chạy đọc lại đơn và không làm gì nếu đơn đã chuyển trạng thái. Đồng hồ được đọc một lần qua nhật ký, mã bản ghi được sinh trước bước ghi, nên một bước chạy lại ghi trúng bản ghi cũ thay vì tạo bản mới.
+
+=== Durable Execution
+
+Durable Execution (thực thi bền vững) ghi kết quả từng bước vào nhật ký để quy trình có thể phục hồi sau sự cố mà không thực hiện lại các bước đã hoàn tất [3]. Restate [22] cung cấp cơ chế này, đồng thời quản lý việc thử lại, bộ hẹn giờ bền vững và thực thi tuần tự theo khóa.
+
+Hệ thống áp dụng Restate cho các quy trình nhiều bước như đăng nhập, đăng tin, xử lý đơn COD, phân tích video, nhập tin và chuyển tiếp sự kiện (ADR-0002). Bộ hẹn giờ quản lý các mốc ba ngày để hủy hoặc hoàn tất đơn, đồng thời kiểm tra lại trạng thái trước khi xử lý. Việc lưu thời gian và sử dụng mã bản ghi ổn định giúp tránh tạo dữ liệu trùng khi thực thi lại. Các chức năng đọc dữ liệu và làm mới phiên vẫn hoạt động khi Restate ngừng.
+
+#fig(
+  [Khôi phục quy trình theo mô hình thực thi bền vững],
+  spacing: (16mm, 24mm),
+  naction((0, 0), align(center)[#text("Bước 1: thực hiện") \ Lưu kết quả vào nhật ký], name: <durable-b1>),
+  naction((1, 0), align(center)[#text("Bước 2: thực hiện") \ Lưu kết quả vào nhật ký], name: <durable-b2>),
+  nt((2, 0), align(center)[Tiến trình dừng \ trước bước 3], name: <durable-loi>),
+  naction((0, 1), align(center)[#text("Chạy lại bước 1") \ Dùng kết quả đã lưu], name: <durable-r1>),
+  naction((1, 1), align(center)[#text("Chạy lại bước 2") \ Dùng kết quả đã lưu], name: <durable-r2>),
+  naction((2, 1), align(center)[#text("Bước 3: thực hiện") \ Lưu kết quả vào nhật ký], name: <durable-b3>),
+  edge(<durable-b1>, <durable-b2>, "-|>"),
+  edge(<durable-b2>, <durable-loi>, "-|>"),
+  edge(<durable-loi>, <durable-r1>, "-|>", box(fill: white, inset: (x: 3pt, y: 2pt), rel[thực thi lại quy trình]), label-side: right, stroke: (dash: "dashed")),
+  edge(<durable-r1>, <durable-r2>, "-|>", rel[đọc nhật ký], stroke: (dash: "dashed")),
+  edge(<durable-r2>, <durable-b3>, "-|>", rel[tiếp tục bước chưa hoàn tất]),
+) <c2-durable>
+
 
 === WebSocket và Server-Sent Events
 
-WebSocket mở một kết nối hai chiều lâu dài sau một yêu cầu HTTP nâng cấp, phù hợp khi cả hai phía cùng gửi dữ liệu. Server-Sent Events (SSE) là luồng một chiều từ máy chủ trên một phản hồi HTTP thường; trình duyệt tự kết nối lại và tiếp tục từ sự kiện cuối đã nhận. SSE đơn giản hơn khi chỉ máy chủ có dữ liệu cần đẩy.
+ WebSocket thiết lập kết nối hai chiều lâu dài sau một yêu cầu nâng cấp giao thức HTTP, phù hợp với trường hợp cả hai phía đều gửi dữ liệu.
 
-Ứng dụng và website giữ một WebSocket để biết tài khoản có gì thay đổi: tin nhắn mới, lượt trả giá, thông báo. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, ghi trong cùng database transaction với thay đổi; khi kết nối lại, ứng dụng gửi số thứ tự cuối đã thấy và nhận đúng phần còn thiếu, không mất, không trùng. Cập nhật chỉ mang mã, ứng dụng tự tải lại màn hình đang xem; chiều ngược lại mang trạng thái đang gõ. SSE được dùng ở hai chỗ cần hiện chữ khi mô hình đang viết: luồng đọc video thành tin đăng, và lượt trả lời của trợ lý AI trên trang điều hành. Ứng dụng đã đóng nhận thông báo đẩy qua Firebase Cloud Messaging.
+ Server-Sent Events (SSE) cung cấp luồng dữ liệu một chiều từ máy chủ thông qua một phản hồi HTTP thông thường. Trình duyệt tự động kết nối lại và tiếp tục từ sự kiện cuối đã nhận. SSE đơn giản hơn khi chỉ máy chủ có dữ liệu cần gửi đến ứng dụng khách.
+
+Ứng dụng và website duy trì kết nối WebSocket để nhận các thay đổi liên quan đến tài khoản như tin nhắn mới, lượt trả giá và thông báo. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, được ghi trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ. Khi kết nối lại, ứng dụng gửi số thứ tự cuối đã nhận và được cung cấp đúng phần còn thiếu, không mất hoặc trùng cập nhật. Nội dung cập nhật chỉ chứa mã định danh. Ứng dụng tải lại dữ liệu của màn hình đang hiển thị. Chiều giao tiếp từ ứng dụng đến máy chủ truyền trạng thái đang nhập tin nhắn. SSE được sử dụng trong trường hợp cần hiển thị nội dung cụ thể sau: quá trình phân tích video thành tin đăng và lượt trả lời của trợ lý AI trên trang điều hành. Khi ứng dụng đã đóng, thông báo đẩy được gửi qua Firebase Cloud Messaging.
 
 === LLM, Hybrid Search và Image Search
 
-Tìm kiếm theo từ khóa xếp hạng tài liệu theo tần suất từ có điều chỉnh độ dài, tiêu biểu là BM25 [12]; cách này chính xác với tên riêng, mã máy nhưng bỏ sót khi người dùng diễn đạt khác chữ trong tin. Tìm kiếm ngữ nghĩa biểu diễn câu hỏi và tài liệu thành vector trong cùng một không gian, rồi tìm lân cận gần nhất theo độ tương đồng cosine; chỉ mục đồ thị HNSW cho phép tìm gần đúng nhanh trên tập lớn [9]. Mô hình ảnh và văn bản dùng chung không gian như SigLIP 2 [13] cho phép tìm bằng ảnh và so khớp mô tả ngoại hình với ảnh tin đăng. Hybrid search chạy song song nhiều danh sách rồi hợp nhất bằng Reciprocal Rank Fusion: mỗi tài liệu nhận tổng các trọng số chia cho $k + "hạng"$ trong từng danh sách, với $k = 60$ [5]. RRF chỉ dùng thứ hạng nên không phải cân chỉnh thang điểm khác nhau giữa các bộ xếp hạng.
+Tìm kiếm theo từ khóa xếp hạng tài liệu dựa trên tần suất xuất hiện của từ có điều chỉnh theo độ dài tài liệu, tiêu biểu là BM25 [12]. Phương pháp này cho kết quả chính xác với tên riêng và mã máy nhưng bỏ sót khi người dùng diễn đạt bằng những từ khác với nội dung tin đăng. Tìm kiếm ngữ nghĩa biểu diễn truy vấn và tài liệu thành các vector trong cùng một không gian, sau đó tìm lân cận gần nhất theo độ tương đồng cosine. Chỉ mục đồ thị HNSW hỗ trợ tìm kiếm gần đúng nhanh trên tập dữ liệu lớn [9]. Mô hình biểu diễn ảnh và văn bản trong cùng một không gian như SigLIP 2 [13] cho phép tìm kiếm bằng ảnh và đối chiếu mô tả ngoại hình với ảnh tin đăng. Tìm kiếm lai (Hybrid Search) thực hiện song song các nhánh tìm kiếm, sau đó hợp nhất các danh sách kết quả bằng Reciprocal Rank Fusion (RRF). Mỗi tài liệu nhận tổng điểm từ các danh sách, trong đó điểm của từng danh sách bằng trọng số chia cho $k + "hạng"$, với $k = 60$ [5]. Do chỉ sử dụng thứ hạng, RRF không yêu cầu cân chỉnh các thang điểm khác nhau giữa những bộ xếp hạng.
 
-Hệ thống chạy BM25 bằng ParadeDB [20] và vector bằng pgvector [21] ngay trong PostgreSQL, nên tin đăng tìm được ngay khi giao dịch ghi xong. Vector văn bản dùng BGE-M3 [4], mô hình đa ngôn ngữ phù hợp tiếng Việt; vector ảnh dùng SigLIP 2. Với người đã đăng nhập, một LLM đọc câu tìm kiếm theo một lược đồ cố định và trả về các tín hiệu như danh mục, khoảng giá, tình trạng, khu vực, cùng một câu viết lại có dấu cho vector văn bản và một mô tả ngoại hình cho vector ảnh. Mỗi tín hiệu được đối chiếu với dữ liệu thật rồi thành một chip người dùng tắt được; mô hình chỉ đọc câu hỏi, không hành động thay người dùng. Khi mô hình lỗi hoặc chậm, hệ thống tìm bằng BM25 trên đúng chữ người dùng gõ. Mọi lời gọi mô hình từ xa đi qua cổng AI Bifrost [16], nơi cấp khóa ảo, ngân sách và mô hình dự phòng cho từng nơi gọi (ADR-0004).
+Hệ thống thực hiện tìm kiếm BM25 bằng ParadeDB [20] và tìm kiếm vector bằng pgvector [21] ngay trong PostgreSQL nên tin đăng có thể được tìm thấy ngay khi giao dịch ghi dữ liệu hoàn tất. Vector văn bản được tạo bằng BGE-M3 [4], một mô hình đa ngôn ngữ phù hợp với tiếng Việt. Vector ảnh được tạo bằng SigLIP 2. Với người dùng đã đăng nhập, LLM diễn giải câu tìm kiếm theo một cấu trúc cố định và trả về các tín hiệu về danh mục, khoảng giá, tình trạng, khu vực, cùng câu viết lại có dấu để tạo vector văn bản và mô tả ngoại hình để tạo vector ảnh. Mỗi tín hiệu được đối chiếu với dữ liệu thực tế rồi hiển thị thành một thẻ điều kiện (chip) mà người dùng có thể tắt. Mô hình chỉ đọc câu tìm kiếm, không thực hiện hành động thay người dùng. Khi mô hình gặp lỗi hoặc phản hồi chậm, hệ thống tìm kiếm bằng BM25 trên nguyên văn nội dung người dùng nhập. Mọi lời gọi mô hình từ xa đều đi qua cổng AI Bifrost [16], nơi cấp khóa ảo, ngân sách và mô hình dự phòng cho từng thành phần gọi (ADR-0004).
 
 === Trợ lý AI và môi trường thực thi agent
 
-Một agent dựa trên LLM chạy theo vòng lặp: mô hình suy luận, chọn một công cụ, đọc kết quả rồi quyết định bước tiếp theo, cho đến khi trả lời được [14]. Khi công cụ có thể thay đổi dữ liệu thật, vòng lặp này mang ba rủi ro: lệnh ẩn trong dữ liệu người dùng (prompt injection) lái mô hình làm sai, mô hình thực hiện thao tác không đảo ngược được, và khóa bí mật lọt vào ngữ cảnh của mô hình. Cách giảm rủi ro thông dụng là chạy lệnh trong sandbox, cấp quyền tối thiểu và đặt con người duyệt trước mọi thay đổi.
+Agent dựa trên LLM hoạt động theo vòng lặp: mô hình suy luận, lựa chọn công cụ, đọc kết quả rồi quyết định bước tiếp theo cho đến khi có thể trả lời [14]. Khi công cụ có khả năng thay đổi dữ liệu thực tế có thể dẫn đến rủi ro: chỉ dẫn ẩn trong dữ liệu người dùng (prompt injection) khiến mô hình xử lý sai, mô hình thực hiện thao tác không thể đảo ngược và khóa bí mật bị đưa vào ngữ cảnh của mô hình. Các biện pháp giảm thiểu rủi ro thường được sử dụng gồm thực thi lệnh trong môi trường cách ly (sandbox), cấp quyền tối thiểu và yêu cầu con người phê duyệt trước mọi thay đổi.
 
-Trợ lý AI của trang điều hành theo đúng các nguyên tắc đó (ADR-0003). Vòng lặp mô hình chạy trên den, một runtime riêng trong mạng nội bộ; mỗi lượt chạy trong một sandbox cách ly, không có mạng ra ngoài trừ khi quản trị viên cho phép. Runtime không có cơ sở dữ liệu và không giữ khóa: mọi lệnh trợ lý gọi đều quay về máy chủ, máy chủ chạy lệnh với quyền của chính nhân viên đã hỏi. Một lệnh chỉ chạy được khi trợ lý được cấp năng lực tương ứng và vai trò của nhân viên cho phép. Mọi thay đổi trợ lý đề xuất, như tạm khóa một tài khoản, trở thành một yêu cầu phê duyệt; chỉ khi nhân viên duyệt, thao tác mới chạy và được ghi vào nhật ký kiểm toán dưới tên người duyệt.
+Trợ lý AI trên trang điều hành tuân thủ các nguyên tắc này (ADR-0003). Vòng lặp của mô hình được thực thi trên den [23], một môi trường thực thi (runtime) riêng trong mạng nội bộ. Mỗi lượt thực thi diễn ra trong một sandbox cách ly, không được truy cập mạng bên ngoài trừ khi quản trị viên cho phép. Runtime không có cơ sở dữ liệu và không lưu giữ khóa bí mật. Mọi lệnh do trợ lý gọi đều được chuyển về máy chủ để thực thi với quyền của nhân viên đã đặt câu hỏi. Một lệnh chỉ được thực thi khi trợ lý được cấp năng lực tương ứng và vai trò của nhân viên cho phép. Mọi thay đổi do trợ lý đề xuất, chẳng hạn tạm khóa tài khoản, đều được chuyển thành yêu cầu phê duyệt. Thao tác chỉ được thực hiện sau khi nhân viên phê duyệt và được ghi vào nhật ký kiểm toán dưới tên người phê duyệt.
 
 == Công nghệ sử dụng
 
-@c2-cong-nghe liệt kê các công nghệ chính theo từng thành phần và vai trò của chúng trong hệ thống.
+@c2-cong-nghe liệt kê các công nghệ chính theo từng thành phần và vai trò tương ứng trong hệ thống.
 
 #figure(
   table(
     columns: (3cm, 1.1fr, 1.8fr),
     align: (left, left, left),
     table.header([Thành phần], [Công nghệ], [Vai trò trong hệ thống]),
-    [Máy chủ], [Go, OpenAPI [19]], [Chứa các module nghiệp vụ, cung cấp một API chung cho ba ứng dụng và đẩy cập nhật tức thời],
-    [Cơ sở dữ liệu], [PostgreSQL, ParadeDB, pgvector], [Lưu dữ liệu của mọi module; tìm kiếm theo từ khóa và theo ngữ nghĩa ngay trong cơ sở dữ liệu],
-    [Durable execution], [Restate], [Giữ các quy trình nhiều bước như đơn COD chạy tiếp sau sự cố, hẹn giờ các hạn, chuyển sự kiện giữa các module],
-    [Lưu trữ đối tượng], [Garage], [Lưu ảnh, video của tin đăng và tệp của trợ lý AI],
-    [AI], [Bifrost, BGE-M3, SigLIP 2], [Cổng gọi LLM có ngân sách và mô hình dự phòng; vector văn bản và vector ảnh cho tìm kiếm],
-    [Trợ lý AI], [den], [Chạy vòng lặp của trợ lý AI trong sandbox, tách khỏi dữ liệu và khóa bí mật],
-    [Ứng dụng Android], [Kotlin, Jetpack Compose], [Ứng dụng cho người mua và người bán theo hướng dẫn kiến trúc Android [15]],
-    [Website], [Astro, React], [Xem tin, tìm kiếm và giao dịch trên trình duyệt],
-    [Trang điều hành], [React], [Công cụ làm việc của nhân viên và trò chuyện với trợ lý AI],
-    [Dịch vụ bên ngoài], [Firebase, Đăng nhập Google, GHTK, GHN, VNPay, Chợ Tốt], [Xác minh số điện thoại, đăng nhập, thông báo đẩy, vận chuyển, thu phí đẩy tin, nhập tin],
-    [Triển khai], [Docker Compose, k3s, Argo CD], [Chạy toàn hệ thống trên một máy hoặc trên cụm, cụm cập nhật theo GitOps],
-    [Giám sát], [OpenTelemetry, Grafana], [Thu nhật ký, số đo và vết; bảng giám sát],
+    [Backend], [Go, OpenAPI [19]], [Máy chủ tổ chức các module nghiệp vụ, cung cấp API dùng chung cho ứng dụng và đẩy cập nhật thời gian thực qua WebSocket],
+    [Cơ sở dữ liệu], [PostgreSQL, ParadeDB, pgvector], [Lưu dữ liệu của các mô-đun, thực hiện tìm kiếm từ khóa và ngữ nghĩa ngay trong cơ sở dữ liệu],
+    [Thực thi bền vững], [Restate], [Duy trì việc thực thi các quy trình nhiều bước như đơn COD sau sự cố, quản lý thời hạn và chuyển tiếp sự kiện giữa các mô-đun],
+    [Lưu trữ tệp], [Garage], [Lưu ảnh, video của tin đăng và tệp trên hệ thống],
+    [AI Gateway], [Bifrost], [Cung cấp cổng trung gian gọi mô hình ngôn ngữ lớn (LLM), hỗ trợ kiểm soát ngân sách sử dụng và tự động chuyển sang mô hình dự phòng khi mô hình chính gặp sự cố.],
+    [Embedding Model], [BGE-M3, SigLIP 2], [Tạo vector từ văn bản và ảnh phục vụ tìm kiếm],
+    [Agent Runtime], [den], [Thực thi vòng lặp xử lý của trợ lý AI trong môi trường sandbox, cách ly khỏi dữ liệu và khóa bí mật của hệ thống],
+    [Ứng dụng Android], [Kotlin, Jetpack Compose], [Xây dựng ứng dụng cho người mua và người bán theo hướng dẫn kiến trúc Android [15]],
+    [Website], [Astro, React], [Hỗ trợ xem tin đăng, tìm kiếm và giao dịch trên trình duyệt],
+    [Trang điều hành], [React], [Cung cấp công cụ làm việc cho nhân viên và giao diện trò chuyện với trợ lý AI],
+    [Dịch vụ bên ngoài], [Firebase, Đăng nhập Google, GHTK, GHN, SePay, Chợ Tốt], [Xác minh số điện thoại, đăng nhập, gửi thông báo đẩy, vận chuyển, thu phí đẩy tin và nhập tin đăng],
+    [Triển khai], [Docker Compose, k3s, Argo CD], [Vận hành toàn bộ hệ thống trên một máy hoặc trên cụm, cập nhật cụm theo GitOps],
+    [Giám sát], [OpenTelemetry, Grafana], [Thu thập nhật ký, số liệu và dấu vết, cung cấp bảng giám sát],
   ),
   caption: [Công nghệ sử dụng theo thành phần],
 ) <c2-cong-nghe>

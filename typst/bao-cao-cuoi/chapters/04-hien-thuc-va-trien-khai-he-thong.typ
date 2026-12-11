@@ -2,7 +2,7 @@
 
 = Hiện thực và triển khai hệ thống
 
-Chương này trình bày cách thiết kế ở chương 3 được hiện thực và đưa vào vận hành: các dịch vụ nền mà máy chủ dựa vào, cấu hình AI, cách triển khai và giám sát, việc kết nối hãng vận chuyển, và ba giao diện cho người dùng và nhân viên. Quy tắc nghiệp vụ của từng module đã trình bày ở chương 3.
+Chương này trình bày cách thiết kế ở chương 3 được hiện thực và đưa vào vận hành: các dịch vụ nền mà máy chủ dựa vào, cấu hình AI, cách triển khai và giám sát, việc kết nối hãng vận chuyển, và giao diện cho người dùng và nhân viên. Quy tắc nghiệp vụ của từng module đã trình bày ở chương 3.
 
 == Môi trường và công nghệ hiện thực
 
@@ -36,12 +36,12 @@ Hệ thống chạy theo hai cách đọc chung một cấu hình. Docker Compos
     [Máy chủ], [Phục vụ HTTP và các luồng Restate], [1], [3],
     [Máy chủ AI], [Chạy các mô hình tự chạy], [1], [1],
     [PostgreSQL], [Cơ sở dữ liệu có ParadeDB], [1], [2],
-    [Restate], [Điều phối durable execution], [1 nút], [3 nút],
+    [Restate], [Điều phối durable execution], [1 node], [3 node],
     [Garage], [Kho ảnh, video, tệp của trợ lý AI], [1], [1],
     [Bifrost], [Cổng AI tới nhà cung cấp mô hình], [1], [1],
     [den], [Runtime của trợ lý AI, có sandbox], [1], [tắt],
     [Giao diện web], [Website, trang điều hành, trang tài liệu], [1], [2 / 2 / 1],
-    [Grafana LGTM], [Nhật ký, vết và số đo], [1], [1],
+    [Grafana LGTM], [Nhật ký, truy vết và đo lường], [1], [1],
   ),
   caption: [Các thành phần của một stack trên cụm k3s và số bản sao],
   placement: auto,

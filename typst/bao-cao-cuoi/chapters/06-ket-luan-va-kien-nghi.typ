@@ -12,32 +12,53 @@
 
 === Về mặt mô hình nghiệp vụ và giải pháp giao dịch
 
-Đề tài đã xây dựng một mô hình mua bán C2C không giữ tiền giao dịch. Giao dịch duy nhất trong ứng dụng là đơn COD có đồng kiểm, tạo trên tài khoản GHTK hoặc GHN của chính người bán; người mua xem hàng rồi mới trả, từ chối nhận là cách hoàn tiền thật sự. Hệ thống không có ví, không escrow, không hoàn tiền; khoản thu duy nhất là phí đẩy tin qua VNPay. Uy tín là các số liệu quan sát được, cùng một hạn mức cho mọi tài khoản, và nhân viên chỉ xử lý bốn loại việc nên khối lượng không tăng theo số đơn.
+- Xây dựng mô hình mua bán giữa các cá nhân (C2C), trong đó hệ thống không giữ tiền giao dịch và không phân xử từng vụ việc giữa người mua và người bán.
+- Tổ chức giao dịch theo hình thức COD có đồng kiểm, sử dụng tài khoản GHTK hoặc GHN của người bán để tạo vận đơn. Người mua được kiểm tra hàng trước khi thanh toán và có thể từ chối nhận nếu hàng không phù hợp, thay vì thanh toán trước rồi yêu cầu hoàn tiền qua nền tảng.
+- Xác định ranh giới thanh toán của hệ thống: không cung cấp ví, dịch vụ tạm giữ tiền (escrow) hoặc chức năng hoàn tiền hàng. Nguồn thu của nền tảng là phí đẩy tin qua SePay, cho phép người bán mua gói dịch vụ theo tháng hoặc mua lượt đẩy tin lẻ.
+- Xây dựng cơ chế uy tín dựa trên các số liệu hoạt động quan sát được và áp dụng hạn mức giao dịch thống nhất cho các tài khoản. Phạm vi xử lý của nhân viên được giới hạn theo các nhóm công việc đã xác định, thay vì tiếp nhận phân xử từng giao dịch.
 
 === Về mặt kiến trúc phần mềm và sản phẩm hệ thống
 
-Máy chủ Go là một khối gồm các module chia theo ranh giới dịch vụ. Mỗi module giữ dữ liệu của mình, gọi module khác qua hợp đồng dịch vụ và nhận sự kiện qua outbox; các quy trình nhiều bước như gửi hàng, theo dõi đơn hay đẩy tin chạy bền vững trên Restate. Khả năng tách module đã được kiểm chứng: trên cụm, module AI chạy thành một dịch vụ riêng. Tìm kiếm kết hợp BM25 trên ParadeDB với vector văn bản và vector ảnh trong pgvector. Mọi lời gọi mô hình đi qua cổng Bifrost với khóa và ngân sách riêng cho từng mục đích. Trợ lý AI của trang điều hành chạy trên runtime den trong sandbox, mọi lệnh quay về máy chủ và mọi thay đổi chờ nhân viên duyệt. Ba ứng dụng hoàn chỉnh gồm Android (Kotlin, Compose), website (Astro) và trang điều hành (React), có tiếng Việt và tiếng Anh. Hệ thống triển khai bằng Docker Compose và trên cụm k3s qua Argo CD, giám sát bằng OpenTelemetry và Grafana LGTM.
+- Xây dựng máy chủ bằng Go theo kiến trúc mô-đun hóa trong một ứng dụng nguyên khối. Mỗi mô-đun quản lý dữ liệu riêng, tương tác thông qua hợp đồng dịch vụ và tiếp nhận sự kiện qua cơ chế Outbox.
+- Áp dụng Restate để thực thi bền vững các quy trình nhiều bước, gồm gửi hàng, theo dõi đơn và đẩy tin. Khả năng tách mô-đun thành dịch vụ độc lập đã được kiểm chứng thông qua việc triển khai mô-đun AI thành một dịch vụ riêng trên cụm.
+- Tích hợp tìm kiếm lai, kết hợp tìm kiếm từ khóa BM25 trên ParadeDB với tìm kiếm vector văn bản và hình ảnh bằng pgvector.
+- Tổ chức các lời gọi mô hình qua cổng Bifrost, sử dụng khóa truy cập và ngân sách riêng cho từng mục đích. Trợ lý AI trên trang điều hành được thực thi bằng den trong môi trường sandbox. Các lệnh được chuyển về máy chủ để thực hiện và mọi đề xuất thay đổi dữ liệu đều cần nhân viên phê duyệt.
+- Hoàn thiện ba ứng dụng gồm ứng dụng Android sử dụng Kotlin và Jetpack Compose, website sử dụng Astro và trang điều hành sử dụng React. Các ứng dụng hỗ trợ tiếng Việt và tiếng Anh.
+- Thiết lập môi trường triển khai bằng Docker Compose và cụm k3s, quản lý triển khai qua Argo CD, đồng thời tích hợp giám sát bằng OpenTelemetry và Grafana LGTM.
 
 === Về mặt thực nghiệm và kiểm thử
 
-Kiểm thử chạy trên cơ sở dữ liệu và các dịch vụ thật, không dùng bản giả. Các durable workflow được kiểm tra cả khi một bước ghi xong rồi lỗi. Bộ kiểm thử đầu-cuối đối chiếu mọi phản hồi với đặc tả OpenAPI và báo lỗi nếu một phản hồi đã khai báo chưa từng được kiểm. Nhóm còn chạy kiểm thử tải bằng k6 theo hành vi khách, người dùng và hai bên trả giá, và đo chất lượng tìm kiếm bằng recall\@10, nDCG\@10 (Chương 5).
+- Thực hiện kiểm thử quy tắc nghiệp vụ và dữ liệu trên PostgreSQL thực tế. Các dịch vụ bên ngoài được thay thế bằng thành phần giả lập trong kiểm thử đầu cuối để kiểm soát đầu vào và đối chiếu kết quả.
+- Kiểm tra khả năng phục hồi của các quy trình thực thi bền vững khi lỗi phát sinh sau bước ghi dữ liệu, nhằm xác nhận việc thực thi lại không tạo dữ liệu trùng lặp.
+- Xây dựng bộ kiểm thử đầu cuối đối chiếu phản hồi với đặc tả OpenAPI, đồng thời có cơ chế phát hiện các phản hồi đã khai báo nhưng chưa được kiểm thử.
+- Thực hiện kiểm thử tải bằng k6 theo hành vi của khách, thành viên và các bên tham gia trả giá. Phạm vi đo, kết quả và giới hạn của lượt kiểm thử được trình bày tại Chương 5.
+- Đánh giá chất lượng tìm kiếm bằng Recall\@10 và nDCG\@10, so sánh kết quả khi có bước diễn giải truy vấn bằng mô hình với khi sử dụng nguyên văn truy vấn.
 
 == Những hạn chế của hệ thống
 
 === Hạn chế về tích hợp và phạm vi tính năng
 
-Bản chính thức hiện tắt kết nối GHTK, GHN, cổng VNPay và trợ lý AI, nên chưa bán được gói đẩy tin và người bán chưa liên kết được hãng ở đó. Bản đang chạy công khai là môi trường phát triển: hai hãng và VNPay chạy bản giả lập dựng từ tài liệu API, còn việc chạy với hệ thống thật của hãng nằm ngoài phạm vi đề tài. Hai ca sử dụng còn ở trạng thái dự kiến là #_uc-cho.join(" và "): trợ lý AI tự đọc ca báo cáo hoặc phiếu hỗ trợ ở nền và soạn sẵn đề xuất; hiện nhân viên phải hỏi trợ lý AI và tự thao tác. Hệ thống chỉ có ứng dụng Android, chỉ hỗ trợ hai hãng, và việc gửi thông báo cho người theo dõi chạy trong một quy trình, chưa chia nhỏ cho người bán có hàng chục nghìn người theo dõi.
+- Phiên bản đang được truy cập công khai thuộc môi trường phát triển, sử dụng dịch vụ giả lập GHTK, GHN và SePay được xây dựng theo tài liệu API. Việc vận hành tích hợp với hệ thống thực tế của hãng vận chuyển không thuộc phạm vi đề tài.
+- Ứng dụng di động mới hỗ trợ Android, chưa có phiên bản iOS. Phạm vi tích hợp vận chuyển giới hạn ở GHTK và GHN.
+- Việc gửi thông báo đến người theo dõi được thực hiện trong một quy trình, chưa được chia nhỏ để phục vụ trường hợp người bán có hàng chục nghìn người theo dõi.
 
 === Hạn chế về mô hình AI và chi phí vận hành
 
-Mỗi tin nhắn có chữ trong cuộc trò chuyện giữa hai người là một lời gọi mô hình trả phí để kiểm tra lừa đảo, và mỗi câu tìm kiếm mới của người đã đăng nhập cũng gọi mô hình. Bộ đệm và trần lượt gọi mỗi ngày cho từng người giới hạn chi phí, nhưng ngân sách chỉ đặt theo từng mục đích, chưa theo từng người. Bộ phân loại lừa đảo là mô hình ngôn ngữ dùng chung, chưa được huấn luyện trên dữ liệu của hệ thống. Các mô hình tự chạy trong máy chủ cần nhiều bộ nhớ, riêng SigLIP 2 chiếm 4 đến 5 GB; máy của môi trường phát triển không đủ chỗ cho SigLIP 2 nên tìm kiếm bằng ảnh đang tắt ở đó. Bộ truy vấn mẫu để đo tìm kiếm còn nhỏ và đã gần bão hòa, chưa đủ để so sánh các mô hình với nhau.
+- Mỗi tin nhắn văn bản trong cuộc trò chuyện giữa hai người dùng phát sinh một lời gọi mô hình trả phí để kiểm tra dấu hiệu lừa đảo. Mỗi truy vấn tìm kiếm mới của người dùng đã đăng nhập cũng cần gọi mô hình để diễn giải nội dung.
+- Bộ đệm và giới hạn số lượt gọi hằng ngày cho từng người dùng giúp kiểm soát chi phí. Tuy nhiên, ngân sách mới được phân bổ theo mục đích sử dụng, chưa được quản lý riêng theo từng người dùng.
+- Chức năng phát hiện lừa đảo sử dụng mô hình ngôn ngữ tổng quát, chưa có mô hình phân loại chuyên biệt được huấn luyện trên dữ liệu của hệ thống.
+- Các mô hình tự triển khai yêu cầu dung lượng bộ nhớ lớn, như SigLIP 2 sử dụng khoảng 4 đến 5 GB chưa phù hợp để triển khai liên tục trong hệ thống quy mô hiện tại.
+- Bộ truy vấn đánh giá tìm kiếm còn nhỏ và kết quả đã gần đạt mức tối đa, chưa đủ khả năng phân biệt chất lượng giữa các mô hình.
 
 == Kiến nghị và hướng phát triển
 
 === Hoàn thiện các tính năng của nền tảng
 
-Trước hết, nhóm kiến nghị phát hành bản chính thức đầu tiên: bật trợ lý AI khi cụm chính thức có sandbox cần thiết, và bật VNPay ở chế độ thật để bán gói đẩy tin. Tiếp theo là hiện thực #_uc-cho.join(" và ") trên nền trợ lý AI hiện có, dọn ảnh của tin nhắn và đánh giá như đã làm với tin đăng, và mở rộng bộ truy vấn mẫu với các câu khó hơn để chọn được mô hình đọc truy vấn.
+- Bổ sung cơ chế dọn dẹp ảnh của tin nhắn và đánh giá, tương tự cơ chế đã áp dụng đối với ảnh tin đăng.
+- Mở rộng bộ truy vấn đánh giá bằng các trường hợp khó hơn, tạo cơ sở so sánh và lựa chọn mô hình diễn giải truy vấn phù hợp.
 
 === Hướng phát triển dài hạn
 
-Về kiến trúc, khi tải tăng, các module chịu tải riêng như tìm kiếm hay trò chuyện thời gian thực có thể tách thành dịch vụ riêng theo cách module AI đã tách, vì ranh giới dữ liệu và hợp đồng đã có sẵn. Về AI, các lần kiểm tra lừa đảo đã lưu cùng lượt bỏ qua cảnh báo và báo cáo vi phạm tạo thành dữ liệu để huấn luyện một mô hình phân loại riêng, rẻ hơn và sát hơn. Về sản phẩm, hệ thống có thể thêm ứng dụng iOS, gói dịch vụ cho người bán qua module thanh toán sẵn có, và chia nhỏ việc gửi thông báo cho người bán có nhiều người theo dõi.
+- Về kiến trúc, xem xét tách các mô-đun có nhu cầu chịu tải riêng, như tìm kiếm hoặc trò chuyện thời gian thực, thành dịch vụ độc lập khi tải tăng.
+- Về AI, khai thác kết quả kiểm tra lừa đảo đã lưu, hành vi bỏ qua cảnh báo và báo cáo vi phạm để xây dựng dữ liệu huấn luyện cho mô hình phân loại chuyên biệt. Hướng phát triển này nhằm giảm chi phí suy luận và tăng mức độ phù hợp với dữ liệu của hệ thống.
+- Về sản phẩm, phát triển ứng dụng iOS và mở rộng các gói dịch vụ cho người bán trên cơ sở mô-đun thanh toán hiện có.
