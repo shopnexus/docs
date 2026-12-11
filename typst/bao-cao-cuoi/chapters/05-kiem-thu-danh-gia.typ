@@ -8,7 +8,7 @@
 
 Hoạt động kiểm thử tập trung vào các thành phần thực thi quy tắc nghiệp vụ và những tình huống lỗi thường gặp trong hệ thống phân tán. Các tình huống được xem xét gồm lỗi phát sinh sau khi dữ liệu đã được ghi, yêu cầu được gửi lại, nhiều người dùng thao tác đồng thời và hãng vận chuyển gửi trạng thái trùng lặp hoặc chậm trễ. Các ca kiểm thử có truy cập dữ liệu đều sử dụng PostgreSQL thực tế thay vì cơ sở dữ liệu giả lập. Mỗi ca kiểm thử sử dụng một bản sao riêng của cơ sở dữ liệu mẫu, cho phép các ca kiểm thử chạy song song mà không ảnh hưởng đến nhau. Cách tổ chức này tránh việc phải tái hiện hành vi của PostgreSQL trong một bản giả lập rồi tiếp tục kiểm chứng bản giả lập đó.
 
-Ở mức kiểm thử đầu cuối, toàn bộ máy chủ được khởi chạy trong tiến trình kiểm thử, còn các dịch vụ bên ngoài được thay thế bằng thành phần phục vụ kiểm thử. Token Firebase và Google được ký bởi bộ phát hành dùng cho kiểm thử, email được chuyển đến hộp thư có thể truy xuất để đối chiếu. Bifrost, các mô hình phía sau và mô-đun AI sử dụng phản hồi giả lập. Hãng vận chuyển, SePay và môi trường thực thi tác nhân AI (den) cũng được giả lập. Mỗi phản hồi của máy chủ được đối chiếu với đặc tả OpenAPI. Sau khi các kiểm thử đạt, bộ chạy tiếp tục kiểm tra độ phủ và báo lỗi nếu còn trường hợp lỗi đã khai báo trong đặc tả nhưng chưa được kiểm thử nào thực hiện (NFR-API-01). Đối với ứng dụng Android, nhóm ưu tiên kiểm thử logic trên JVM và ViewModel, chỉ sử dụng Robolectric cho một số thao tác giao diện và không sử dụng kiểm thử bằng ảnh chụp màn hình. @c5-muc tóm tắt các mức kiểm thử của hệ thống.
+Ở mức kiểm thử đầu cuối, toàn bộ máy chủ được khởi chạy trong tiến trình kiểm thử, còn các dịch vụ bên ngoài được thay thế bằng thành phần phục vụ kiểm thử. Token Firebase và Google được ký bởi bộ phát hành dùng cho kiểm thử, email được chuyển đến hộp thư có thể truy xuất để đối chiếu. Bifrost, các mô hình phía sau và module AI sử dụng phản hồi giả lập. Hãng vận chuyển, SePay và môi trường thực thi tác nhân AI (den) cũng được giả lập. Mỗi phản hồi của máy chủ được đối chiếu với đặc tả OpenAPI. Sau khi các kiểm thử đạt, bộ chạy tiếp tục kiểm tra độ phủ và báo lỗi nếu còn trường hợp lỗi đã khai báo trong đặc tả nhưng chưa được kiểm thử nào thực hiện (NFR-API-01). Đối với ứng dụng Android, nhóm ưu tiên kiểm thử logic trên JVM và ViewModel, chỉ sử dụng Robolectric cho một số thao tác giao diện và không sử dụng kiểm thử bằng ảnh chụp màn hình. @c5-muc tóm tắt các mức kiểm thử của hệ thống.
 
 #figure(
   table(
@@ -88,7 +88,7 @@ Trong toàn bộ lượt đo, 42.819 yêu cầu được thực hiện mà khôn
       [#box[NFR-PERF-02]], [Kiểm tra việc dừng, tiếp tục và kết thúc lượt thực thi của trợ lý AI bằng runtime giả lập], [Đạt (runtime giả)],
       [#box[NFR-PRIV-02]], [Đã hiện thực việc ghi nhận lượt đọc và xóa phần trích khi xóa tài khoản, nhưng chưa có kiểm thử tự động riêng], [Chưa kiểm],
       [#box[NFR-API-01]], [Đối chiếu mọi phản hồi đầu cuối với OpenAPI. Bước kiểm tra độ phủ chưa được chạy trong lần kiểm thử ngày 09/12], [Đạt một phần],
-      [#box[NFR-ARCH-01]], [Kiểm tra việc từ chối các phụ thuộc trái lớp hoặc vi phạm ranh giới mô-đun], [Đạt],
+      [#box[NFR-ARCH-01]], [Kiểm tra việc từ chối các phụ thuộc trái lớp hoặc vi phạm ranh giới module], [Đạt],
       [#box[NFR-UX-01]], [Cấu hình hỗ trợ Android 12 trở lên, kiểm tra không sử dụng màu thô và kiểm tra website ở chiều rộng màn hình điện thoại], [Đạt theo cấu hình],
     )
   },

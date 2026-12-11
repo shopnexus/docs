@@ -10,9 +10,9 @@
 #let font-head = "TeX Gyre Heros"
 #let font-mono = "DejaVu Sans Mono"
 // Quyển nộp trường phải dùng Times New Roman (QĐ 923/QĐ-HV).
-// SVN-Times New Roman đi kèm trong common/fonts/; TeX Gyre Termes là
-// bản clone cùng metric, dùng làm dự phòng.
-#let font-quyen = ("SVN-Times New Roman", "TeX Gyre Termes")
+// SVN-Times New Roman đi kèm trong common/fonts/ nên không cần phông dự
+// phòng; ghi thêm một phông máy không có thì Typst cảnh báo khi biên dịch.
+#let font-quyen = "SVN-Times New Roman"
 
 // ---- Bảng màu (đơn sắc học thuật) -------------------------
 // Tên gọi giữ theo màu gốc để thân báo cáo không phải sửa;

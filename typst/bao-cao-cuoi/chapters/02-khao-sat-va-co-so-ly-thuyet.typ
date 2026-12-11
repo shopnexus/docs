@@ -73,7 +73,7 @@ Trong cuộc trò chuyện, hệ thống phân tích tin nhắn để phát hi�
 
 Hệ thống phục vụ mua bán hàng mới và hàng đã qua sử dụng giữa các cá nhân. Người dùng có thể đăng tin bán hàng, tìm kiếm tin đăng, trao đổi, trả giá, tạo đơn COD có đồng kiểm và theo dõi giao nhận. Các chức năng AI hỗ trợ người dùng chuẩn bị nội dung tin đăng, diễn giải nhu cầu tìm kiếm và nhận biết dấu hiệu lừa đảo trong cuộc trò chuyện. Đối với nhân viên, hệ thống cung cấp trợ lý AI để tra cứu hồ sơ, tổng hợp thông tin và đề xuất hướng xử lý yêu cầu.
 
-Người mua và người bán sử dụng ứng dụng Android hoặc website, còn điều phối viên và quản trị viên làm việc trên trang điều hành riêng. Các ứng dụng cùng truy cập HTTP API do máy chủ Go cung cấp. Máy chủ được tổ chức thành các mô-đun nghiệp vụ gồm tài khoản, tin đăng, trả giá và đơn COD, vận chuyển, trò chuyện, uy tín, tìm kiếm, đẩy tin, thanh toán, thông báo và hỗ trợ.
+Người mua và người bán sử dụng ứng dụng Android hoặc website, còn điều phối viên và quản trị viên làm việc trên trang điều hành riêng. Các ứng dụng cùng truy cập HTTP API do máy chủ Go cung cấp. Máy chủ được tổ chức thành các module nghiệp vụ gồm tài khoản, tin đăng, trả giá và đơn COD, vận chuyển, trò chuyện, uy tín, tìm kiếm, đẩy tin, thanh toán, thông báo và hỗ trợ.
 
 Trong khuôn khổ đề tài, nhóm tập trung thực hiện các nội dung chính sau:
 
@@ -85,29 +85,29 @@ Trong khuôn khổ đề tài, nhóm tập trung thực hiện các nội dung c
 - Phân tích nội dung cuộc trò chuyện để cảnh báo các dấu hiệu lừa đảo, cung cấp thêm thông tin tham khảo cho người dùng trước khi giao dịch.
 - Tích hợp trợ lý AI hỗ trợ nhân viên đọc hồ sơ, tổng hợp thông tin và đề xuất hướng xử lý có dẫn chiếu dữ liệu. Trợ lý chỉ truy cập dữ liệu trong phạm vi được cấp quyền, các đề xuất thay đổi dữ liệu phải được nhân viên phê duyệt trước khi thực hiện.
 - Cung cấp dịch vụ đẩy tin thông qua gói người bán theo tháng hoặc lượt đẩy tin mua lẻ, thanh toán qua SePay.
-- Xây dựng API dùng chung cho các ứng dụng và tổ chức các mô-đun theo ranh giới trách nhiệm, làm cơ sở phát triển và kiểm thử các luồng nghiệp vụ.
+- Xây dựng API dùng chung cho các ứng dụng và tổ chức các module theo ranh giới trách nhiệm, làm cơ sở phát triển và kiểm thử các luồng nghiệp vụ.
 
 Trong phạm vi đồ án, tích hợp vận chuyển được kiểm thử bằng dịch vụ giả lập xây dựng theo tài liệu API của GHTK và GHN. Việc ký hợp đồng chính thức và vận hành tích hợp trên hệ thống thực tế của hãng không thuộc phạm vi thực hiện.
 
 
 == Cơ sở lý thuyết
 
-=== Kiến trúc mô-đun hóa và ranh giới dữ liệu
+=== Kiến trúc module hóa và ranh giới dữ liệu
 
-Kiến trúc microservice phân chia hệ thống thành các dịch vụ nhỏ có thể triển khai độc lập. Mỗi dịch vụ sở hữu dữ liệu riêng theo nguyên lý Database-per-Service và chỉ giao tiếp thông qua API hoặc sự kiện [10][11]. Cách tổ chức này xác định rõ ranh giới giữa các dịch vụ, cho phép từng dịch vụ thay đổi và mở rộng độc lập. Tuy nhiên, các lời gọi giữa dịch vụ trở thành lời gọi qua mạng, những thay đổi liên quan đến nhiều dịch vụ trở thành giao dịch phân tán và chi phí vận hành tăng theo số lượng dịch vụ [8]. Kiến trúc mô-đun hóa trong một ứng dụng nguyên khối (modular monolith) giữ các ranh giới tương tự nhưng vận hành trong cùng một tiến trình. Ranh giới giữa các mô-đun được bảo đảm bằng quy tắc trong mã nguồn, chưa phải ranh giới giao tiếp qua mạng.
+Kiến trúc microservice phân chia hệ thống thành các dịch vụ nhỏ có thể triển khai độc lập. Mỗi dịch vụ sở hữu dữ liệu riêng theo nguyên lý Database-per-Service và chỉ giao tiếp thông qua API hoặc sự kiện [10][11]. Cách tổ chức này xác định rõ ranh giới giữa các dịch vụ, cho phép từng dịch vụ thay đổi và mở rộng độc lập. Tuy nhiên, các lời gọi giữa dịch vụ trở thành lời gọi qua mạng, những thay đổi liên quan đến nhiều dịch vụ trở thành giao dịch phân tán và chi phí vận hành tăng theo số lượng dịch vụ [8]. Kiến trúc module hóa trong một ứng dụng nguyên khối (modular monolith) giữ các ranh giới tương tự nhưng vận hành trong cùng một tiến trình. Ranh giới giữa các module được bảo đảm bằng quy tắc trong mã nguồn, chưa phải ranh giới giao tiếp qua mạng.
 
-Máy chủ của đề tài được tổ chức theo hướng này (ADR-0005). Mỗi mô-đun sở hữu dữ liệu riêng và công bố một hợp đồng dịch vụ. Các mô-đun khác chỉ tương tác thông qua hợp đồng đó, không trực tiếp đọc hoặc ghi dữ liệu của nhau. Khi có thay đổi, mô-đun phát sự kiện mà không cần biết các bên đăng ký nhận. Cơ chế kiểm tra tự động ngăn chặn mọi vi phạm ranh giới. Nhờ đó, một mô-đun có thể được tách ra vận hành độc lập mà vẫn giữ nguyên hợp đồng dịch vụ.
+Máy chủ của đề tài được tổ chức theo hướng này (ADR-0005). Mỗi module sở hữu dữ liệu riêng và công bố một hợp đồng dịch vụ. Các module khác chỉ tương tác thông qua hợp đồng đó, không trực tiếp đọc hoặc ghi dữ liệu của nhau. Khi có thay đổi, module phát sự kiện mà không cần biết các bên đăng ký nhận. Cơ chế kiểm tra tự động ngăn chặn mọi vi phạm ranh giới. Nhờ đó, một module có thể được tách ra vận hành độc lập mà vẫn giữ nguyên hợp đồng dịch vụ.
 
 #pagebreak()
 === Mô hình giao tiếp hướng sự kiện
 
 Trong mô hình hướng sự kiện, khi có một thay đổi xảy ra, bên phát công bố một sự kiện để mô tả thay đổi đó. Những bên quan tâm sẽ đăng ký nhận loại sự kiện tương ứng và tự xử lý phần việc của mình. Bên phát không cần biết ai đang nhận, nên khi cần thêm một bên xử lý mới, bên phát không phải sửa gì [8][11]. Bù lại, bên nhận phải xử lý được cả sự kiện đến chậm, sai thứ tự hoặc bị gửi lặp.
 
-Trong hệ thống này, mỗi sự kiện cho biết một thay đổi đã xảy ra, ví dụ tin đăng đã bán hoặc đơn hàng đổi trạng thái, và chỉ chứa mã định danh của đối tượng thay đổi. Khi nhận sự kiện, bên nhận đọc trạng thái hiện tại qua dịch vụ của mô-đun nguồn. Vì vậy, thứ tự và số lần nhận sự kiện không làm thay đổi kết quả xử lý. Chẳng hạn, khi một tin đăng bị ẩn hoặc đã bán, mô-đun trả giá tự động hủy các đơn đang chờ trên tin đó, còn mô-đun thông báo gửi thông báo đẩy. Mô-đun tin đăng không gọi trực tiếp hai mô-đun này.
+Trong hệ thống này, mỗi sự kiện cho biết một thay đổi đã xảy ra, ví dụ tin đăng đã bán hoặc đơn hàng đổi trạng thái, và chỉ chứa mã định danh của đối tượng thay đổi. Khi nhận sự kiện, bên nhận đọc trạng thái hiện tại qua dịch vụ của module nguồn. Vì vậy, thứ tự và số lần nhận sự kiện không làm thay đổi kết quả xử lý. Chẳng hạn, khi một tin đăng bị ẩn hoặc đã bán, module trả giá tự động hủy các đơn đang chờ trên tin đó, còn module thông báo gửi thông báo đẩy. Module tin đăng không gọi trực tiếp hai module này.
 
 === Transactional Outbox và tính idempotent
 
-Khi một mô-đun ghi dữ liệu vào cơ sở dữ liệu rồi mới gửi sự kiện đến message broker, sự cố giữa hai bước có thể làm mất sự kiện hoặc dẫn đến việc gửi sự kiện cho một thay đổi chưa được lưu. Mẫu thiết kế Transactional Outbox giải quyết vấn đề này bằng cách ghi sự kiện vào một bảng trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ. Hai thao tác ghi cùng thành công hoặc cùng bị hủy. Sau đó, một tiến trình chuyển tiếp đọc bảng sự kiện và gửi đi [11]. Việc chuyển tiếp chỉ bảo đảm sự kiện được gửi ít nhất một lần nên bên nhận phải có tính idempotent: xử lý cùng một thông điệp hai lần cho kết quả như khi xử lý một lần [7].
+Khi một module ghi dữ liệu vào cơ sở dữ liệu rồi mới gửi sự kiện đến message broker, sự cố giữa hai bước có thể làm mất sự kiện hoặc dẫn đến việc gửi sự kiện cho một thay đổi chưa được lưu. Mẫu thiết kế Transactional Outbox giải quyết vấn đề này bằng cách ghi sự kiện vào một bảng trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ. Hai thao tác ghi cùng thành công hoặc cùng bị hủy. Sau đó, một tiến trình chuyển tiếp đọc bảng sự kiện và gửi đi [11]. Việc chuyển tiếp chỉ bảo đảm sự kiện được gửi ít nhất một lần nên bên nhận phải có tính idempotent: xử lý cùng một thông điệp hai lần cho kết quả như khi xử lý một lần [7].
 
 #fig(
   [Sự kiện đi từ một lần ghi đến các module lắng nghe],
@@ -126,9 +126,9 @@ Khi một mô-đun ghi dữ liệu vào cơ sở dữ liệu rồi mới gửi s
 
 === Saga Pattern
 
-Saga tổ chức một thao tác kéo dài qua nhiều mô-đun thành chuỗi giao dịch cơ sở dữ liệu cục bộ. Mỗi bước có một thao tác bù trừ để hoàn tác khi các bước tiếp theo thất bại [6]. Saga có thể được phối hợp theo hình thức biên đạo (choreography), trong đó các bên phản ứng với sự kiện của nhau, hoặc điều phối tập trung (orchestration), trong đó một bộ điều phối lần lượt gọi từng bên [11]. Saga không bảo đảm tính cô lập như giao dịch cơ sở dữ liệu nên thiết kế phải chấp nhận các trạng thái trung gian có thể được quan sát.
+Saga tổ chức một thao tác kéo dài qua nhiều module thành chuỗi giao dịch cơ sở dữ liệu cục bộ. Mỗi bước có một thao tác bù trừ để hoàn tác khi các bước tiếp theo thất bại [6]. Saga có thể được phối hợp theo hình thức biên đạo (choreography), trong đó các bên phản ứng với sự kiện của nhau, hoặc điều phối tập trung (orchestration), trong đó một bộ điều phối lần lượt gọi từng bên [11]. Saga không bảo đảm tính cô lập như giao dịch cơ sở dữ liệu nên thiết kế phải chấp nhận các trạng thái trung gian có thể được quan sát.
 
-Luồng gửi hàng được tổ chức thành Saga theo hình thức điều phối tập trung, do mô-đun trả giá phụ trách. Các bước gồm giữ tin tại mô-đun tin đăng, tạo vận đơn tại mô-đun vận chuyển, lưu đơn ở trạng thái đã gửi và hủy các đơn đang chờ khác trên cùng tin. Khi hãng từ chối tạo vận đơn, thao tác bù trừ đưa tin về trạng thái đang bán. Nếu một thao tác hủy đồng thời được ghi nhận trước bước lưu đơn, quy trình giải phóng tin đang giữ và hủy vận đơn vừa tạo. Khi hết thời hạn lấy hàng, hệ thống thực hiện chuỗi bù trừ tương tự: hủy đơn, giải phóng tin và hủy vận đơn tại hãng. Do Saga được thực thi dưới dạng quy trình bền vững (durable workflow), các bước bù trừ cũng không bị bỏ dở khi máy chủ gặp sự cố.
+Luồng gửi hàng được tổ chức thành Saga theo hình thức điều phối tập trung, do module trả giá phụ trách. Các bước gồm giữ tin tại module tin đăng, tạo vận đơn tại module vận chuyển, lưu đơn ở trạng thái đã gửi và hủy các đơn đang chờ khác trên cùng tin. Khi hãng từ chối tạo vận đơn, thao tác bù trừ đưa tin về trạng thái đang bán. Nếu một thao tác hủy đồng thời được ghi nhận trước bước lưu đơn, quy trình giải phóng tin đang giữ và hủy vận đơn vừa tạo. Khi hết thời hạn lấy hàng, hệ thống thực hiện chuỗi bù trừ tương tự: hủy đơn, giải phóng tin và hủy vận đơn tại hãng. Do Saga được thực thi dưới dạng quy trình bền vững (durable workflow), các bước bù trừ cũng không bị bỏ dở khi máy chủ gặp sự cố.
 
 #fig(
   [Luồng gửi hàng và các thao tác bù trừ theo Saga],
@@ -219,8 +219,8 @@ Trợ lý AI trên trang điều hành tuân thủ các nguyên tắc này (ADR-
     align: (left, left, left),
     table.header([Thành phần], [Công nghệ], [Vai trò trong hệ thống]),
     [Backend], [Go, OpenAPI [19]], [Máy chủ tổ chức các module nghiệp vụ, cung cấp API dùng chung cho ứng dụng và đẩy cập nhật thời gian thực qua WebSocket],
-    [Cơ sở dữ liệu], [PostgreSQL, ParadeDB, pgvector], [Lưu dữ liệu của các mô-đun, thực hiện tìm kiếm từ khóa và ngữ nghĩa ngay trong cơ sở dữ liệu],
-    [Thực thi bền vững], [Restate], [Duy trì việc thực thi các quy trình nhiều bước như đơn COD sau sự cố, quản lý thời hạn và chuyển tiếp sự kiện giữa các mô-đun],
+    [Cơ sở dữ liệu], [PostgreSQL, ParadeDB, pgvector], [Lưu dữ liệu của các module, thực hiện tìm kiếm từ khóa và ngữ nghĩa ngay trong cơ sở dữ liệu],
+    [Thực thi bền vững], [Restate], [Duy trì việc thực thi các quy trình nhiều bước như đơn COD sau sự cố, quản lý thời hạn và chuyển tiếp sự kiện giữa các module],
     [Lưu trữ tệp], [Garage], [Lưu ảnh, video của tin đăng và tệp trên hệ thống],
     [AI Gateway], [Bifrost], [Cung cấp cổng trung gian gọi mô hình ngôn ngữ lớn (LLM), hỗ trợ kiểm soát ngân sách sử dụng và tự động chuyển sang mô hình dự phòng khi mô hình chính gặp sự cố.],
     [Embedding Model], [BGE-M3, SigLIP 2], [Tạo vector từ văn bản và ảnh phục vụ tìm kiếm],

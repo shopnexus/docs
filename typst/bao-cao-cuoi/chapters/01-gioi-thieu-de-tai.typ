@@ -24,7 +24,7 @@ Trên cơ sở đó, đề tài xác định các mục tiêu cụ thể như sa
 - Xây dựng mô hình giao dịch COD đồng kiểm: Tích hợp tài khoản GHTK, GHN của người bán vào nền tảng để hỗ trợ giao hàng thu tiền hộ có đồng kiểm.
 - Xây dựng chức năng thu phí đẩy tin: Cho phép người bán mua gói dịch vụ theo tháng hoặc mua lượt đẩy tin lẻ để đưa tin đăng lên đầu danh sách và kết quả tìm kiếm, giúp tin tiếp cận nhiều người mua hơn.
 - Xây dựng cơ chế uy tín và quản lý hoạt động: Thể hiện uy tín người dùng thông qua các số liệu quan sát được như đánh giá hai chiều, số món đã bán và tỉ lệ phản hồi. Phạm vi xử lý của nhân viên giới hạn ở hàng cấm, hàng giả, lừa đảo có tổ chức, yêu cầu của cơ quan chức năng và phiếu hỗ trợ.
-- Thiết kế kiến trúc dịch vụ nền: Tổ chức máy chủ theo hướng mô-đun hóa dựa trên ranh giới dịch vụ. Mỗi mô-đun quản lý dữ liệu riêng và giao tiếp thông qua hợp đồng dịch vụ, sự kiện. Các quy trình nghiệp vụ nhiều bước có thể tiếp tục thực thi sau sự cố.
+- Thiết kế kiến trúc dịch vụ nền: Tổ chức máy chủ theo hướng module hóa dựa trên ranh giới dịch vụ. Mỗi module quản lý dữ liệu riêng và giao tiếp thông qua hợp đồng dịch vụ, sự kiện. Các quy trình nghiệp vụ nhiều bước có thể tiếp tục thực thi sau sự cố.
 - Tích hợp AI vào các chức năng của hệ thống: Hỗ trợ tự động điền tin đăng từ ảnh hoặc video, tìm kiếm bằng ngôn ngữ tự nhiên và hình ảnh, cảnh báo dấu hiệu lừa đảo trong cuộc trò chuyện, đồng thời cung cấp trợ lý AI cho nhân viên trên trang điều hành.
 - Xây dựng giao diện trên các nền tảng: Phát triển ứng dụng Android và website dành cho người mua, người bán. Xây dựng trang điều hành riêng cho điều phối viên và quản trị viên.
 - Triển khai và kiểm chứng hệ thống: Tổ chức môi trường triển khai trên một máy bằng Docker Compose và trên cụm Kubernetes, tích hợp giám sát và kiểm chứng thông qua các kịch bản nghiệp vụ.
@@ -32,7 +32,7 @@ Trên cơ sở đó, đề tài xác định các mục tiêu cụ thể như sa
 
 == Đối tượng và phạm vi đề tài
 
-Đối tượng nghiên cứu của đề tài là quy trình mua bán hàng hóa giữa các cá nhân qua mạng tại Việt Nam, trong đó giao dịch được thực hiện theo hình thức giao hàng thu tiền hộ (COD) có đồng kiểm. Về mặt kỹ thuật, đề tài nghiên cứu cách tổ chức hệ thống theo hướng mô-đun hóa để hỗ trợ quy trình này, tập trung vào điều phối quy trình nhiều bước theo mô hình thực thi bền vững (Durable Execution), tìm kiếm lai và trợ lý AI.
+Đối tượng nghiên cứu của đề tài là quy trình mua bán hàng hóa giữa các cá nhân qua mạng tại Việt Nam, trong đó giao dịch được thực hiện theo hình thức giao hàng thu tiền hộ (COD) có đồng kiểm. Về mặt kỹ thuật, đề tài nghiên cứu cách tổ chức hệ thống theo hướng module hóa để hỗ trợ quy trình này, tập trung vào điều phối quy trình nhiều bước theo mô hình thực thi bền vững (Durable Execution), tìm kiếm lai và trợ lý AI.
 
 Các tác nhân trong phạm vi hệ thống gồm khách, người mua, người bán, hãng vận chuyển (GHTK, GHN), điều phối viên và quản trị viên. 
 
