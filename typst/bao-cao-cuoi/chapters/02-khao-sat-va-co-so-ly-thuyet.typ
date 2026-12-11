@@ -107,7 +107,7 @@ Trong hệ thống này, mỗi sự kiện cho biết một thay đổi đã x�
 
 === Transactional Outbox và tính idempotent
 
-Khi một module ghi dữ liệu vào cơ sở dữ liệu rồi mới gửi sự kiện đến message broker, sự cố giữa hai bước có thể làm mất sự kiện hoặc dẫn đến việc gửi sự kiện cho một thay đổi chưa được lưu. Mẫu thiết kế Transactional Outbox giải quyết vấn đề này bằng cách ghi sự kiện vào một bảng trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ. Hai thao tác ghi cùng thành công hoặc cùng bị hủy. Sau đó, một tiến trình chuyển tiếp đọc bảng sự kiện và gửi đi [11]. Việc chuyển tiếp chỉ bảo đảm sự kiện được gửi ít nhất một lần nên bên nhận phải có tính idempotent: xử lý cùng một thông điệp hai lần cho kết quả như khi xử lý một lần [7].
+Khi một module ghi dữ liệu vào cơ sở dữ liệu rồi mới gửi sự kiện đến message broker, sự cố giữa hai bước có thể làm mất sự kiện hoặc dẫn đến việc gửi sự kiện cho một thay đổi chưa được lưu. Mẫu thiết kế Transactional Outbox giải quyết vấn đề này bằng cách ghi sự kiện vào một bảng trong cùng database transaction với thay đổi nghiệp vụ. Hai thao tác ghi cùng thành công hoặc cùng bị hủy. Sau đó, một tiến trình chuyển tiếp đọc bảng sự kiện và gửi đi [11]. Việc chuyển tiếp chỉ bảo đảm sự kiện được gửi ít nhất một lần nên bên nhận phải có tính idempotent: xử lý cùng một thông điệp hai lần cho kết quả như khi xử lý một lần [7].
 
 #fig(
   [Sự kiện đi từ một lần ghi đến các module lắng nghe],
@@ -126,9 +126,9 @@ Khi một module ghi dữ liệu vào cơ sở dữ liệu rồi mới gửi s�
 
 === Saga Pattern
 
-Saga tổ chức một thao tác kéo dài qua nhiều module thành chuỗi giao dịch cơ sở dữ liệu cục bộ. Mỗi bước có một thao tác bù trừ để hoàn tác khi các bước tiếp theo thất bại [6]. Saga có thể được phối hợp theo hình thức biên đạo (choreography), trong đó các bên phản ứng với sự kiện của nhau, hoặc điều phối tập trung (orchestration), trong đó một bộ điều phối lần lượt gọi từng bên [11]. Saga không bảo đảm tính cô lập như giao dịch cơ sở dữ liệu nên thiết kế phải chấp nhận các trạng thái trung gian có thể được quan sát.
+Saga tổ chức một thao tác kéo dài qua nhiều module thành chuỗi database transaction cục bộ. Mỗi bước có một thao tác bù trừ để hoàn tác khi các bước tiếp theo thất bại [6]. Saga có thể được phối hợp theo hình thức biên đạo (choreography), trong đó các bên phản ứng với sự kiện của nhau, hoặc điều phối tập trung (orchestration), trong đó một bộ điều phối lần lượt gọi từng bên [11]. Saga không bảo đảm tính cô lập như database transaction nên thiết kế phải chấp nhận các trạng thái trung gian có thể được quan sát.
 
-Luồng gửi hàng được tổ chức thành Saga theo hình thức điều phối tập trung, do module trả giá phụ trách. Các bước gồm giữ tin tại module tin đăng, tạo vận đơn tại module vận chuyển, lưu đơn ở trạng thái đã gửi và hủy các đơn đang chờ khác trên cùng tin. Khi hãng từ chối tạo vận đơn, thao tác bù trừ đưa tin về trạng thái đang bán. Nếu một thao tác hủy đồng thời được ghi nhận trước bước lưu đơn, quy trình giải phóng tin đang giữ và hủy vận đơn vừa tạo. Khi hết thời hạn lấy hàng, hệ thống thực hiện chuỗi bù trừ tương tự: hủy đơn, giải phóng tin và hủy vận đơn tại hãng. Do Saga được thực thi dưới dạng quy trình bền vững (durable workflow), các bước bù trừ cũng không bị bỏ dở khi máy chủ gặp sự cố.
+Luồng gửi hàng được tổ chức thành Saga theo hình thức điều phối tập trung, do module trả giá phụ trách. Các bước gồm giữ tin tại module tin đăng, tạo vận đơn tại module vận chuyển, lưu đơn ở trạng thái đã gửi và hủy các đơn đang chờ khác trên cùng tin. Khi hãng từ chối tạo vận đơn, thao tác bù trừ đưa tin về trạng thái đang bán. Nếu một thao tác hủy đồng thời được ghi nhận trước bước lưu đơn, quy trình giải phóng tin đang giữ và hủy vận đơn vừa tạo. Khi hết thời hạn lấy hàng, hệ thống thực hiện chuỗi bù trừ tương tự: hủy đơn, giải phóng tin và hủy vận đơn tại hãng. Do Saga được thực thi dưới dạng durable workflow, các bước bù trừ cũng không bị bỏ dở khi máy chủ gặp sự cố.
 
 #fig(
   [Luồng gửi hàng và các thao tác bù trừ theo Saga],
@@ -150,12 +150,12 @@ Trong hình, mũi tên nét liền biểu diễn luồng thực hiện chính, c
 
 === Durable Execution
 
-Durable Execution (thực thi bền vững) ghi kết quả từng bước vào nhật ký để quy trình có thể phục hồi sau sự cố mà không thực hiện lại các bước đã hoàn tất [3]. Restate [22] cung cấp cơ chế này, đồng thời quản lý việc thử lại, bộ hẹn giờ bền vững và thực thi tuần tự theo khóa.
+Durable execution ghi kết quả từng bước vào nhật ký để quy trình có thể phục hồi sau sự cố mà không thực hiện lại các bước đã hoàn tất [3]. Restate [22] cung cấp cơ chế này, đồng thời quản lý việc thử lại, durable timer và thực thi tuần tự theo khóa.
 
 Hệ thống áp dụng Restate cho các quy trình nhiều bước như đăng nhập, đăng tin, xử lý đơn COD, phân tích video, nhập tin và chuyển tiếp sự kiện (ADR-0002). Bộ hẹn giờ quản lý các mốc ba ngày để hủy hoặc hoàn tất đơn, đồng thời kiểm tra lại trạng thái trước khi xử lý. Việc lưu thời gian và sử dụng mã bản ghi ổn định giúp tránh tạo dữ liệu trùng khi thực thi lại. Các chức năng đọc dữ liệu và làm mới phiên vẫn hoạt động khi Restate ngừng.
 
 #fig(
-  [Khôi phục quy trình theo mô hình thực thi bền vững],
+  [Khôi phục quy trình theo mô hình durable execution],
   spacing: (16mm, 24mm),
   naction((0, 0), align(center)[#text("Bước 1: thực hiện") \ Lưu kết quả vào nhật ký], name: <durable-b1>),
   naction((1, 0), align(center)[#text("Bước 2: thực hiện") \ Lưu kết quả vào nhật ký], name: <durable-b2>),
@@ -175,7 +175,7 @@ Hệ thống áp dụng Restate cho các quy trình nhiều bước như đăng 
 
 WebSocket: Là giao thức duy trì kết nối hai chiều giữa ứng dụng khách và máy chủ sau bước nâng cấp kết nối HTTP. Hai bên có thể chủ động gửi dữ liệu trên cùng một kết nối, phù hợp với các chức năng cần trao đổi thông tin theo thời gian thực.
 
-  Trong hệ thống, ứng dụng và website sử dụng WebSocket để nhận cập nhật về tin nhắn mới, lượt trả giá và thông báo. Ở chiều ngược lại, ứng dụng gửi trạng thái đang nhập tin nhắn đến máy chủ. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, được ghi trong cùng giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ. Khi kết nối bị gián đoạn, ứng dụng gửi số thứ tự cuối đã nhận để máy chủ cung cấp các cập nhật còn thiếu, bảo đảm không mất hoặc trùng cập nhật. Nội dung cập nhật chỉ chứa mã định danh, ứng dụng tải lại dữ liệu qua API để cập nhật màn hình đang hiển thị.
+  Trong hệ thống, ứng dụng và website sử dụng WebSocket để nhận cập nhật về tin nhắn mới, lượt trả giá và thông báo. Ở chiều ngược lại, ứng dụng gửi trạng thái đang nhập tin nhắn đến máy chủ. Mỗi tài khoản có một nhật ký cập nhật với số thứ tự liên tục, được ghi trong cùng database transaction với thay đổi nghiệp vụ. Khi kết nối bị gián đoạn, ứng dụng gửi số thứ tự cuối đã nhận để máy chủ cung cấp các cập nhật còn thiếu, bảo đảm không mất hoặc trùng cập nhật. Nội dung cập nhật chỉ chứa mã định danh, ứng dụng tải lại dữ liệu qua API để cập nhật màn hình đang hiển thị.
 
 Server-Sent Events (SSE): Là cơ chế truyền dữ liệu một chiều từ máy chủ đến ứng dụng khách thông qua một phản hồi HTTP được duy trì mở. Cơ chế này phù hợp khi chỉ máy chủ cần gửi dữ liệu liên tục, không yêu cầu kênh trao đổi hai chiều như WebSocket. Trình duyệt hỗ trợ tự động kết nối lại khi gián đoạn. Việc tiếp tục từ sự kiện cuối đã nhận cần có mã sự kiện và cơ chế cung cấp lại dữ liệu tương ứng ở máy chủ.
 
@@ -220,7 +220,7 @@ Trợ lý AI trên trang điều hành tuân thủ các nguyên tắc này (ADR-
     table.header([Thành phần], [Công nghệ], [Vai trò trong hệ thống]),
     [Backend], [Go, OpenAPI [19]], [Máy chủ tổ chức các module nghiệp vụ, cung cấp API dùng chung cho ứng dụng và đẩy cập nhật thời gian thực qua WebSocket],
     [Cơ sở dữ liệu], [PostgreSQL, ParadeDB, pgvector], [Lưu dữ liệu của các module, thực hiện tìm kiếm từ khóa và ngữ nghĩa ngay trong cơ sở dữ liệu],
-    [Thực thi bền vững], [Restate], [Duy trì việc thực thi các quy trình nhiều bước như đơn COD sau sự cố, quản lý thời hạn và chuyển tiếp sự kiện giữa các module],
+    [Durable execution], [Restate], [Duy trì việc thực thi các quy trình nhiều bước như đơn COD sau sự cố, quản lý thời hạn và chuyển tiếp sự kiện giữa các module],
     [Lưu trữ tệp], [Garage], [Lưu ảnh, video của tin đăng và tệp trên hệ thống],
     [AI Gateway], [Bifrost], [Cung cấp cổng trung gian gọi mô hình ngôn ngữ lớn (LLM), hỗ trợ kiểm soát ngân sách sử dụng và tự động chuyển sang mô hình dự phòng khi mô hình chính gặp sự cố.],
     [Embedding Model], [BGE-M3, SigLIP 2], [Tạo vector từ văn bản và ảnh phục vụ tìm kiếm],

@@ -32,7 +32,7 @@ Trên cơ sở đó, đề tài xác định các mục tiêu cụ thể như sa
 
 == Đối tượng và phạm vi đề tài
 
-Đối tượng nghiên cứu của đề tài là quy trình mua bán hàng hóa giữa các cá nhân qua mạng tại Việt Nam, trong đó giao dịch được thực hiện theo hình thức giao hàng thu tiền hộ (COD) có đồng kiểm. Về mặt kỹ thuật, đề tài nghiên cứu cách tổ chức hệ thống theo hướng module hóa để hỗ trợ quy trình này, tập trung vào điều phối quy trình nhiều bước theo mô hình thực thi bền vững (Durable Execution), tìm kiếm lai và trợ lý AI.
+Đối tượng nghiên cứu của đề tài là quy trình mua bán hàng hóa giữa các cá nhân qua mạng tại Việt Nam, trong đó giao dịch được thực hiện theo hình thức giao hàng thu tiền hộ (COD) có đồng kiểm. Về mặt kỹ thuật, đề tài nghiên cứu cách tổ chức hệ thống theo hướng module hóa để hỗ trợ quy trình này, tập trung vào điều phối quy trình nhiều bước theo mô hình durable execution, tìm kiếm lai và trợ lý AI.
 
 Các tác nhân trong phạm vi hệ thống gồm khách, người mua, người bán, hãng vận chuyển (GHTK, GHN), điều phối viên và quản trị viên. 
 
