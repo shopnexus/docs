@@ -469,43 +469,319 @@ Trợ lý không tự ý thay đổi dữ liệu (BR-MOD-03). Mỗi thao tác gh
 
 == Thiết kế dữ liệu
 
-Các mô-đun dùng chung một cơ sở dữ liệu PostgreSQL (ParadeDB), nhưng mỗi bảng thuộc đúng một mô-đun và không được mô-đun khác truy cập trực tiếp. Ranh giới dữ liệu được duy trì tương tự mô hình cơ sở dữ liệu riêng cho từng dịch vụ. Khi tách mô-đun, việc chuyển các bảng sang cơ sở dữ liệu riêng là công việc bổ sung, không làm thay đổi nghiệp vụ. Ảnh, video và tệp được lưu trong Garage, còn cơ sở dữ liệu chỉ lưu khóa đối tượng. @c3-erd trình bày các thực thể chính của luồng mua bán.
+Các mô-đun dùng chung một cơ sở dữ liệu PostgreSQL (ParadeDB), nhưng mỗi bảng thuộc đúng một mô-đun và không được mô-đun khác truy cập trực tiếp. Ranh giới dữ liệu được duy trì tương tự mô hình cơ sở dữ liệu riêng cho từng dịch vụ. Khi tách mô-đun, việc chuyển các bảng sang cơ sở dữ liệu riêng là công việc bổ sung, không làm thay đổi nghiệp vụ. Ảnh, video và tệp được lưu trong Garage, còn cơ sở dữ liệu chỉ lưu khóa đối tượng.
+
+Mục này trình bày dữ liệu theo ba bước. Bước đầu là sơ đồ thực thể quan hệ tổng thể. Bước thứ hai chia sơ đồ đó thành năm miền và bổ sung thuộc tính. Bước cuối phân loại các thực thể theo hai góc nhìn và nêu các nguyên tắc ghi dữ liệu.
+
+=== Sơ đồ thực thể quan hệ
+
+Các sơ đồ dùng ký hiệu Chen. Thực thể là hình chữ nhật. Quan hệ là hình thoi nằm trên đường nối hai thực thể, ghi bằng một động từ và đọc từ thực thể này sang thực thể kia, chẳng hạn tài khoản _đăng_ tin đăng. Thuộc tính là hình elip, thuộc tính khóa được gạch chân. Elip viền đôi là thuộc tính đa trị, còn elip có các elip con là thuộc tính phức hợp. Thực thể yếu và quan hệ xác định nó được vẽ viền đôi. Khóa riêng phần của thực thể yếu được gạch chân bằng nét đứt.
+
+Cặp (min,max) đặt sát một thực thể cho biết mỗi thể hiện của thực thể đó tham gia quan hệ ít nhất min lần và nhiều nhất max lần. Ví dụ, TÀI KHOẢN (0,N) _đăng_ (1,1) TIN ĐĂNG nghĩa là một tài khoản đăng không hoặc nhiều tin, còn mỗi tin do đúng một tài khoản đăng. Đường nét đứt là liên kết logic, không có khóa ngoại trong cơ sở dữ liệu.
+
+// Quan hệ của TÀI KHOẢN: đường ngang từ hình thoi tới thanh TÀI KHOẢN ở cột 0.
+#let toacc(r, y, c: "0,N", via: auto) = {
+  let v = if via == auto { ((0, y),) } else { via }
+  edge(r, ..v, (-1, y), "-", stroke: 0.7pt + ink, snap-to: (auto, <e-acc>),
+    label: card(c), label-pos: 100% - 13pt, label-side: left, label-sep: 2pt)
+}
 
 #fig(
-  [Sơ đồ thực thể quan hệ các thực thể chính],
-  spacing: (13mm, 9mm),
-  nent((2, -1), <e-scam>, [CẢNH BÁO LỪA ĐẢO]),
-  nent((0, 0), <e-carrier>, [TÀI KHOẢN HÃNG]),
-  nent((1, 0), <e-acc>, [TÀI KHOẢN]),
-  nent((2, 0), <e-conv>, [CUỘC TRÒ CHUYỆN]),
-  nent((3, 0), <e-msg>, [TIN NHẮN]),
-  nent((0, 1), <e-report>, [BÁO CÁO VI PHẠM]),
-  nent((1, 1), <e-lst>, [TIN ĐĂNG]),
-  nent((2, 1), <e-deal>, [PHIÊN TRẢ GIÁ]),
-  nent((3, 1), <e-move>, [BƯỚC TRẢ GIÁ]),
-  nent((1, 2), <e-boost>, [GÓI ĐẨY TIN]),
-  nent((2, 2), <e-order>, [ĐƠN COD]),
-  nent((3, 2), <e-ship>, [BÁO CÁO VẬN ĐƠN]),
-  nent((1, 3), <e-pay>, [THANH TOÁN]),
-  nent((2, 3), <e-review>, [ĐÁNH GIÁ]),
-  edge(<e-acc>, <e-carrier>, "1!-n?"),
-  edge(<e-acc>, <e-conv>, "1!-n?"),
-  edge(<e-conv>, <e-msg>, "1!-n?"),
-  edge(<e-conv>, <e-scam>, "1!-n?"),
-  edge(<e-acc>, <e-lst>, "1!-n?"),
-  edge(<e-acc>, <e-report>, "1!-n?"),
-  edge(<e-lst>, <e-report>, "1?-n?"),
-  edge(<e-lst>, <e-deal>, "1!-n?"),
-  edge(<e-conv>, <e-deal>, "1!-n?"),
-  edge(<e-deal>, <e-move>, "1!-n!"),
-  edge(<e-deal>, <e-order>, "1!-n?"),
-  edge(<e-order>, <e-ship>, "1!-n?", stroke: (dash: "dashed")),
-  edge(<e-order>, <e-review>, "1!-n?"),
-  edge(<e-lst>, <e-boost>, "1!-n?"),
-  edge(<e-boost>, <e-pay>, "1!-1!"),
+  [Sơ đồ thực thể quan hệ tổng thể],
+  spacing: (8mm, 5.5mm),
+  node(enclose: ((-1, -1), (-1, 12)), rotate(-90deg, reflow: true, text(size: 8.5pt)[TÀI KHOẢN]),
+    fill: white, stroke: 1pt + blue-s, corner-radius: 0pt, inset: 4pt, name: <e-acc>),
+  // Cột 1: các thực thể nối thẳng với TÀI KHOẢN
+  nent((2, 0), <e-addr>, [ĐỊA CHỈ]), nrel((1, 0), <r-addr>, [lưu]),
+  nent((2, 2), <e-report>, [BÁO CÁO VI PHẠM]), nrel((1, 2), <r-rep-a>, [bị báo cáo]),
+  nrel((2, 3), <r-rep-l>, [bị báo cáo]),
+  nent((2, 4), <e-lst>, [TIN ĐĂNG]), nrel((1, 4), <r-post>, [đăng]),
+  nrel((2, 5), <r-deal>, [được \ trả giá]),
+  nent((2, 6), <e-deal>, [PHIÊN TRẢ GIÁ]), nrel((1, 6), <r-open>, [hỏi mua]),
+  nrel((2, 7), <r-in>, [diễn ra \ trong]),
+  nent((2, 8), <e-conv>, [CUỘC TRÒ CHUYỆN]), nrel((1, 8), <r-join>, [tham gia]),
+  nrel((2, 9), <r-chat>, [trao đổi \ qua]),
+  nent((2, 10), <e-ticket>, [PHIẾU HỖ TRỢ]), nrel((1, 10), <r-ask>, [gửi]),
+  // Cột 2
+  nent((4, 0), <e-pay>, [THANH TOÁN]), nrel((4, 1), <r-pay>, [trả qua]),
+  nent((4, 2), <e-boost>, [GÓI ĐẨY TIN]), nrel((3, 3), <r-boost>, [được \ đẩy bằng]),
+  nent((4, 4), <e-cat>, [DANH MỤC]), nrel((3, 4), <r-cat>, [phân loại]),
+  nent((4, 6), <e-order>, [ĐƠN COD]), nrel((3, 6), <r-order>, [phát sinh]),
+  nent((4, 8), <e-move>, [BƯỚC TRẢ GIÁ]), nrel((3, 7), <r-move>, [ghi lại]),
+  nent((4, 10), <e-msg>, [TIN NHẮN]), nrel((3, 9), <r-msg>, [chứa]),
+  // Cột 3
+  nent((6, 4), <e-review>, [ĐÁNH GIÁ]), nrel((5, 5), <r-rev>, [được \ đánh giá]),
+  nrel((6, 2), <r-write>, [viết]),
+  nent((6, 6), <e-ship>, [SỰ KIỆN \ VẬN ĐƠN]), nrel((5, 6), <r-track>, [theo dõi]),
+  nent((6, 8), <e-carrier>, [TÀI KHOẢN \ HÃNG]), nrel((5, 7), <r-sent>, [gửi qua]),
+  nrel((6, 10), <r-link>, [liên kết]),
+
+  // Quan hệ với TÀI KHOẢN
+  erd(<e-addr>, <r-addr>, "1,1"), toacc(<r-addr>, 0),
+  erd(<e-report>, <r-rep-a>, "1,1"), toacc(<r-rep-a>, 2),
+  erd(<e-lst>, <r-post>, "1,1"), toacc(<r-post>, 4),
+  erd(<e-deal>, <r-open>, "1,1"), toacc(<r-open>, 6),
+  erd(<e-conv>, <r-join>, "2,2"), toacc(<r-join>, 8),
+  erd(<e-ticket>, <r-ask>, "1,1"), toacc(<r-ask>, 10),
+  erd(<e-review>, <r-write>, "1,1"), toacc(<r-write>, -1, via: ((6, -1), (0, -1))),
+  erd(<e-carrier>, <r-link>, "1,1"), toacc(<r-link>, 12, c: "0,2", via: ((6, 12), (0, 12))),
+  // Còn lại
+  erd(<e-lst>, <r-rep-l>, "0,N"), erd(<e-report>, <r-rep-l>, "0,1"),
+  erd(<e-lst>, <r-deal>, "0,N"), erd(<e-deal>, <r-deal>, "1,1"),
+  erd(<e-deal>, <r-in>, "1,1"), erd(<e-conv>, <r-in>, "0,N"),
+  erd(<e-conv>, <r-chat>, "0,1"), erd(<e-ticket>, <r-chat>, "1,1"),
+  erd(<e-boost>, <r-pay>, "1,1"), erd(<e-pay>, <r-pay>, "1,1"),
+  erd(<e-lst>, <r-boost>, "0,N"), erd(<e-boost>, <r-boost>, "1,1"),
+  erd(<e-lst>, <r-cat>, "1,1"), erd(<e-cat>, <r-cat>, "0,N"),
+  erd(<e-deal>, <r-order>, "0,N"), erd(<e-order>, <r-order>, "1,1"),
+  erd(<e-deal>, <r-move>, "1,N"), erd(<e-move>, <r-move>, "1,1"),
+  erd(<e-conv>, <r-msg>, "0,N"), erd(<e-msg>, <r-msg>, "1,1"),
+  erd(<e-order>, <r-rev>, "0,2"), erd(<e-review>, <r-rev>, "1,1"),
+  erd(<e-order>, <r-track>, "0,N", logic: true), erd(<e-ship>, <r-track>, "0,1", logic: true),
+  erd(<e-order>, <r-sent>, "0,1", logic: true), erd(<e-carrier>, <r-sent>, "0,N", logic: true),
 ) <c3-erd>
 
-Một tài khoản có thể đăng nhiều tin và liên kết tối đa một tài khoản tại mỗi hãng vận chuyển. Mỗi cặp người mua và tin đăng có một phiên trả giá trong cuộc trò chuyện của hai người dùng. Mỗi lượt trả giá và bước xử lý đơn được ghi nhận thành một bước của phiên trả giá. Một phiên có thể phát sinh nhiều đơn COD nhưng chỉ có một đơn đang mở. Đơn lưu bản sao địa chỉ người nhận nên việc sửa sổ địa chỉ không làm thay đổi đơn cũ. Báo cáo vận đơn được lưu theo mã vận đơn, với nét đứt biểu diễn liên kết logic thay vì khóa ngoại, do thông báo từ hãng có thể đến trước khi đơn lưu mã vận đơn. Mỗi đơn có tối đa hai đánh giá và mỗi gói đẩy tin tương ứng với một lần thanh toán.
+@c3-erd là sơ đồ tổng thể gồm 16 thực thể chính, chưa vẽ thuộc tính. Tài khoản tham gia nhiều quan hệ nhất, nên được vẽ thành một thanh dọc ở cạnh trái. Mỗi quan hệ của tài khoản nối vào thanh này bằng một đường ngang. Tài khoản đăng tin, hỏi mua qua phiên trả giá, tham gia cuộc trò chuyện, viết đánh giá, gửi phiếu hỗ trợ và có thể bị báo cáo. Phiên trả giá nằm ở trung tâm của luồng mua bán: phiên gắn với một tin đăng, diễn ra trong cuộc trò chuyện của hai người, ghi lại từng bước trả giá và phát sinh đơn COD. Đơn COD được gửi qua tài khoản hãng của người bán và được hai bên đánh giá.
+
+Hai quan hệ được vẽ nét đứt. Sự kiện vận đơn được lưu theo hãng và mã vận đơn, không theo mã đơn, vì thông báo từ hãng có thể đến trước khi đơn lưu mã vận đơn. Đơn COD ghi người bán và hãng của vận đơn nhưng không có khóa ngoại tới tài khoản hãng. Tài khoản hãng đã dùng được suy ra từ cặp người bán và hãng.
+
+Năm sơ đồ theo miền sau đây bổ sung thuộc tính và các thực thể phụ. Mỗi thực thể chỉ ghi các thuộc tính nghiệp vụ chính. Thực thể thuộc miền khác chỉ được vẽ ô tên.
+
+#fig(
+  [Sơ đồ thực thể quan hệ miền tài khoản và định danh],
+  spacing: (9mm, 11mm),
+  nent((2, 2), <a-acc>, [TÀI KHOẢN]),
+  ..attrs(<a-acc>, (90deg, 13mm, [Mã tài khoản], (key: true)), (73deg, 25mm, [Tên hiển thị]),
+    (107deg, 25mm, [Trạng thái]), (90deg, 36mm, [Hoạt động gần nhất])),
+  nrel((1, 2), <a-r-id>, [đăng nhập \ bằng]),
+  nent((0, 2), <a-id>, [DANH TÍNH]),
+  ..attrs(<a-id>, (235deg, 13mm, [Mã], (key: true)), (270deg, 17mm, [Loại]),
+    (300deg, 13mm, [Giá trị]), (255deg, 25mm, [Dùng gần nhất])),
+  nrel((1, 0), <a-r-ses>, [mở]),
+  nent((0, 0), <a-ses>, [PHIÊN ĐĂNG NHẬP]),
+  ..attrs(<a-ses>, (90deg, 12mm, [Mã phiên], (key: true)), (125deg, 19mm, [Thiết bị]),
+    (60deg, 19mm, [Hết hạn lúc]), (95deg, 25mm, [Thu hồi lúc])),
+  nrel((3, 0), <a-r-addr>, [lưu]),
+  nent((4, 0), <a-addr>, [ĐỊA CHỈ]),
+  ..attrs(<a-addr>, (90deg, 12mm, [Mã địa chỉ], (key: true)), (55deg, 20mm, [Người nhận]),
+    (125deg, 20mm, [Điện thoại]), (75deg, 27mm, [Số nhà, đường]), (105deg, 30mm, [Phường/xã]), (20deg, 14mm, [Mặc định])),
+  nrel((3, 2), <a-r-car>, [liên kết], weak: true),
+  nent((4, 2), <a-car>, [TÀI KHOẢN HÃNG], weak: true),
+  ..attrs(<a-car>, (222deg, 15mm, [Hãng], (partial: true)), (264deg, 17mm, [Mã cửa hàng]),
+    (305deg, 17mm, [Token niêm phong]), (250deg, 29mm, [Liên kết lúc])),
+  nrel((0.9, 3.7), <a-r-block>, [chặn]),
+  nrel((3.1, 3.7), <a-r-follow>, [theo dõi]),
+
+  erd(<a-acc>, <a-r-id>, "0,2"), erd(<a-id>, <a-r-id>, "1,1"),
+  erd(<a-acc>, <a-r-ses>, "0,N"), erd(<a-ses>, <a-r-ses>, "1,1", side: right),
+  erd(<a-acc>, <a-r-addr>, "0,N"), erd(<a-addr>, <a-r-addr>, "1,1", side: left),
+  erd(<a-acc>, <a-r-car>, "0,2"), erd(<a-car>, <a-r-car>, "1,1"),
+  ..erd2(<a-acc>, <a-r-block>, "0,N", "0,N", bend: 14deg),
+  ..erd2(<a-acc>, <a-r-follow>, "0,N", "0,N", bend: 14deg),
+) <c3-erd-tk>
+
+@c3-erd-tk là miền tài khoản. Một tài khoản có tối đa hai danh tính đăng nhập, mỗi loại số điện thoại và email một danh tính. Đăng nhập bằng Google cũng được ghi thành danh tính email. Mỗi lần đăng nhập trên một thiết bị mở một phiên, phiên kết thúc khi hết hạn hoặc bị thu hồi. Sổ địa chỉ có tối đa một địa chỉ mặc định. Tài khoản hãng là thực thể yếu, vì nó chỉ được xác định khi biết tài khoản sở hữu và hãng (GHTK hoặc GHN). Do đó mỗi tài khoản liên kết tối đa hai tài khoản hãng. Token của hãng được niêm phong trước khi lưu. Chặn và theo dõi là hai quan hệ đệ quy nhiều-nhiều giữa các tài khoản.
+
+#fig(
+  [Sơ đồ thực thể quan hệ miền tin đăng và đẩy tin],
+  spacing: (9mm, 11mm),
+  nent((2, 0), <b-acc>, [TÀI KHOẢN]),
+  nrel((1.3, 1), <b-r-post>, [đăng]),
+  nrel((2.7, 1), <b-r-save>, [lưu tin]),
+  ..attrs(<b-r-save>, (15deg, 21mm, [Giá lúc lưu]), (-20deg, 22mm, [Báo khi giá dưới])),
+  nent((2, 2), <b-lst>, [TIN ĐĂNG]),
+  ..attrs(<b-lst>, (272deg, 13mm, [Mã tin], (key: true)), (302deg, 17mm, [Tiêu đề]),
+    (330deg, 25mm, [Giá]), (262deg, 27mm, [Tình trạng]), (293deg, 31mm, [Trạng thái]),
+    (318deg, 39mm, [Ảnh], (multi: true)), (275deg, 41mm, [Thông số], (multi: true))),
+  nrel((1, 2), <b-r-cat>, [phân loại]),
+  nent((0, 2), <b-cat>, [DANH MỤC]),
+  ..attrs(<b-cat>, (90deg, 13mm, [Mã danh mục], (key: true)), (140deg, 18mm, [Tên]),
+    (100deg, 25mm, [Thông số bắt buộc], (multi: true))),
+  nrel((0, 3.4), <b-r-sub>, [thuộc]),
+  nrel((1, 3.4), <b-r-at>, [đặt tại]),
+  nent((0, 4.8), <b-ward>, [PHƯỜNG/XÃ]),
+  ..attrs(<b-ward>, (270deg, 12mm, [Mã phường/xã], (key: true)), (205deg, 20mm, [Tên]), (330deg, 22mm, [Tỉnh/thành])),
+  nrel((3, 2), <b-r-boost>, [được \ đẩy bằng]),
+  nent((4, 2), <b-boost>, [GÓI ĐẨY TIN]),
+  ..attrs(<b-boost>, (90deg, 13mm, [Mã gói], (key: true)), (125deg, 21mm, [Loại gói]),
+    (55deg, 21mm, [Số ngày]), (90deg, 27mm, [Giá]), (20deg, 24mm, [Trạng thái]), (-20deg, 24mm, [Kết thúc lúc])),
+  nrel((4, 3.4), <b-r-pay>, [trả qua]),
+  nent((4, 4.8), <b-pay>, [THANH TOÁN]),
+  ..attrs(<b-pay>, (270deg, 12mm, [Mã thanh toán], (key: true)), (215deg, 22mm, [Số tiền]),
+    (325deg, 22mm, [Trạng thái]), (170deg, 27mm, [Hạn thanh toán]), (10deg, 24mm, [Trả lúc])),
+
+  erd(<b-acc>, <b-r-post>, "0,N"), erd(<b-lst>, <b-r-post>, "1,1"),
+  erd(<b-acc>, <b-r-save>, "0,N", side: right), erd(<b-lst>, <b-r-save>, "0,N", side: right),
+  erd(<b-cat>, <b-r-cat>, "0,N"), erd(<b-lst>, <b-r-cat>, "1,1"),
+  erd(<b-cat>, <b-r-sub>, "0,N", bend: 40deg, side: right, pos: 0% + 20pt), erd(<b-cat>, <b-r-sub>, "0,1", bend: -40deg, pos: 0% + 20pt),
+  erd(<b-lst>, <b-r-at>, "1,1"), erd(<b-ward>, <b-r-at>, "0,N"),
+  erd(<b-lst>, <b-r-boost>, "0,N"), erd(<b-boost>, <b-r-boost>, "1,1"),
+  erd(<b-boost>, <b-r-pay>, "1,1"), erd(<b-pay>, <b-r-pay>, "1,1"),
+) <c3-erd-tin>
+
+@c3-erd-tin là miền tin đăng. Mỗi tin thuộc một danh mục lá và đặt tại một phường/xã. Danh mục con _thuộc_ một danh mục cha, và danh mục quy định các thông số bắt buộc của tin. Ảnh và thông số là thuộc tính đa trị của tin. Lưu tin là quan hệ nhiều-nhiều có thuộc tính riêng: giá lúc lưu để so sánh khi giá thay đổi, và mức giá mà người dùng muốn được báo. Một tin có thể được đẩy nhiều lần, nhưng tại một thời điểm chỉ có tối đa một gói đang chờ thanh toán hoặc còn hiệu lực. Mỗi gói được trả qua đúng một thanh toán.
+
+#fig(
+  [Sơ đồ thực thể quan hệ miền trò chuyện và trả giá],
+  spacing: (9mm, 11mm),
+  nent((0, 0), <c-acc>, [TÀI KHOẢN]),
+  nrel((1, 0), <c-r-join>, [tham gia]),
+  ..attrs(<c-r-join>, (90deg, 12mm, [Lưu trữ lúc]), (270deg, 12mm, [Đọc tới])),
+  nent((2, 0), <c-conv>, [CUỘC TRÒ CHUYỆN]),
+  ..attrs(<c-conv>, (90deg, 12mm, [Mã], (key: true)), (60deg, 20mm, [Loại]), (120deg, 20mm, [Tin nhắn cuối lúc])),
+  nrel((3, 0), <c-r-msg>, [chứa]),
+  nent((4, 0), <c-msg>, [TIN NHẮN]),
+  ..attrs(<c-msg>, (62deg, 13mm, [Mã tin nhắn], (key: true)), (28deg, 24mm, [Nội dung]),
+    (0deg, 26mm, [Ảnh], (multi: true)), (-28deg, 27mm, [Gửi lúc]), (88deg, 25mm, [Trạng thái])),
+  nrel((4, 1.4), <c-r-reply>, [trả lời]),
+  nrel((0.4, -1.3), <c-r-send>, [gửi]),
+  nrel((1, 1.3), <c-r-buy>, [hỏi mua]),
+  nrel((2, 1.3), <c-r-in>, [diễn ra \ trong]),
+  nent((2, 2.6), <c-deal>, [PHIÊN TRẢ GIÁ]),
+  ..attrs(<c-deal>, (270deg, 13mm, [Mã phiên], (key: true)), (240deg, 20mm, [Trạng thái]),
+    (300deg, 20mm, [Giá đang mở]), (220deg, 32mm, [Bên đưa giá]), (320deg, 32mm, [Giá đã chốt]),
+    (270deg, 30mm, [Giá niêm yết lúc mở])),
+  nrel((1, 2.6), <c-r-on>, [được \ trả giá]),
+  nent((0, 2.6), <c-lst>, [TIN ĐĂNG]),
+  nrel((3, 2.6), <c-r-move>, [ghi lại]),
+  nent((4, 2.6), <c-move>, [BƯỚC TRẢ GIÁ]),
+  ..attrs(<c-move>, (270deg, 12mm, [Mã bước], (key: true)), (235deg, 19mm, [Loại bước]),
+    (305deg, 19mm, [Bên thực hiện]), (20deg, 20mm, [Số tiền]), (330deg, 30mm, [Lúc])),
+
+  erd(<c-acc>, <c-r-join>, "0,N"), erd(<c-conv>, <c-r-join>, "2,2"),
+  erd(<c-conv>, <c-r-msg>, "0,N"), erd(<c-msg>, <c-r-msg>, "1,1"),
+  erd(<c-msg>, <c-r-reply>, "0,N", bend: 30deg), erd(<c-msg>, <c-r-reply>, "0,1", bend: -30deg, side: right),
+  erd(<c-acc>, <c-r-send>, "0,N", side: right), edge(<c-r-send>, (3.75, -1.3), (3.75, 0), "-", snap-to: (auto, <c-msg>), stroke: 0.7pt + ink,
+    label: card("1,1"), label-pos: 100% - 13pt, label-side: right, label-sep: 2pt),
+  erd(<c-acc>, <c-r-buy>, "0,N"), erd(<c-deal>, <c-r-buy>, "1,1"),
+  erd(<c-conv>, <c-r-in>, "0,N"), erd(<c-deal>, <c-r-in>, "1,1"),
+  erd(<c-lst>, <c-r-on>, "0,N"), erd(<c-deal>, <c-r-on>, "1,1"),
+  erd(<c-deal>, <c-r-move>, "1,N"), erd(<c-move>, <c-r-move>, "1,1"),
+) <c3-erd-tg>
+
+@c3-erd-tg là miền trò chuyện và trả giá. Mỗi cuộc trò chuyện có đúng hai thành viên. Cuộc trò chuyện hỗ trợ cũng vậy, với thành viên thứ hai là tài khoản hệ thống ShopNexus. Quan hệ _tham gia_ mang thông tin riêng của từng thành viên, như thời điểm lưu trữ và tin nhắn đã đọc tới. Mỗi người mua có tối đa một phiên trả giá trên một tin. Phiên giữ giá đang mở, bên đưa giá, giá đã chốt và giá niêm yết lúc mở phiên. Mọi lượt trả giá và mọi bước xử lý đơn được ghi lại thành bước trả giá, nên phiên luôn có ít nhất một bước.
+
+#fig(
+  [Sơ đồ thực thể quan hệ miền đơn COD, vận chuyển và đánh giá],
+  spacing: (9mm, 11mm),
+  nent((2, 2), <d-order>, [ĐƠN COD]),
+  ..attrs(<d-order>, (90deg, 13mm, [Mã đơn], (key: true)), (52deg, 22mm, [Trạng thái]),
+    (128deg, 22mm, [Giá]), (155deg, 36mm, [Người nhận]), (25deg, 36mm, [Vận đơn])),
+  ..attrs(<d-order-a3>, (90deg, 11mm, [Tên]), (140deg, 17mm, [Điện thoại]), (195deg, 18mm, [Địa chỉ])),
+  ..attrs(<d-order-a4>, (90deg, 11mm, [Hãng]), (40deg, 18mm, [Mã vận đơn]), (-15deg, 20mm, [Trạng thái \ vận chuyển])),
+  nrel((1, 2), <d-r-from>, [phát sinh]),
+  nent((0, 2), <d-deal>, [PHIÊN TRẢ GIÁ]),
+  nrel((3, 2), <d-r-sent>, [gửi qua]),
+  nent((4, 2), <d-car>, [TÀI KHOẢN HÃNG]),
+  nrel((4, 3.4), <d-r-track>, [theo dõi]),
+  nent((4, 4.8), <d-ship>, [SỰ KIỆN \ VẬN ĐƠN]),
+  ..attrs(<d-ship>, (155deg, 25mm, [Mã sự kiện], (key: true)), (50deg, 19mm, [Hãng]), (8deg, 26mm, [Mã vận đơn]),
+    (-30deg, 23mm, [Loại]), (-125deg, 18mm, [Bước]), (-75deg, 20mm, [Lúc])),
+  nrel((2, 3.4), <d-r-rev>, [được \ đánh giá]),
+  nent((2, 4.8), <d-rev>, [ĐÁNH GIÁ]),
+  ..attrs(<d-rev>, (270deg, 13mm, [Mã đánh giá], (key: true)), (318deg, 19mm, [Vai]),
+    (345deg, 28mm, [Số sao]), (222deg, 21mm, [Nội dung]), (296deg, 29mm, [Thẻ], (multi: true)),
+    (250deg, 30mm, [Trả lời]), (322deg, 40mm, [Công khai lúc])),
+  nrel((1, 4.3), <d-r-write>, [viết]),
+  nrel((1, 5.3), <d-r-get>, [nhận]),
+  nent((0, 4.8), <d-acc>, [TÀI KHOẢN]),
+
+  erd(<d-deal>, <d-r-from>, "0,N"), erd(<d-order>, <d-r-from>, "1,1"),
+  erd(<d-car>, <d-r-sent>, "0,N", logic: true), erd(<d-order>, <d-r-sent>, "0,1", logic: true),
+  erd(<d-order>, <d-r-track>, "0,N", logic: true, side: right), erd(<d-ship>, <d-r-track>, "0,1", logic: true),
+  erd(<d-order>, <d-r-rev>, "0,2"), erd(<d-rev>, <d-r-rev>, "1,1"),
+  erd(<d-acc>, <d-r-write>, "0,N"), erd(<d-rev>, <d-r-write>, "1,1", side: right),
+  erd(<d-acc>, <d-r-get>, "0,N", side: right), erd(<d-rev>, <d-r-get>, "1,1"),
+) <c3-erd-don>
+
+@c3-erd-don là miền đơn COD. Một phiên có thể phát sinh nhiều đơn theo thời gian, nhưng chỉ một đơn đang mở. Người nhận và vận đơn là hai thuộc tính phức hợp của đơn. Người nhận được chép từ sổ địa chỉ lúc tạo đơn, nên việc sửa sổ địa chỉ không làm thay đổi đơn cũ. Mỗi đơn có tối đa hai đánh giá, mỗi phía một đánh giá. Mỗi đánh giá do một tài khoản viết và nói về tài khoản còn lại.
+
+#fig(
+  [Sơ đồ thực thể quan hệ miền uy tín và vận hành],
+  spacing: (9mm, 11mm),
+  nent((2, 2), <v-staff>, [NHÂN VIÊN]),
+  ..attrs(<v-staff>, (90deg, 13mm, [Mã nhân viên], (key: true)), (70deg, 24mm, [Email]),
+    (110deg, 24mm, [Vai trò]), (5deg, 23mm, [Trạng thái])),
+  nrel((1, 1), <v-r-log>, [ghi]),
+  nent((0, 0), <v-audit>, [NHẬT KÝ \ KIỂM TOÁN]),
+  ..attrs(<v-audit>, (90deg, 13mm, [Mã], (key: true)), (130deg, 20mm, [Hành động]), (50deg, 20mm, [Đối tượng]),
+    (180deg, 22mm, [Chi tiết]), (0deg, 20mm, [Lúc])),
+  nrel((3, 1), <v-r-approve>, [duyệt]),
+  nent((4, 0), <v-approval>, [YÊU CẦU \ PHÊ DUYỆT]),
+  ..attrs(<v-approval>, (90deg, 13mm, [Mã], (key: true)), (50deg, 20mm, [Thao tác]),
+    (0deg, 24mm, [Trạng thái]), (-40deg, 24mm, [Quyết định lúc])),
+  nrel((1, 2), <v-r-decide>, [ra]),
+  nent((0, 2), <v-res>, [QUYẾT ĐỊNH \ XỬ LÝ]),
+  ..attrs(<v-res>, (180deg, 23mm, [Mã], (key: true)), (215deg, 20mm, [Kết quả]), (145deg, 20mm, [Lúc])),
+  nrel((0, 3), <v-r-close>, [đóng]),
+  nent((0, 4), <v-report>, [BÁO CÁO \ VI PHẠM]),
+  ..attrs(<v-report>, (180deg, 23mm, [Mã], (key: true)), (143deg, 22mm, [Lý do]), (215deg, 22mm, [Ghi chú]), (162deg, 35mm, [Rút lúc])),
+  nrel((0, 5), <v-r-about>, [bị báo cáo]),
+  nent((0, 6), <v-acc>, [TÀI KHOẢN]),
+  nrel((2, 3), <v-r-handle>, [xử lý]),
+  nent((2, 4), <v-ticket>, [PHIẾU HỖ TRỢ]),
+  ..attrs(<v-ticket>, (172deg, 22mm, [Mã phiếu], (key: true)), (145deg, 25mm, [Loại]), (45deg, 20mm, [Trạng thái]), (338deg, 24mm, [Mở lúc])),
+  nrel((1, 5), <v-r-send>, [gửi]),
+  nrel((3, 4), <v-r-claim>, [về]),
+  nent((4, 4), <v-order>, [ĐƠN COD]),
+  nrel((2, 5), <v-r-chat>, [trao đổi \ qua]),
+  nent((2, 6), <v-conv>, [CUỘC TRÒ CHUYỆN]),
+  nrel((3, 6), <v-r-has>, [phát sinh]),
+  nent((4, 6), <v-warn>, [CẢNH BÁO \ LỪA ĐẢO]),
+  ..attrs(<v-warn>, (90deg, 14mm, [Dấu hiệu], (multi: true)), (35deg, 22mm, [Bỏ qua lúc])),
+  nrel((2, 7.2), <v-r-warned>, [được \ cảnh báo]),
+
+  erd(<v-staff>, <v-r-log>, "0,N"), erd(<v-audit>, <v-r-log>, "1,1"),
+  erd(<v-staff>, <v-r-approve>, "0,N"), erd(<v-approval>, <v-r-approve>, "0,1"),
+  erd(<v-staff>, <v-r-decide>, "0,N"), erd(<v-res>, <v-r-decide>, "1,1"),
+  erd(<v-res>, <v-r-close>, "1,N"), erd(<v-report>, <v-r-close>, "0,1"),
+  erd(<v-report>, <v-r-about>, "1,1"), erd(<v-acc>, <v-r-about>, "0,N"),
+  erd(<v-staff>, <v-r-handle>, "0,N"), erd(<v-ticket>, <v-r-handle>, "0,1"),
+  erd(<v-acc>, <v-r-send>, "0,N"), erd(<v-ticket>, <v-r-send>, "1,1"),
+  erd(<v-ticket>, <v-r-claim>, "0,1"), erd(<v-order>, <v-r-claim>, "0,1"),
+  erd(<v-ticket>, <v-r-chat>, "1,1"), erd(<v-conv>, <v-r-chat>, "0,1"),
+  erd(<v-conv>, <v-r-has>, "0,2"), erd(<v-warn>, <v-r-has>, "1,1"),
+  edge(<v-acc>, (0, 7.2), <v-r-warned>, "-", stroke: 0.7pt + ink, label: card("0,N"), label-pos: 0% + 13pt,
+    label-side: right, label-sep: 2pt),
+  edge(<v-r-warned>, (4, 7.2), <v-warn>, "-", stroke: 0.7pt + ink, label: card("1,1"), label-pos: 100% - 13pt,
+    label-side: left, label-sep: 2pt),
+) <c3-erd-vh>
+
+@c3-erd-vh là miền uy tín và vận hành. Hệ thống không có bảng ca báo cáo riêng. Một ca báo cáo là tập các báo cáo chưa đóng về cùng một tài khoản. Nhân viên ra một quyết định xử lý, và quyết định này _đóng_ một hoặc nhiều báo cáo của ca. Mỗi phiếu hỗ trợ trao đổi qua một cuộc trò chuyện hỗ trợ riêng. Phiếu loại "chưa nhận được hàng" gắn với đơn COD liên quan. Cảnh báo lừa đảo được tạo cho từng thành viên trong một cuộc trò chuyện, nên mỗi cuộc trò chuyện có tối đa hai cảnh báo. Mọi thao tác của nhân viên được ghi vào nhật ký kiểm toán. Thao tác do trợ lý AI đề xuất cần một yêu cầu phê duyệt trước khi thực hiện.
+
+
+=== Phân loại thực thể
+
+Các thực thể được phân loại theo hai góc nhìn độc lập. Góc nhìn thứ nhất là vai trò nghiệp vụ, trình bày tại @c3-pl-vai-tro. Mỗi thực thể thuộc đúng một loại trong góc nhìn này. Góc nhìn thứ hai là cách dữ liệu thay đổi theo thời gian, trình bày tại @c3-pl-thoi-gian. Hai góc nhìn được tách thành hai bảng vì một thực thể được nhìn từ cả hai phía. Ví dụ, phiên trả giá là _giao dịch_ theo vai trò, nhưng là _trạng thái có vòng đời_ theo thời gian. Lịch sử của phiên không nằm trên chính phiên mà nằm ở thực thể bước trả giá, vốn chỉ được ghi thêm. Giá niêm yết lúc mở phiên lại là một _snapshot_ nằm trong phiên.
+
+#figure(
+  kind: table,
+  caption: [Phân loại thực thể theo vai trò nghiệp vụ],
+  table(
+    columns: (2.6cm, 1fr, 1fr),
+    align: (left + top, left + top, left + top),
+    table.header([Loại], [Thực thể], [Đặc điểm]),
+    [Tham chiếu], [Danh mục, Phường/xã], [Danh sách dùng chung do hệ thống quản lý. Người dùng chỉ chọn, không tạo. Ít thay đổi.],
+    [Chủ thể], [Tài khoản, Nhân viên, cùng thông tin thuộc về chủ thể: Danh tính, Phiên đăng nhập, Địa chỉ, Tài khoản hãng], [Bên tham gia hoạt động trên hệ thống và hồ sơ của họ. Tồn tại lâu dài và được các giao dịch tham chiếu tới.],
+    [Giao dịch], [Tin đăng, Gói đẩy tin, Thanh toán, Cuộc trò chuyện, Tin nhắn, Phiên trả giá, Bước trả giá, Đơn COD, Sự kiện vận đơn, Đánh giá, Cảnh báo lừa đảo, Báo cáo vi phạm, Quyết định xử lý, Phiếu hỗ trợ, Yêu cầu phê duyệt, Nhật ký kiểm toán], [Sự việc phát sinh khi các chủ thể hoạt động. Mỗi bản ghi gắn với một thời điểm và với trạng thái, số tiền hoặc nội dung trao đổi.],
+  ),
+) <c3-pl-vai-tro>
+
+#figure(
+  kind: table,
+  caption: [Phân loại dữ liệu theo bản chất thời gian],
+  table(
+    columns: (2.6cm, 1fr, 1fr),
+    align: (left + top, left + top, left + top),
+    table.header([Loại], [Thực thể hoặc thuộc tính], [Cách lưu]),
+    [Hiện trạng], [Tài khoản, Nhân viên, Danh tính, Địa chỉ, Tài khoản hãng, Danh mục, Phường/xã, Cuộc trò chuyện, Cảnh báo lừa đảo], [Ghi đè, chỉ giữ giá trị hiện tại. Thay đổi cần truy vết được ghi vào nhật ký kiểm toán.],
+    [Trạng thái có vòng đời], [Phiên đăng nhập, Tin đăng, Gói đẩy tin, Thanh toán, Tin nhắn, Phiên trả giá, Đơn COD, Đánh giá, Báo cáo vi phạm, Quyết định xử lý, Phiếu hỗ trợ, Yêu cầu phê duyệt], [Có tập trạng thái và quy tắc chuyển trạng thái. Mỗi mốc quan trọng có cột thời điểm riêng, như lúc gửi, lúc công khai, lúc rút.],
+    [Lịch sử chỉ ghi thêm], [Bước trả giá, Sự kiện vận đơn, Nhật ký kiểm toán], [Chỉ thêm bản ghi mới, không sửa và không xóa. Dùng để dựng lại diễn biến và đối chiếu khi có tranh chấp.],
+    [Snapshot], [Giá niêm yết lúc mở phiên, giá đã chốt, người nhận và nơi lấy hàng trên đơn COD, giá lúc lưu tin], [Giá trị được chép tại thời điểm giao dịch. Không đổi khi dữ liệu nguồn đổi.],
+  ),
+) <c3-pl-thoi-gian>
+
+=== Nguyên tắc ghi dữ liệu
 
 Thiết kế dữ liệu tuân theo bốn nguyên tắc. Thứ nhất, mỗi giao dịch cơ sở dữ liệu chỉ bao gồm một aggregate, như tài khoản, tin đăng hoặc phiên trả giá, cùng sự kiện và bản ghi nhật ký kiểm toán của thay đổi đó. Thứ hai, mỗi bản ghi aggregate có mã phiên bản của bản ghi. Thao tác lưu chỉ thành công nếu bản ghi chưa bị cập nhật bởi thao tác khác. Nếu dữ liệu đã thay đổi, thao tác lưu bị từ chối và trả thông báo thay vì ghi đè (NFR-CONC-01) [8]. Hạn mức liên quan đến nhiều bản ghi được kiểm tra dưới khóa theo tài khoản. Thứ ba, mỗi bản ghi được tạo có idempotency key được bảo đảm bằng ràng buộc duy nhất. Khóa này được lấy từ yêu cầu của ứng dụng hoặc mã sinh ở bước trước của quy trình (NFR-IDEM-01). Thứ tư, các quy tắc có thể biểu diễn ở mức một bản ghi cũng được thiết lập thành ràng buộc trong cơ sở dữ liệu.
 

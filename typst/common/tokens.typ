@@ -152,9 +152,53 @@
         box(scale(x: s2 * 100%, y: s2 * 100%, reflow: true, khung)))))
   }))
 
-// Thực thể ERD (ký hiệu chân quạ): #nent((0,0), <e-order>, [ORDER])
-#let nent(p, nm, title) = node(p, text(size: 8.5pt, title),
-                               fill: white, stroke: 1pt + blue-s, name: nm)
+// Thực thể ERD (hình chữ nhật): #nent((0,0), <e-order>, [ORDER])
+// `weak: true` vẽ viền đôi cho thực thể yếu.
+#let nent(p, nm, title, weak: false, ..a) = node(p, text(size: 8.5pt, title),
+                               fill: white, stroke: 1pt + blue-s, name: nm, corner-radius: 0pt,
+                               extrude: if weak { (-2.5, 0) } else { (0,) }, ..a)
+
+// ---- ERD theo ký hiệu Chen ------------------------------------
+// Thực thể là nent, quan hệ là hình thoi ghi động từ (nrel), thuộc tính là
+// elip (nattr): khóa chính gạch chân, khóa riêng phần của thực thể yếu gạch
+// đứt, thuộc tính đa trị viền đôi. Bản số (min,max) ghi ở đầu cạnh sát thực
+// thể: erd(<thực thể>, <quan hệ>, "0,N"). Nét đứt là liên kết logic, không
+// có khóa ngoại.
+#let nrel(p, nm, label, weak: false, ..a) = node(p, align(center, text(size: 7.2pt, label)),
+  shape: diamond, fill: white, stroke: 0.9pt + blue-s, inset: 0pt, name: nm,
+  width: 19mm, height: 9.5mm,
+  extrude: if weak { (-2.5, 0) } else { (0,) }, ..a)
+#let nattr(p, label, key: false, partial: false, multi: false, ..a) = node(p,
+  box(inset: (x: 3.2pt, y: 1.6pt), text(size: 7pt,
+    if key { underline(offset: 1.6pt, label) }
+    else if partial { underline(offset: 1.6pt, stroke: (thickness: 0.5pt, dash: "dashed"), label) }
+    else { label })),
+  shape: fletcher.shapes.ellipse, fill: white, stroke: 0.7pt + blue-s, inset: 2pt,
+  extrude: if multi { (-2, 0) } else { (0,) }, ..a)
+#let card(t) = text(size: 6.8pt, "(" + t + ")")
+#let erd(ent, rel, c, pos: 0% + 13pt, side: left, logic: false, ..a) = edge(ent, rel, "-",
+  stroke: (paint: ink, thickness: 0.7pt, dash: if logic { "dashed" } else { none }),
+  label: card(c), label-pos: pos, label-side: side, label-sep: 2pt, label-fill: false, ..a)
+// Cạnh thực thể – thuộc tính, nét mảnh, không nhãn.
+#let eattr(a, b, ..x) = edge(a, b, "-", stroke: 0.5pt + muted, ..x)
+// Các thuộc tính quanh một thực thể hay quan hệ, mỗi thuộc tính là
+// (góc, khoảng cách, tên) hoặc (góc, khoảng cách, tên, (key: true, …)).
+// Góc 0deg ở bên phải, tăng ngược chiều kim đồng hồ.
+#let attrs(owner, ..items) = {
+  let out = ()
+  for (i, it) in items.pos().enumerate() {
+    let opts = if it.len() > 3 { it.at(3) } else { (:) }
+    let nm = label(str(owner) + "-a" + str(i))
+    out.push(nattr((rel: (it.at(0), it.at(1)), to: owner), it.at(2), name: nm, ..opts))
+    out.push(eattr(owner, nm))
+  }
+  out
+}
+// Quan hệ đệ quy: hai cạnh cong từ cùng một thực thể, mỗi cạnh một vai.
+#let erd2(ent, rel, c1, c2, bend: 25deg, pos: 0% + 22pt) = (
+  erd(ent, rel, c1, bend: bend, pos: pos),
+  erd(ent, rel, c2, bend: -bend, side: right, pos: pos),
+)
 
 // ---- Vùng ngữ cảnh cho BẢN ĐỒ NGỮ CẢNH GIỚI HẠN ----------
 // Mỗi vùng là một ngữ cảnh giới hạn: ngăn trên ghi tên ngữ cảnh, ngăn dưới liệt kê
