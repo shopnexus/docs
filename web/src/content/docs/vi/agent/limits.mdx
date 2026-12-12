@@ -32,7 +32,7 @@ Ngân sách đã hết không được kiểm ở đây: nó kết thúc lượt
 
 | Giới hạn | Mặc định | Khi vượt |
 |---|---|---|
-| Thời hạn của một đoạn (`limits.deadline_s`, 10 tới 300) | 60 giây | `TIMED_OUT`; các bước và lần gọi tool đã có vẫn giữ |
+| Thời hạn của một đoạn, chung cho mọi agent | 30 phút | `TIMED_OUT`; các bước và lần gọi tool đã có vẫn giữ |
 | Số lần gọi model mỗi đoạn (`max_model_calls`) | 40 | `FAILED`, `agent_limit` |
 | Token đầu ra mỗi lần gọi model (`max_tokens`) | 4096 | câu trả lời của lần gọi đó bị cắt |
 | Một kết quả tool giữ trong ngữ cảnh | 20 000 ký tự | phần còn lại đọc theo trang qua tool `read_output` |

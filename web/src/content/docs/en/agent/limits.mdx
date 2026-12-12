@@ -33,7 +33,7 @@ A rate limit refusal is recorded, and the AI settings count them. A spent budget
 
 | Limit | Default | When reached |
 |---|---|---|
-| The turn's deadline, the agent's limit from 10 to 300 seconds | 60 seconds | The turn ends `timed_out`; the finished steps stay. <Req id="NFR-PERF-02" /> |
+| The turn's deadline, the same for every agent | 30 minutes | The turn ends `timed_out`; the finished steps stay. <Req id="NFR-PERF-02" /> |
 | A command's timeout | 120 seconds, unless the model sets one | The command goes on in the background as a job; the model reads what it printed so far and goes on, and the job's end comes as a notice. |
 | The same commands giving the same results | 3 steps in a row | The turn ends `failed` with the stop reason `loop`. |
 | The model's output token limit | the agent's, else the model's | The answer is cut; it is stored, and the stop reason is `length`. |
