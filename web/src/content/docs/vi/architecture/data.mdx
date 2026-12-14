@@ -87,3 +87,14 @@ Pool của server giữ 20 kết nối, và câu lệnh chạy quá 10 giây b�
 Schema là chuỗi file SQL đánh số, mỗi file chạy một lần trong transaction riêng, theo thứ tự version. File đã chạy ở bất cứ đâu thì không bao giờ sửa, kể cả comment; sai thì sửa bằng một file mới, và migrator dừng lại khi checksum cho thấy một file bị đổi. Số bị nhảy cóc không sao, số nhỏ hơn tới sau số lớn hơn khi hai nhánh merge cũng không sao; chỉ hai file trùng số mới bị từ chối.
 
 Cùng một bộ migration chạy ở stack local và trong cụm máy chủ, nên role, grant, extension và dữ liệu seed nằm ở đó. Server không chịu khởi động khi còn migration chưa chạy. Không cột nào đặt tên trùng từ khóa SQL, và một linter kiểm tra việc đó.
+
+### Expand và contract
+
+Trong cụm máy chủ, phiên bản server cũ chạy tiếp trong lúc các invocation Restate của nó kết thúc, nên có một khoảng thời gian code cũ chạy trên schema mới. Vì vậy một thay đổi được tách làm hai, cả hai viết cùng lúc với code:
+
+- File **expand** (`migrations/`) chỉ thêm: cột cho phép null hoặc có default, bảng, index, `CHECK ... NOT VALID`, trigger giữ cột cũ và cột mới khớp nhau. Nó chạy trước khi server mới khởi động, và phiên bản đứng trước vẫn phải chạy được trên kết quả. Vì thế rollback server về phiên bản đó không tốn gì.
+- File **contract** (`migrations/contract/`) xóa những gì code mới không còn dùng: cột cũ, trigger, `SET NOT NULL` sau khi check đã được validate. File này không bắt buộc.
+
+Mỗi process server giữ một dòng trong `server_processes`, ghi các file contract mà binary của nó mang theo, cập nhật mỗi 30 giây và xóa khi process dừng; dòng im lặng quá 2 phút coi như process đã mất. Cứ 30 giây mỗi server chạy các contract còn chờ theo thứ tự, dưới khóa migration, và dừng ở contract đầu tiên mà một process còn sống không có. Như vậy contract chờ mọi build cũ hơn, kể cả phiên bản đang chạy nốt invocation hay pod còn đang giao event, rồi tự chạy khi chúng đã tắt. Ở stack local, container cũ tắt ngay khi container mới khởi động, nên contract chạy trong vòng một phút. Contract lỗi thì rollback và được thử lại ở vòng sau; nó không bao giờ chặn server khởi động. Sau khi contract đã chạy, không thể rollback về phiên bản còn dùng thứ nó đã xóa.
+
+Mỗi file chạy với lock timeout 3 giây và được thử tối đa năm lần, nên migration đang chờ một bảng bận không làm mọi truy vấn khác xếp hàng sau nó. File có dòng đầu là `-- migrate: no-transaction` chạy ngoài transaction, dành cho `CREATE INDEX CONCURRENTLY` hoặc khối `DO` commit theo từng lô. File đó chỉ có một câu lệnh và phải chạy lại được; index bị bỏ lại ở trạng thái invalid sau một lần build concurrent thất bại sẽ bị xóa trước khi file chạy. Trong CI, squawk kiểm tra mọi file mới: file expand không được xóa, đổi tên, hay thêm cột not null không có default, còn file contract thì được xóa.

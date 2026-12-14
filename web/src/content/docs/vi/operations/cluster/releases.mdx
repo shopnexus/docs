@@ -186,7 +186,7 @@ Prod chạy ba pod server cho mỗi phiên bản. Bạn sẽ thấy ReplicaSet m
 Một bản phát hành cũng đưa ra mọi thay đổi ở `infra/` đã vào `main` kể từ bản trước, vì `stack-prod` chuyển sang tag mới của repo umbrella, cùng một lần chạy mới của các job migration.
 
 <Callout type="warning" title="Migration chạy trước">
-Job `migrate` áp các migration của phiên bản mới trong lúc các pod server cũ vẫn phục vụ request, và rollback không hoàn tác chúng. Một migration phải chạy được với phiên bản đứng trước nó, và API giữ tương thích ngược: thêm field hoặc endpoint trước, chuyển các client sang dùng nó, rồi gỡ cái cũ ở một bản phát hành sau.
+Job `migrate` áp các migration expand của phiên bản mới trong lúc các pod server cũ vẫn phục vụ request, và rollback không hoàn tác chúng. Một migration expand phải chạy được với phiên bản đứng trước nó; những gì code cũ cần thì được xóa bằng một migration contract, mà server chỉ chạy khi không còn build cũ nào đang chạy ([Expand và contract](/vi/architecture/data#expand-và-contract)). API giữ tương thích ngược: thêm field hoặc endpoint trước, chuyển các client sang dùng nó, rồi gỡ cái cũ ở một bản phát hành sau.
 </Callout>
 
 <Callout type="note" title="Bản phát hành đầu tiên">
@@ -280,7 +280,7 @@ Mở `https://argocd.<tên miền prod>`, nằm sau bước đăng nhập của 
 - `main` luôn phát hành được: những gì đã merge đều đã chạy trên dev và đưa ra được.
 - Đọc `infra/release-plan.sh` trước khi chạy workflow Release.
 - Các dòng prod trong `values-prod.yaml` và `stacks.yaml` chỉ đổi qua một bản phát hành hoặc qua việc revert một bản.
-- Mọi migration chạy được với phiên bản server đứng trước nó.
+- Mọi migration expand chạy được với phiên bản server đứng trước nó; việc xóa nằm trong migration contract.
 - Mọi thay đổi cho cluster đi qua git. Sửa tay bị self-heal hoàn lại.
 </KeyRules>
 

@@ -186,7 +186,7 @@ Prod runs three server pods per version. You should see the new ReplicaSet at 3/
 A release also ships every change to `infra/` that reached `main` since the last one, because `stack-prod` moves to the new umbrella tag, and a fresh run of the migration jobs.
 
 <Callout type="warning" title="Migrations run first">
-The `migrate` Job applies the new version's migrations while the old server pods still serve traffic, and a rollback does not undo them. A migration has to work with the version before it, and the API stays backward compatible: add a field or an endpoint first, move the clients to it, and remove the old one in a later release.
+The `migrate` Job applies the new version's expand migrations while the old server pods still serve traffic, and a rollback does not undo them. An expand migration has to work with the version before it; what the old code needs is dropped by a contract migration, which the servers apply only once no older build is running ([Expand and contract](/en/architecture/data#expand-and-contract)). The API stays backward compatible: add a field or an endpoint first, move the clients to it, and remove the old one in a later release.
 </Callout>
 
 <Callout type="note" title="First release">
@@ -280,7 +280,7 @@ Open `https://argocd.<prod domain>`, behind the console's sign-in, or forward it
 - `main` is always releasable: whatever is merged has run on dev and can ship.
 - Read `infra/release-plan.sh` before you run the Release workflow.
 - The prod lines of `values-prod.yaml` and `stacks.yaml` change by a release or by the revert of one.
-- Every migration works with the server version before it.
+- Every expand migration works with the server version before it; drops go in a contract migration.
 - A change to the cluster goes through git. A hand edit is reverted by self-heal.
 </KeyRules>
 
