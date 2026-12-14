@@ -1,13 +1,13 @@
 ---
 title: Testing
-description: The server's test stack, the kinds of tests and what each proves, how to run them, what CI checks, and how the Android app is checked.
+description: The server's test stack, the kinds of tests and what each proves, how to run them, what runs before a push and in CI, and how the Android app is checked.
 group: Operations
 order: 5
 groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 5
-updated: 2026-12-09
+updated: 2026-12-14
 related: ["/en/operations/local-stack", "/en/architecture/durable-flows", "/en/architecture/data"]
 ---
 
@@ -91,6 +91,22 @@ The umbrella adds cross-repo checks:
 - the API contract job checks that the website's generated types match the server's OpenAPI at the pinned commits;
 - the infra job runs `infra/check.sh`, which lints and renders the chart for each stack, runs its unit tests and checks that Compose and the chart agree, and then the Go tests in `infra/`;
 - `make trace`, run by hand, checks that server code, tests, OpenAPI and the docs name only requirement IDs that exist, and `make i18n` checks the products' wording.
+
+## Before a push
+
+Each repo keeps a pre-push hook in `.githooks/`. `make hooks` in the umbrella turns it on there and in every submodule; in a single clone, `git config core.hooksPath .githooks` does the same.
+
+The hook first runs gitleaks on the commits the push adds: a secret that reached GitHub has leaked, whatever is force-pushed after. It then checks out the pushed commit in a throwaway worktree, so uncommitted work and ignored files such as scratch code in `tmp/` play no part, and runs the static half of that repo's CI check for the paths the push changes:
+
+| Repo | Checks |
+|---|---|
+| server | golangci-lint at the version CI pins, `go vet`, sqlfluff on the migrations the push adds |
+| clients | oxlint and the type check for the console, `astro check` for the website, Spotless and detekt for the app |
+| docs | Biome and `astro check` |
+| den | golangci-lint at the version CI pins, `go vet` |
+| umbrella | `infra/check.sh`, with `server` and `agent` at the commits the push points them to |
+
+Every repo also runs actionlint when a workflow changes. Tests stay in CI and `make test`, since they need the test stack or take minutes. A push takes 10 to 40 seconds longer. The app's check needs `JAVA_HOME` set to a JDK 21. `git push --no-verify` skips the hook once.
 
 ## Android app
 

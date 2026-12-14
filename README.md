@@ -18,3 +18,5 @@ make all
 ```
 
 Các mã yêu cầu và thông tin truy vết được dùng chung giữa báo cáo và website tài liệu.
+
+Chạy `git config core.hooksPath .githooks` một lần sau khi clone: trước mỗi lần push, hook chạy gitleaks, Biome và `astro check` trên commit được push.
