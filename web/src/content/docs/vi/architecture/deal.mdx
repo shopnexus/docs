@@ -57,7 +57,7 @@ Hai người có thể đi lượt cùng lúc. Lần lưu thua nhận `deal_chan
 
 ## Lượt, event và cuộc trò chuyện
 
-Mỗi lần lưu ghi deal, đơn của nó, các lượt mới trong `deal_moves` và một event `deal.moved` trong cùng một transaction. Màn deal liệt kê mọi lượt từ cũ tới mới. Thay đổi của đơn không có event riêng: chúng đi kèm `deal.moved` dưới dạng lượt, và chat cùng notification đọc chúng.
+Mỗi lần lưu ghi deal, đơn của nó, các lượt mới trong `deal.moves` và một event `deal.moved` trong cùng một transaction. Màn deal liệt kê mọi lượt từ cũ tới mới. Thay đổi của đơn không có event riêng: chúng đi kèm `deal.moved` dưới dạng lượt, và chat cùng notification đọc chúng.
 
 Mọi lượt do người dùng đi và mọi bước của đơn, dù ai làm, đều thành một tin nhắn deal trong cuộc trò chuyện của cặp đó. Một worker của chat đọc các lượt được nêu trong mỗi `deal.moved` và đăng một tin nhắn cho mỗi lượt. Tin nhắn lấy ID và thời điểm của lượt, nên event được giao lại không ghi tin nhắn thứ hai, và event tới muộn vẫn nằm đúng chỗ trong cuộc trò chuyện. Lượt của một bên do tài khoản của bên đó gửi, lượt của hệ thống do ShopNexus gửi. Lượt nào chat không đặt được thì việc đó dừng hẳn, vì thử lại cũng không đặt được.
 

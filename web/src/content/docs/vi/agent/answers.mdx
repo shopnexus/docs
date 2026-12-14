@@ -58,6 +58,6 @@ Mỗi nguồn giữ tối đa bốn dữ kiện (trạng thái, giá, ngày, s�
 
 ## Skill
 
-Skill là một prompt được lưu, có tên, một slug không trùng và tối đa 20 biến, nằm trong `agent_skills` và dùng chung cho mọi điều phối viên. Tên dài từ 1 tới 80 ký tự, prompt dài tối đa 8000 ký tự. Gõ `/` trong ô hỏi để xem danh sách skill; prompt của skill được thêm vào system prompt của lượt đó.
+Skill là một prompt được lưu, có tên, một slug không trùng và tối đa 20 biến, nằm trong `agent.skills` và dùng chung cho mọi điều phối viên. Tên dài từ 1 tới 80 ký tự, prompt dài tối đa 8000 ký tự. Gõ `/` trong ô hỏi để xem danh sách skill; prompt của skill được thêm vào system prompt của lượt đó.
 
 Điều phối viên chỉ sửa hay xóa được skill do mình tạo (nếu không thì nhận `403 agent_forbidden`); quản trị viên sửa được mọi skill. Mỗi lần sửa mang theo phiên bản mà nó bắt đầu từ đó, nên hai người sửa cùng một skill không ghi đè lên nhau: lần lưu sau nhận `409 try_again`, và lưu vào một skill đã bị xóa thì nhận `404`.

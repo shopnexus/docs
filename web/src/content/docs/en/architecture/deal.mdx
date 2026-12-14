@@ -58,7 +58,7 @@ Two people can move at once. The save that loses is `deal_changed`, where other 
 
 ## Moves, events and the thread
 
-Each save writes the deal, its order, its new moves in `deal_moves` and one `deal.moved` event in a single transaction. The deal view lists every move oldest first. Order changes have no event of their own: they ride on `deal.moved` as moves, which chat and notification read.
+Each save writes the deal, its order, its new moves in `deal.moves` and one `deal.moved` event in a single transaction. The deal view lists every move oldest first. Order changes have no event of their own: they ride on `deal.moved` as moves, which chat and notification read.
 
 Every move a person makes and every order step, whoever made it, becomes a deal message in the pair's conversation. A chat worker reads the moves named in each `deal.moved` and posts one message per move. The message takes the move's ID and time, so a redelivered event writes no second message, and a late event still lands in the right place in the thread. A side's move is sent by that side's account, a system move by ShopNexus. A move chat cannot place ends the work for good, since no retry would place it.
 
