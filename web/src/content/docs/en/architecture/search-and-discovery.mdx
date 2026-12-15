@@ -64,6 +64,8 @@ A guest's first page carries `preview_chips`: the chips of a cached answer for t
 
 A guest's address may run 2 searches with `q` a second, in bursts of 30, then gets 429 `rate_limited`. Browsing, `like` and category pages are not limited, since they reach no paid model.
 
+A search with words that is the same for everyone (no hides or blocks of the viewer, no query vectors, no radius or `nearest` sort) is kept for a minute by each server process, up to 10,000 searches: the guests' searches and the raw words of signed-in people without hides or blocks. A listing put on sale shows in them within that minute. A listing that leaves sale drops out at once, since the cards keep active listings only.
+
 ## Ranking
 
 BM25 scores the phrases. A matching short title scores about 1 to 7 points, and the boosts are in the same points:
