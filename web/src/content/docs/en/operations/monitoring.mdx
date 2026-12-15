@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-15
 related: ["/en/operations/local-stack", "/en/operations/cluster/llm-gateway", "/en/architecture/console", "/en/api/errors"]
 ---
 
@@ -46,6 +46,7 @@ Metrics are exported every 10 seconds. Each process exports under its own instan
 | `http.client.request.duration` | calls the server makes, by host, method and status, or the error when no answer came |
 | `restate.invocation.duration` | Restate handler attempts, by service and handler |
 | `db.client.connection.*` | the database pool: in use, idle, open, maximum and time spent waiting for a connection |
+| `contracts.pending`, `contracts.holding` | contract files the process's build has that have not run, and the live processes whose build lacks the next one; see [expand and contract](/en/architecture/data#expand-and-contract) |
 | runtime and container | CPU and memory against the container's limits, goroutines, heap and scheduler wait |
 | business counters | sign-ins by result, codes sent, reused refresh tokens, events handed to Restate |
 | inventory gauges | what the marketplace holds now; see below |
@@ -115,7 +116,7 @@ The dashboards and alert rules are one set of files in `infra/stack/grafana`. Th
 
 | Dashboard | What it answers |
 |---|---|
-| Server | Is the server near its CPU, memory or pool limits, and how many requests does the rate limit turn away? Which routes, outgoing hosts, Restate handlers and SQL statements are slow or failing? How are sign-ins, codes and events going, and what are the latest warnings? |
+| Server | Is the server near its CPU, memory or pool limits, and how many requests does the rate limit turn away? After a deploy, has the old version drained from Restate, and has its contract run? Which routes, outgoing hosts, Restate handlers and SQL statements are slow or failing? How are sign-ins, codes and events going, and what are the latest warnings? |
 | Marketplace | How much is on sale, sold and published in the range, how many orders are shipping, how much waits for staff, and how many people go from search to sale? It reads the inventory gauges, the events handed to Restate and the search requests and clicks. |
 | Users | Who is online now, signed in or not, from which app and country, and how much traffic is bots? It counts from the access lines in Loki. |
 | Clients | How fast do website pages load (LCP, INP, CLS), which script errors happen, how long app calls take by network, and which result positions get clicked? |
@@ -131,6 +132,7 @@ Grafana evaluates the alert rules in every stack. The dev stack sends them to a 
 | API 5xx | more than 2% of API requests fail with a 5xx over 5 minutes |
 | API slow | API p95 is over 2 s for 10 minutes |
 | Server silent | no server process sent metrics for 5 minutes |
+| Contract held | a contract file has not run for 12 hours: an old version still draining holds it, or it fails |
 | External calls failing | more than 20% of calls to one host fail over 5 minutes |
 | Many failed sign-ins | more than 30 failed sign-ins in 15 minutes |
 | Refresh token reused | any rotated refresh token is used again |
