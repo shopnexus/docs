@@ -112,7 +112,7 @@ Query text vectors are cached by the embedding model and the normalized text, an
 
 ## Filters and position
 
-- `province` keeps listings whose commune is in that province. An unknown code is 400 `invalid_province`. The index holds no province, so this filter runs beside the index query and is slower on large browses.
+- `province` keeps listings whose commune is in that province. An unknown code is 400 `invalid_province`. The index holds each listing's commune, so a word search matches the province's communes inside the index; the searches past the index filter by commune beside it.
 - `seller` keeps one seller's listings, for the website's search of a seller page. Such a search keeps no history entry and cannot be watched.
 - The searcher sends `near_lat` and `near_lng`, or `near_commune`. Neither is stored or logged. `distance_km` is whole kilometres, truncated, with 0 meaning under 1 km. `radius_km` is 1 to 200. `nearest` and `nearby` take 50 when it is absent; they, and any `radius_km`, need a position, else `position_required`.
 - A listing's point is the seller's GPS blurred (a random offset of up to 500 m, then a grid of about 1 km), or its commune's point. The exact point reaches no row or log.
