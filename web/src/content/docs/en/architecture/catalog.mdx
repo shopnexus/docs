@@ -38,7 +38,7 @@ Specs are keyed because some names mean different things by category: "K√≠ch th∆
 
 ## Regions
 
-Regions are the 34 provinces and 3,321 communes after the 2025 merger, each commune with one point. `GET /v1/regions` lists the provinces and `GET /v1/regions/{province_code}/communes` a province's communes.
+Regions are the 34 provinces and 3,321 communes after the 2025 merger, each commune with one point. `GET /v1/regions` lists the provinces and `GET /v1/regions/{province_code}/communes` a province's communes. Only migrations change them, so each server process keeps every commune it has read, with its province, for an hour, and the cards and listing views name places from there.
 
 A listing stores its commune and one point, which distance is measured from. When the app sends the seller's GPS, the server blurs it at once and keeps it only within 30 km of the chosen commune's point (else `invalid_listing` on `gps`). Without GPS the point is the commune's; an edit that changes the commune and sends no GPS moves the point to the new commune. See [Search and discovery](/en/architecture/search-and-discovery#filters-and-position).
 

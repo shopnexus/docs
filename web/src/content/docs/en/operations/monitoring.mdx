@@ -73,6 +73,15 @@ A gauge runs its query at most once a minute and repeats its last answer in betw
 
 There is no gauge of recent chat messages, because messages have no index on their creation time.
 
+## Profiles
+
+Each server process serves Go's profiles on `127.0.0.1:6060`, never on the pod's address. To take a 30-second CPU profile from a pod:
+
+```sh
+kubectl -n shopnexus-dev port-forward pod/<server pod> 6060:6060
+go tool pprof -http=: 'http://localhost:6060/debug/pprof/profile?seconds=30'
+```
+
 ## Client events
 
 `POST /v1/client-events` takes a batch of up to 50 events from the website or the Android app. Anyone may call it. It keeps no rows: each event becomes a metric and sometimes a log line. Its rate limit tier, `telemetry`, lets one client address send 2 batches a second with bursts of 60. The website's server forwards the buyer's address, so its batches count per buyer.
