@@ -7,6 +7,7 @@ import { unified } from "unified";
 import { glossary } from "../../data/glossary";
 import { withBase } from "../base";
 import { type Lang, STRINGS } from "../i18n";
+import { schemaMarkdown } from "../schema";
 
 // Turns a page's MDX into plain Markdown a reader or a model can grep: components become
 // text, lists and quotes, and site links gain the base.
@@ -191,6 +192,8 @@ function component(node: JsxNode, lang: Lang): Node[] {
       return md(`![${str(a.alt)}](${withBase(str(a.src))})${a.caption ? `\n\n_${str(a.caption)}_` : ""}`);
     case "Glossary":
       return md(glossary.map((g) => `- **${g[lang].term}**: ${g[lang].definition}`).join("\n"));
+    case "SchemaExplorer":
+      return md(schemaMarkdown());
     // Generated or interactive parts have no text of their own.
     case "ReqTable":
     case "UseCases":

@@ -1,0 +1,260 @@
+---
+import riIcons from "@iconify-json/ri/icons.json";
+import { Icon } from "astro-icon/components";
+import { type Card, type Column, HEAD, layouts, ROW, shortType } from "../../lib/schema";
+import "../../styles/schema.css";
+
+/**
+ * The database schema as one diagram per Postgres schema: tables with their columns,
+ * foreign keys as lines, other schemas' tables as small cards. Laid out at build time
+ * (src/lib/schema.ts); the client script only pans, zooms and selects.
+ */
+
+const all = await layouts();
+const tableCount = all.reduce((n, l) => n + l.schema.tables.length, 0);
+const icons = riIcons as { icons: Record<string, { body: string }> };
+const SPRITE = { key: "key-2-line", link: "link", unique: "fingerprint-line", table: "table-line", view: "eye-line", out: "arrow-right-up-line" };
+
+const fkCols = (c: Card) => new Set(c.table?.foreignKeys.flatMap((f) => f.columns) ?? []);
+const cols = (c: Card): Column[] => c.table?.columns ?? c.view?.columns ?? [];
+const rowIcon = (col: Column, fks: Set<string>) =>
+  col.pk ? "key" : fks.has(col.name) ? "link" : col.unique ? "unique" : undefined;
+const fkOf = (c: Card, col: string) => c.table?.foreignKeys.find((f) => f.columns.includes(col));
+const nonDefault = (d: string | null) => (d && !d.startsWith("nextval(") ? d : "");
+---
+
+<div class="erd" data-erd>
+  <svg width="0" height="0" class="erd-sprite" aria-hidden="true">
+    {
+      Object.entries(SPRITE).map(([id, name]) => (
+        <symbol id={`erd-${id}`} viewBox="0 0 24 24" set:html={icons.icons[name]?.body ?? ""} />
+      ))
+    }
+  </svg>
+
+  <aside class="erd-rail" aria-label="Schemas">
+    <div class="erd-rail-head">
+      <span class="erd-rail-ico"><Icon name="ri:database-2-line" width="18" height="18" aria-hidden="true" /></span>
+      <div>
+        <h1 class="erd-title">Database schema</h1>
+        <p class="erd-sub">{all.length} schemas · {tableCount} tables</p>
+      </div>
+    </div>
+    <label class="erd-search">
+      <Icon name="ri:search-line" width="16" height="16" aria-hidden="true" />
+      <input type="search" placeholder="Find a table or column" autocomplete="off" spellcheck="false" data-erd-search />
+    </label>
+    <select class="erd-select" aria-label="Schema" data-erd-select>
+      {all.map((l) => <option value={l.schema.name}>{l.schema.name} ({l.schema.tables.length})</option>)}
+    </select>
+    <ol class="erd-results" data-erd-results hidden></ol>
+    <nav class="erd-nav" data-erd-nav>
+      {
+        all.map((l) => (
+          <a href={`#${l.schema.name}`} class="erd-nav-item" data-schema={l.schema.name}>
+            <span>{l.schema.name}</span>
+            <span class="erd-count">{l.schema.tables.length + l.schema.views.length}</span>
+          </a>
+        ))
+      }
+    </nav>
+    <p class="erd-rail-note">
+      Generated from the migrations. A module reads another's data only through that owner's views.
+    </p>
+  </aside>
+
+  <div class="erd-stage" data-erd-stage tabindex="0" aria-label="Schema diagram. Drag to pan, scroll to zoom.">
+    {
+      all.map((l) => (
+        <div
+          class="erd-world"
+          data-world={l.schema.name}
+          data-w={l.width}
+          data-h={l.height}
+          style={`width:${l.width}px;height:${l.height}px`}
+          hidden
+        >
+          <svg class="erd-edges" width={l.width} height={l.height} viewBox={`0 0 ${l.width} ${l.height}`} aria-hidden="true">
+            {l.edges.map((e) => (
+              <path d={e.d} class={`erd-edge is-${e.kind}`} data-from={e.from} data-to={e.to} data-col={e.column} />
+            ))}
+          </svg>
+          {l.cards.map((c) => {
+            const fks = fkCols(c);
+            if (c.kind === "ref")
+              return (
+                <button
+                  type="button"
+                  class="erd-card is-ref"
+                  data-card={c.id}
+                  data-goto={c.ref}
+                  style={`left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`}
+                  title={`Open ${c.ref}`}
+                >
+                  <span class="erd-ref-schema">{c.schema}.</span>
+                  <span class="erd-ref-name">{c.name}</span>
+                  <svg class="erd-ico"><use href="#erd-out" /></svg>
+                </button>
+              );
+            return (
+              <div
+                class={`erd-card is-${c.kind}`}
+                data-card={c.id}
+                style={`left:${c.x}px;top:${c.y}px;width:${c.w}px;--head:${HEAD}px;--row:${ROW}px`}
+                role="button"
+                tabindex="-1"
+              >
+                <div class="erd-head">
+                  <svg class="erd-ico"><use href={c.kind === "view" ? "#erd-view" : "#erd-table"} /></svg>
+                  <span class="erd-name">{c.name}</span>
+                  {c.kind === "view" && <span class="erd-badge">view</span>}
+                  {c.table?.partitioned && <span class="erd-badge">partitioned</span>}
+                </div>
+                {cols(c).map((col) => {
+                  const ico = rowIcon(col, fks);
+                  return (
+                    <div class={`erd-row${col.pk ? " is-pk" : ""}${fks.has(col.name) ? " is-fk" : ""}`} data-col={col.name}>
+                      <span class="erd-row-ico">{ico && <svg class="erd-ico"><use href={`#erd-${ico}`} /></svg>}</span>
+                      <span class="erd-col">{col.name}</span>
+                      <span class="erd-type">
+                        {shortType(col.type)}
+                        {col.nullable && <span class="erd-null">?</span>}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      ))
+    }
+
+    <div class="erd-tools" role="toolbar" aria-label="Zoom">
+      <button type="button" data-zoom="out" aria-label="Zoom out"><Icon name="ri:zoom-out-line" width="17" height="17" /></button>
+      <button type="button" class="erd-zoom" data-zoom="reset" aria-label="Zoom to 100%" data-erd-zoom>100%</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in"><Icon name="ri:zoom-in-line" width="17" height="17" /></button>
+      <span class="erd-tools-sep" aria-hidden="true"></span>
+      <button type="button" data-zoom="fit" aria-label="Fit to screen"><Icon name="ri:focus-3-line" width="17" height="17" /></button>
+    </div>
+
+    <ul class="erd-legend" aria-label="Legend">
+      <li><svg class="erd-ico is-key"><use href="#erd-key" /></svg>Primary key</li>
+      <li><svg class="erd-ico"><use href="#erd-link" /></svg>Foreign key</li>
+      <li><svg class="erd-ico"><use href="#erd-unique" /></svg>Unique</li>
+      <li><span class="erd-null">?</span>Nullable</li>
+      <li><span class="erd-dash" aria-hidden="true"></span>Other schema or view</li>
+    </ul>
+
+    <aside class="erd-drawer" data-erd-drawer hidden aria-label="Table details">
+      <button type="button" class="erd-drawer-close" data-erd-close aria-label="Close">
+        <Icon name="ri:close-line" width="18" height="18" />
+      </button>
+      {
+        all.flatMap((l) =>
+          l.cards
+            .filter((c) => c.kind !== "ref")
+            .map((c) => {
+              const t = c.table;
+              const local = l.schema.tables
+                .filter((o) => o.foreignKeys.some((f) => f.ref === c.id))
+                .map((o) => `${l.schema.name}.${o.name}`)
+                .filter((id) => id !== c.id);
+              const referrers = [...local, ...(l.referencedBy.get(c.id) ?? [])];
+              const constraints = t?.constraints ?? [];
+              const indexes = t?.indexes ?? [];
+              return (
+                <section class="erd-detail" data-detail={c.id} hidden>
+                  <p class="erd-detail-schema">{c.schema}</p>
+                  <h2 class="erd-detail-name">
+                    {c.name}
+                    {c.kind === "view" && <span class="erd-badge">view</span>}
+                  </h2>
+                  {(t?.comment ?? c.view?.comment) && <p class="erd-detail-comment">{t?.comment ?? c.view?.comment}</p>}
+                  {c.view && c.view.reads.length > 0 && (
+                    <p class="erd-detail-comment">
+                      Reads{" "}
+                      {c.view.reads.map((r, i) => (
+                        <>
+                          {i > 0 && ", "}
+                          <a href={`#${r}`} class="erd-link" data-goto={r}>{r}</a>
+                        </>
+                      ))}
+                    </p>
+                  )}
+
+                  <h3>Columns</h3>
+                  <dl class="erd-cols">
+                    {cols(c).map((col) => {
+                      const fk = fkOf(c, col.name);
+                      const def = nonDefault(col.default);
+                      return (
+                        <div class="erd-cols-row">
+                          <dt>
+                            <span class="erd-row-ico">
+                              {rowIcon(col, fkCols(c)) && <svg class="erd-ico"><use href={`#erd-${rowIcon(col, fkCols(c))}`} /></svg>}
+                            </span>
+                            <code>{col.name}</code>
+                          </dt>
+                          <dd>
+                            <code class="erd-type">
+                              {shortType(col.type)}
+                              {col.nullable && <span class="erd-null">?</span>}
+                            </code>
+                            {fk && (
+                              <span class="erd-cols-fk">
+                                → <a href={`#${fk.ref}`} class="erd-link" data-goto={fk.ref}>{fk.ref === c.id ? "self" : fk.ref}</a>
+                                {fk.onDelete !== "no action" && <span class="erd-pill">on delete {fk.onDelete}</span>}
+                              </span>
+                            )}
+                            {def && <span class="erd-cols-def">default <code>{def}</code></span>}
+                            {col.comment && <span class="erd-cols-def">{col.comment}</span>}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+
+                  {referrers.length > 0 && (
+                    <>
+                      <h3>Referenced by</h3>
+                      <ul class="erd-chips">
+                        {referrers.map((r) => (
+                          <li><a href={`#${r}`} class="erd-chip" data-goto={r}>{r}</a></li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {constraints.length > 0 && (
+                    <>
+                      <h3>Constraints</h3>
+                      <ul class="erd-defs">
+                        {constraints.map((k) => (
+                          <li><code>{k.def}</code></li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {indexes.length > 0 && (
+                    <>
+                      <h3>Indexes</h3>
+                      <ul class="erd-defs">
+                        {indexes.map((k) => (
+                          <li><code>{k.def.replace(/ ON \S+ USING btree/, "").replace(/^CREATE /, "")}</code></li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </section>
+              );
+            }),
+        )
+      }
+    </aside>
+  </div>
+</div>
+
+<script>
+  import { initSchemaExplorer } from "../../scripts/schema";
+  document.addEventListener("astro:page-load", initSchemaExplorer);
+</script>
