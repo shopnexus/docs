@@ -29,7 +29,8 @@ Cách dùng:
 > D22CQCNPM01-N, Khoa Công nghệ Thông tin 2. Nhóm em gồm ba thành viên: Đậu Văn Đăng
 > Khoa, Hồ Công Toản và Nguyễn Tấn Khoa. Đề tài của nhóm là *Xây dựng hệ thống thương
 > mại điện tử theo kiến trúc microservice, có tích hợp AI agent hỗ trợ người dùng tìm
-> kiếm*, dưới sự hướng dẫn của thầy Nguyễn Đức Thịnh.
+> kiếm*, dưới sự hướng dẫn của thầy Nguyễn Đức Thịnh, giáo viên phản biện là thầy Lý
+> Tuấn Anh.
 
 ### Slide 2 · Nội dung trình bày (0:25)
 
