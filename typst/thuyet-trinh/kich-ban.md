@@ -259,12 +259,14 @@ hoặc im lặng.
 > thời trong lượt đo.
 >
 > **Về hạn chế**, phiên bản công khai vẫn dùng dịch vụ giả lập của GHN và GHTK, xây theo tài
-> liệu API. Ứng dụng di động mới có Android. Mỗi tin nhắn văn bản phát sinh một lời gọi mô
-> hình trả phí để kiểm tra lừa đảo, và việc phát hiện lừa đảo vẫn dùng mô hình tổng quát.
+> liệu API. Ứng dụng di động mới có Android. Các tính năng AI như điền tin từ
+> ảnh, tìm kiếm bằng câu tự nhiên, kiểm tra lừa đảo và trợ lý điều hành đều gọi mô hình trả
+> phí, nên chi phí còn cao. Toàn hệ thống chạy trên một máy chủ, nên chưa
+> chịu được khi máy đó hỏng.
 >
 > **Hướng phát triển** tiếp theo là kết nối thật với GHN và GHTK, làm ứng dụng
-> iOS, huấn luyện mô hình phát hiện lừa đảo riêng để giảm chi phí, và tách tìm kiếm, trò
-> chuyện thành dịch vụ riêng khi tải tăng.
+> iOS, huấn luyện mô hình phát hiện lừa đảo riêng để giảm chi phí, và mở rộng cụm ra nhiều
+> máy chủ để chịu lỗi và tăng tải.
 
 ### Slide 24 · Cảm ơn (0:10)
 

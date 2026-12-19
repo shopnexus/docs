@@ -600,9 +600,9 @@ def conclusion():
     cols = [(196, MINT2, -1.5, "Kết luận", ["Nền tảng C2C tích hợp\nvận chuyển", "Ứng dụng Android, website\nvà trang điều hành",
                                            "Đạt các kịch bản\nnghiệp vụ trọng tâm", "Phục vụ 5.000 người\ndùng đồng thời"]),
             (568, WHITE, 1, "Hạn chế", ["Hãng vận chuyển còn\ndùng dịch vụ giả lập", "Chưa có ứng dụng iOS",
-                                        "Chi phí kiểm tra lừa đảo\ntăng theo số tin nhắn", "Phát hiện lừa đảo dùng\nmô hình tổng quát"]),
+                                        "Chi phí dùng tính năng AI\ncòn cao", "Toàn hệ thống chạy\ntrên một máy chủ"]),
             (940, SUN, -1, "Đề xuất", ["Kết nối thật với\nGHN, GHTK", "Phát triển ứng dụng iOS",
-                                       "Tự huấn luyện mô hình\nphát hiện lừa đảo", "Tách tìm kiếm, trò chuyện\nthành dịch vụ riêng"])]
+                                       "Tự huấn luyện mô hình\nphát hiện lừa đảo", "Mở rộng cụm ra\nnhiều máy chủ"])]
     for x, fill, rot, head, items in cols:
         d.g(f"rotate({rot} {x} 250)")
         d.rect(x - 170, 20, 340, 460, r=6, fill=fill, fs="solid", sw=1.4)

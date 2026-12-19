@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-19
 related: ["/en/architecture/feeds", "/en/architecture/catalog", "/en/architecture/ai", "/en/architecture/notifications"]
 ---
 
@@ -72,7 +72,8 @@ BM25 scores the phrases. A matching short title scores about 1 to 7 points, and 
 
 | Signal | Weight |
 |---|---|
-| Category, price | 1.5 |
+| Category | 1.5 |
+| Price | 3 |
 | Condition, offers | 0.75 |
 | Fresh | 1.0 within 3 days, 0.5 within 7 |
 | Distance | 1.25 within 2 km, 0.75 within 5, 0.4 within 15 |
@@ -96,9 +97,11 @@ Each list takes at most 500 listings under the person's filters. A listing joins
 
 | Mode | BM25 | Text | Photo | Boost |
 |---|---|---|---|---|
-| `q` | 1.0 | 1.0 | 0.5 | 0.75 |
+| `q` | 1.0 | 1.0 | 0.5 | 2.5 |
 | `like` | 0.5 | 1.0 | 1.0 | 0.5 |
 | `photo` | | | 1.0 | |
+
+RRF fuses ranks, not scores, and the vector lists ignore price. A text search therefore weighs the boosts list most: lighter, a price chip barely moved a page.
 
 `like` takes a listing on sale or reserved. It ranks with that listing's text vector, the mean of its photo vectors, its title as a phrase, and boosts for its subcategory and a price band of ±30 %, and leaves the source out. <Req id="FR-DSC-02" />
 
