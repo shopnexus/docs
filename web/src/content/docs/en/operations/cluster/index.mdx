@@ -81,7 +81,7 @@ Each row is one workload that the chart in `infra/stack` renders into a stack na
 | Component | Kind | Port | dev | prod |
 |---|---|---|---|---|
 | `server` | `RestateDeployment` | 8080 HTTP, 9080 Restate | 1 | 3 |
-| `server-ai` | `RestateDeployment` | 9080 Restate | 1, 2Gi, no SigLIP 2 | 1, 6Gi |
+| `server-ai` | `RestateDeployment` | 9080 Restate | 1, 6Gi | 1, 6Gi |
 | `agent` | `Deployment` | 8080 | 1 | off |
 | `package-proxy` | `Deployment` | 8080 | 1 | off |
 | `searxng` | `Deployment` | 8080 | 1 | off |
@@ -194,4 +194,4 @@ A fork, following [Bring up a cluster](/en/operations/cluster/bootstrap), change
 
 - Nothing backs up Postgres, Garage or Restate. The Sealed Secrets controller's key and the files the seal command writes are saved by hand.
 - The agents are containers on one host and share its disk, so a failed disk takes every node with it.
-- Memory is the tight resource. `server-ai` holds SigLIP 2 in prod (6Gi requested); dev's loads no SigLIP 2 and has no photo vectors. Text vectors come from OpenRouter through Bifrost. The fallbacks are to scale dev to zero when unused or to drop the cluster to two agents.
+- Memory is the tight resource. `server-ai` holds SigLIP 2 in both stacks (6Gi requested). Text vectors come from OpenRouter through Bifrost. The fallbacks are to scale dev to zero when unused or to drop the cluster to two agents.
