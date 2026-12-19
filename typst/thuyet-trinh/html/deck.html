@@ -278,15 +278,15 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 <aside class="notes">Trong thiết kế, AI có ở bốn chỗ: điền tin từ video cho người bán, tìm kiếm bằng câu và ảnh cho người mua, cảnh báo lừa đảo trong trò chuyện, và trợ lý cho nhân viên. Cảnh báo lừa đảo chỉ hiện cho người nhận, còn đề xuất của trợ lý chỉ được thực hiện khi nhân viên phê duyệt.</aside>
 </section>
 
-<!-- 13 · Điền tin từ video -->
+<!-- 13 · Điền tin từ ảnh hoặc video -->
 <section>
 <div class="s">
   {{phase:3}}
-  <h2 class="t">Điền tin đăng từ video</h2>
+  <h2 class="t">Điền tin đăng từ ảnh hoặc video</h2>
   <div class="body" style="gap:20px">{{draw:videofill}}<div class="phone" style="--w:190px"><img src="{{img:mobile/sell-video.png|500}}" alt="Quay video món hàng"></div><div class="phone" style="--w:190px"><img src="{{img:mobile/sell-video-filled.png|500}}" alt="Tin đăng do AI điền"></div></div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">Người bán quay một video ngắn từ 3 đến 35 giây, vừa quay vừa nói về món hàng: dùng bao lâu, kèm những gì. Hệ thống lấy tối đa 8 khung hình rõ nét làm ảnh tin đăng, chuyển giọng nói thành văn bản, rồi mô hình viết tiêu đề và mô tả; danh mục do hệ thống đoán từ nội dung đó. Mô tả chỉ nhắc lại điều người bán nói hoặc điều thấy trong hình, không tự thêm hãng hay khuyết điểm. Tình trạng, thông số và giá vẫn do người bán điền, và tin chỉ được đăng khi người bán bấm đăng.</aside>
+<aside class="notes">Người bán có thể bắt đầu từ ảnh hoặc video ngắn từ 3 đến 35 giây. Ảnh được đưa thẳng vào LLM. Với video, hệ thống chọn tối đa 8 khung hình rõ nét và chuyển giọng nói thành văn bản nếu có, rồi đưa cả hai vào LLM để viết tiêu đề và mô tả. Hệ thống tạo danh mục từ tiêu đề và mô tả. Mô tả chỉ nhắc lại điều người bán nói hoặc điều thấy trong hình, không tự thêm hãng hay khuyết điểm. Người bán đối chiếu thông tin trước khi đăng.</aside>
 </section>
 
 <!-- 14 · Hybrid search -->
