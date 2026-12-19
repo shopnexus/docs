@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#11161c;padding:24px;font-family:"JetBrains Mono","DejaVu Sans Mono",monospace}
+.t{background:#0b0f14;border:1px solid #2a3340;border-radius:10px;margin-bottom:22px;overflow:hidden}
+.bar{background:#1b222c;color:#9fb0c2;font:13px sans-serif;padding:8px 14px}
+pre{margin:0;padding:14px 18px;color:#d6dde6;font-size:14px;line-height:1.45;white-space:pre}
+.p{color:#4fd1b5}
+</style>
+<div class="t"><div class="bar">k6 · pod k6-capacity (shopnexus-dev) · 19/12/2026 11:15 · lượt 1: 3500→5000 users</div><pre><span class="p">$</span> env BASE_URL=http://server-api:8080 SPREAD_ADDRESSES=true CCU_STEPS=3500,4000,4500,5000 k6 run -o opentelemetry capacity.js
+Capacity: p95 per step, measured over each 180 s hold (ramps not counted), 40% signed in
+step   users    req/s     guest    member    search      home   listing   failed  
+   1    3500    728.0      25ms      14ms      33ms      13ms       9ms    0.00%  ok
+   2    4000    831.5      50ms      41ms      65ms      34ms      39ms    0.00%  ok
+   3    4500    934.7      29ms      18ms      41ms      17ms      13ms    0.00%  ok
+   4    5000   1059.8      39ms      25ms      53ms      25ms      18ms    0.00%  ok
+Targets: guest p(95)&lt;300, member p(95)&lt;500, search p(95)&lt;500, home p(95)&lt;300, listing p(95)&lt;200, failed rate&lt;0.01
+Every step met the targets up to 5000 users: add higher CCU_STEPS to find the limit.
+guest  ✓ [ 100% ] 0073/3000 VUs  16m0s
+member ✓ [ 100% ] 0083/2000 VUs  16m0s
+socket ✓ [ 100% ] 1969/2000 VUs  16m0s</pre></div>
+<div class="t"><div class="bar">k6 · pod k6-capacity (shopnexus-dev) · 19/12/2026 11:33 · lượt 2: 4500→5500 users</div><pre><span class="p">$</span> env BASE_URL=http://server-api:8080 SPREAD_ADDRESSES=true CCU_STEPS=4500,5000,5500 k6 run -o opentelemetry capacity.js
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: capacity.js
+        output: opentelemetry (http/protobuf, http://lgtm:4318/v1/metrics)
+
+     scenarios: (100.00%) 3 scenarios, 7700 max VUs, 12m30s max duration (incl. graceful stop):
+              * guest: Up to 3300 looping VUs for 12m0s over 6 stages (gracefulRampDown: 30s, exec: guest, gracefulStop: 30s)
+              * member: Up to 2200 looping VUs for 12m0s over 6 stages (gracefulRampDown: 30s, exec: member, gracefulStop: 30s)
+              * socket: Up to 2200 looping VUs for 12m0s over 6 stages (gracefulRampDown: 30s, exec: socket, gracefulStop: 30s)
+
+…
+Capacity: p95 per step, measured over each 180 s hold (ramps not counted), 40% signed in
+step   users    req/s     guest    member    search      home   listing   failed  
+   1    4500    936.0      31ms      20ms      42ms      20ms      15ms    0.00%  ok
+   2    5000   1037.7      48ms      36ms      61ms      37ms      33ms    0.00%  ok
+   3    5500   1135.8     140ms     148ms     165ms     169ms     207ms    0.00%  listing p(95)&lt;200
+Targets: guest p(95)&lt;300, member p(95)&lt;500, search p(95)&lt;500, home p(95)&lt;300, listing p(95)&lt;200, failed rate&lt;0.01
+Most concurrent users with every target met: 5000 (step 2, 1037.7 req/s).
+running (12m30.4s), 0000/7700 VUs, 142122 complete and 2145 interrupted iterations
+guest  ✓ [ 100% ] 0051/3300 VUs  12m0s
+member ✓ [ 100% ] 0057/2200 VUs  12m0s
+socket ✓ [ 100% ] 2022/2200 VUs  12m0s
+time=&quot;2026-12-19T04:46:14Z&quot; level=error msg=&quot;thresholds on metrics &#x27;http_req_duration{name:/v1/screens/listing/{id},step:3}&#x27; have been crossed&quot;</pre></div>

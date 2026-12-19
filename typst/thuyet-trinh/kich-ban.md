@@ -1,365 +1,314 @@
-# Kịch bản thuyết trình 20 phút + demo
+# Kịch bản thuyết trình
 
----
+Kịch bản đi theo deck HTML 24 slide (`html/deck.html`). Đọc liền một mạch khoảng 18
+phút, tính cả 5 phút 15 giây của hai video demo. Nói thật, có ngắt nghỉ và chuyển slide,
+khoảng 20 đến 22 phút. Ba người nói, chia theo pha:
 
-## 2. Demo ở đâu, và tại sao chia làm hai
-
-Câu trả lời ngắn: **không demo dồn một cục ở cuối. Chẻ làm hai, mỗi khối đứng ngay sau
-đúng slide đã giải thích nó.**
-
-- **Demo A đặt ngay sau trang 8 (Vòng đời đơn hàng).** Hội đồng vừa nhìn xong sơ đồ máy
-  trạng thái; cho họ thấy đúng máy trạng thái đó chạy thật thì hình vẽ chuyển thành bằng
-  chứng. Nếu để đến cuối, đến lúc demo họ đã quên các nhãn `hết 72 giờ`, `theo phán quyết`.
-- **Demo B đặt ngay sau trang 15 (Gợi ý cá nhân hoá).** Hai trang 13–15 là phần dễ bị hỏi
-  "có thật không hay chỉ là sơ đồ" nhất. Gõ bốn câu tìm kiếm ngay tại chỗ dập được câu hỏi
-  đó trước khi nó được nêu.
-- Trang 9–12 (dữ liệu, Saga, durable execution, kiến trúc) nằm **sau** Demo A là có chủ ý:
-  lúc đó hội đồng đã thấy đơn hàng đi hết vòng, nên "tại sao cần thực thi bền" là câu trả
-  lời cho một thứ họ vừa xem, không phải một khái niệm trừu tượng.
-
-Lý do thứ hai, thực dụng hơn: chẻ demo thành 4:30 + 2:30 thì một khối vỡ vẫn còn khối kia.
-Một khối 7 phút mà tắc ở phút thứ hai là mất trắng
-
-## 4. Script — phần người 1 (mở đầu, trang 1–4)
-
-### Trang 1 · Bìa — 0:45
-
-> Kính thưa quý thầy cô. Nhóm em gồm ba thành viên, thực hiện đề tài *Xây dựng ứng dụng
-> thương mại điện tử sử dụng kiến trúc Microservices*, dưới sự hướng dẫn của thầy Nguyễn
-> Đức Thịnh.
->
-> Bài trình bày của nhóm chia ba phần: đặt vấn đề, phân tích thiết kế, và kết luận. Trong
-> phần thứ hai và thứ ba, nhóm em có **hai lần demo trực tiếp trên hệ thống đang chạy** —
-> một lần cho vòng giao dịch có ký quỹ, một lần cho tìm kiếm và gợi ý. Em xin phép bắt đầu.
-
-### Trang 2 · § 1 Đặt vấn đề — 0:10
-
-> Phần thứ nhất, đặt vấn đề.
-
-### Trang 3 · Bối cảnh — 1:20
-
-> Thương mại điện tử C2C ở Việt Nam hiện chủ yếu chạy trên các nền tảng rao vặt. Đặc điểm
-> chung của các nền tảng này là **chúng kết nối thông tin, chứ không đứng ra bảo đảm giao
-> dịch**. Người mua và người bán tìm thấy nhau trên nền tảng, rồi rời nền tảng để tự thoả
-> thuận với nhau.
->
-> Hệ quả chia đều cho hai bên, và không bên nào giải được một mình. *(chỉ thẻ 1)* Người mua
-> nếu chuyển tiền trước thì không có gì bảo đảm sẽ nhận đúng hàng. *(chỉ thẻ 2)* Người bán
-> nếu gửi hàng trước thì chịu rủi ro khách từ chối nhận. Ai đi trước cũng là người chịu rủi
-> ro, nên cả hai đều muốn bên kia đi trước.
->
-> *(chỉ thẻ 3)* Và vì phần thương lượng diễn ra ở kênh ngoài — tin nhắn riêng, gọi điện —
-> nên khi có tranh chấp thì **không còn căn cứ nào để phân xử**. Giá đã chốt là bao nhiêu,
-> hàng cam kết thế nào, không ai chứng minh được.
->
-> Đây là bài toán nhóm em đặt ra: không phải bài toán thiếu chỗ để đăng tin, mà là bài toán
-> **thiếu niềm tin**.
-
-### Trang 4 · Mục tiêu và giải pháp — 1:15
-
-> Giải pháp của nhóm em là **đưa nền tảng vào giữa hai bên** và giữ trọn vòng giao dịch bên
-> trong hệ thống, từ lúc đăng bán đến lúc quyết toán hoặc phân xử. Cụ thể là ba trụ.
->
-> *(thẻ 1)* **Ký quỹ.** Tiền người mua trả không đi thẳng cho người bán. Nền tảng giữ, và
-> chỉ giải ngân khi giao dịch đã xong. Không ai phải đi trước nữa — cả hai đi trước với nền
-> tảng.
->
-> *(thẻ 2)* **Thương lượng trong hệ thống.** Giá được chốt bằng một đề xuất giá có hiệu lực
-> mười hai giờ, và **giá đó gắn thẳng vào thanh toán**. Không có bước "nhớ lại xem hôm đó
-> đã thoả thuận bao nhiêu".
->
-> *(thẻ 3)* **Hoàn tiền và tranh chấp có bằng chứng.** Khiếu nại phải kèm bằng chứng; hai
-> bên tự thoả thuận được thì kết thúc ở đó, không thì điều phối viên của sàn phân xử, và
-> tiền trong ký quỹ đi theo phán quyết.
->
-> Ba trụ này quyết định gần như toàn bộ kiến trúc phía sau, và đó là phần bạn em trình bày
-> tiếp. *(quay sang người 2)*
-
----
-
-## 5. Script — phần người 2 (trang 5–12) và người 3 (trang 13–15)
-
-### Trang 5 · § 2 Phân tích và thiết kế — 0:10 · **người 2**
-
-> Phần thứ hai, phân tích và thiết kế.
-
-### Trang 6 · Tác nhân — 0:55
-
-> Hệ thống có ba vai, xếp theo quyền tăng dần từ trái sang phải.
->
-> **Người dùng** là *một* vai, không phải hai. Một tài khoản vừa mua vừa bán — và đây là
-> lựa chọn thiết kế, không phải tiết kiệm công. Trong C2C, người bán hôm nay là người mua
-> hôm sau; tách thành hai loại tài khoản thì phải đồng bộ hồ sơ, uy tín, ví giữa hai bên.
-> Ràng buộc duy nhất: **muốn bán thì phải xác minh danh tính**.
->
-> **Điều phối viên** là người của sàn: kiểm duyệt tin đăng, phân xử tranh chấp, trả lời hỗ
-> trợ. **Quản trị viên** cấp và thu hồi tài khoản điều phối, cấu hình toàn sàn, đối soát
-> dòng tiền.
->
-> Hai vai vận hành **không tự đăng ký được** — không có đường nào từ ngoài vào; chỉ quản trị
-> viên tạo ra điều phối viên.
-
-### Trang 7 · Luồng ký quỹ — 1:15
-
-> Đây là luồng trung tâm của hệ thống, và em xin nhấn một điểm ngược trực giác: **chính dòng
-> tiền sinh ra đơn hàng, chứ không phải đơn hàng sinh ra dòng tiền.**
->
-> Người mua chốt một **đơn nháp** — đơn nháp chưa phải đơn hàng. Hệ thống mở một **phiên
-> thanh toán** với cổng thanh toán. Khi cổng **báo về** rằng tiền đã nhận, tiền vào **ký
-> quỹ**, và *đến lúc đó* đơn hàng mới ra đời.
->
-> Thứ tự này quan trọng: nghĩa là trong hệ thống **không tồn tại đơn hàng chưa trả tiền**.
-> Không có trạng thái "chờ thanh toán" để rò rỉ, không có đơn treo phải đi dọn.
->
-> Người bán xác nhận và gửi hàng, hàng giao thành công. Từ mốc giao thành công, hệ thống
-> đếm **72 giờ**. Hết 72 giờ không có khiếu nại thì tự **giải ngân** cho người bán. Có
-> khiếu nại thì vào **phân xử hoàn tiền**, và tiền vẫn nằm trong ký quỹ cho tới khi có
-> phán quyết — rồi mới đi theo phán quyết đó.
-
-### Trang 8 · Vòng đời đơn hàng — 0:45
-
-> Cùng luồng đó, nhìn dưới dạng máy trạng thái. Bảy trạng thái, và mỗi mũi tên có một
-> **tác nhân kích hoạt** ghi trên nhãn: người bán, hãng vận chuyển, hết 72 giờ, điều phối
-> viên.
->
-> Điểm cần nhấn: **mỗi đơn hàng là một quy trình bền**, sống nhiều ngày, và các bước chuyển
-> trạng thái không do người dùng bấm mà do **thời hạn** hoặc **tín hiệu từ bên ngoài** đẩy.
-> Một tiến trình khởi động lại giữa đường không được làm mất mốc 72 giờ của bất kỳ đơn nào.
-> Ràng buộc đó là thứ quyết định kiến trúc, em sẽ quay lại ở trang durable execution.
->
-> Nhưng trước đó, xin phép quý thầy cô cho nhóm em demo chính vòng này chạy thật.
-
-→ **vào DEMO A** (mục 6)
-
-### Trang 9 · Cơ sở dữ liệu — 0:30 · sau demo
-
-> Đây là lược đồ dữ liệu của riêng ngữ cảnh đơn hàng — thứ vừa chạy trên màn hình.
->
-> Điều đáng nói không nằm trong hình mà nằm ở ranh giới của nó: **mỗi module sở hữu một
-> lược đồ riêng và là thành phần duy nhất được phép ghi vào đó, và không một khoá ngoại nào
-> bắc qua ranh giới hai lược đồ.** Đó là thứ duy nhất không đi theo được khi tách module ra
-> chạy riêng, nên nhóm em không dùng nó ngay từ đầu. Chi tiết đầy đủ ở mục 4 của quyển.
-
-### Trang 10 · Saga và bù trừ — 0:45
-
-> Vì một luồng nghiệp vụ đi qua nhiều dịch vụ và kéo dài, nó **không gói được trong một
-> transaction**. Mẫu kinh điển cho việc này là **Saga**: chia quy trình thành nhiều giao
-> dịch nhỏ, bước nào lỗi thì chạy thao tác **bù trừ** ngược lại các bước đã xong.
->
-> Nhóm em có dùng Saga, nhưng phải nói rõ hai giới hạn của nó. *(chỉ)* Thứ nhất, **không
-> phải thao tác nào cũng hoàn tác được** — đã gửi email thì không thu email về. Thứ hai,
-> nó đẩy chi phí sang chỗ khác: mỗi bước phải viết thêm nhánh lỗi và nhánh bù trừ, nên số
-> đường đi cần kiểm thử tăng nhanh.
->
-> Đặc biệt, Saga xử lý **lỗi nghiệp vụ** rất tốt nhưng dùng cho **lỗi hạ tầng** thì sai:
-> tiến trình chết ở bước 3 không có nghĩa là giao dịch nên bị huỷ.
-
-### Trang 11 · Durable execution — 0:45
-
-> Nên nhóm em đặt Saga lên trên một cơ chế **thực thi bền**.
->
-> Cách hoạt động: **mỗi thao tác đi ra ngoài của hàm nghiệp vụ đều được ghi vào nhật ký
-> thực thi trước.** Khi tiến trình gặp sự cố, hàm được **phát lại từ đầu**, nhưng những
-> bước đã hoàn thành **lấy kết quả từ nhật ký** chứ không thực hiện lại.
->
-> Kết quả là hai loại lỗi được tách đôi: **lỗi hạ tầng thì khôi phục và đi tiếp** — không
-> bù trừ gì cả; **bù trừ chỉ dành cho lỗi nghiệp vụ**. Cái giá phải trả là điều kiện ở
-> dòng cuối: **mọi thao tác phải lũy đẳng**, vì nó có thể được gọi lại. Trong hệ thống của
-> nhóm em, điều đó hiện ra thành khoá lũy đẳng trên từng bút toán của ví.
->
-> Và đây chính là câu trả lời cho mốc 72 giờ ở trang trước: mốc đó không nằm trong bộ nhớ
-> của một tiến trình, nó nằm trong nhật ký bền.
-
-### Trang 12 · Kiến trúc hệ thống — 0:45
-
-> Toàn cảnh. Em xin chỉ ba đường nét chính chứ không đọc từng khối.
->
-> Một, **một cổng vào duy nhất** cho cả web và di động; định danh được cổng dịch thành
-> dạng mờ trước khi vào trong, và **việc kiểm vai trò nằm ở tầng dịch vụ chứ không ở cổng**
-> — để một dịch vụ bị gọi trực tiếp vẫn không mất kiểm soát.
->
-> Hai, **các module giao tiếp qua trục sự kiện**, trừ những chỗ buộc phải đồng bộ. Nhờ vậy
-> ngữ cảnh đơn hàng và ngữ cảnh tài chính được phép lệch nhau trong khoảnh khắc mà không
-> bên nào chặn bên nào.
->
-> Ba, **nghiệp vụ tiền tệ bị cô lập vào một dịch vụ duy nhất**, và mọi dịch vụ khác bị tước
-> quyền ghi vào sổ cái. Đây là ràng buộc kiến trúc trực tiếp sinh ra từ yêu cầu ký quỹ ở
-> trang 4.
->
-> Phần tìm kiếm và gợi ý xin nhường bạn em. *(quay sang người 3)*
-
-### Trang 13 · Tìm kiếm lai — 0:45 · **người 3**
-
-> Với một sàn C2C, tin đăng do người bán tự viết, nên câu chữ trong kho rất tuỳ tiện —
-> viết tắt, sai chính tả, mất dấu. Tìm kiếm theo từ khoá thuần sẽ bỏ sót rất nhiều.
->
-> Nhưng thay hẳn bằng tìm kiếm ngữ nghĩa cũng sai: *(chỉ thẻ 1)* **từ khoá là thứ duy nhất
-> giữ được chính xác tên model, mã sản phẩm và thông số** — người tìm "iPhone 12" không
-> muốn nhận iPhone 13.
->
-> Nên nhóm em chạy **cả hai nhánh song song** trên cùng một truy vấn: *(chỉ)* nhánh từ khoá
-> cho **độ chính xác**, nhánh ngữ nghĩa cho **độ bao phủ**, rồi hợp hai danh sách bằng
-> **RRF** — xếp hạng theo nghịch đảo thứ hạng. Lý do chọn RRF là nó chỉ cần **thứ hạng**
-> của hai nhánh, không cần điểm số của chúng cùng thang đo — mà điểm của một nhánh BM25 và
-> một nhánh vector thì không cùng thang.
->
-> *(chỉ thẻ 3)* Kết quả: giảm bỏ sót mà không mất độ chính xác.
-
-### Trang 14–15 · Gợi ý cá nhân hoá — 0:45
-
-> Phần gợi ý. Nhóm em không dùng lọc cộng tác, vì một sàn C2C phần lớn là hàng **độc bản** —
-> mỗi tin đăng một cái, bán xong là hết, nên ma trận người-vật phẩm gần như không có ô nào
-> lặp.
->
-> Thay vào đó nhóm em dựng **chân dung sở thích từ hành vi**. *(trang 14)* Các tín hiệu —
-> lưu sản phẩm, xem, click, mua — được cộng dồn với **suy giảm theo thời gian dạng lũy
-> thừa**, để việc tuần này nặng hơn việc tháng trước. Rồi nhóm theo danh mục và giữ lại
-> **bốn nhóm sở thích**, mỗi nhóm là một vector đại diện kèm mức độ quan tâm.
->
-> Con số bốn là có lý do: nó vừa đủ để phủ bốn kiểu nhu cầu khác nhau *(đọc dòng dưới)* —
-> nhu cầu thiết yếu, sở thích cá nhân, mua theo mùa, và xu hướng tức thời. Một vector duy
-> nhất sẽ trộn bốn thứ này thành một điểm trung bình vô nghĩa.
->
-> *(trang 15)* Từ bốn nhóm đó lấy ứng viên theo **cosine**, chèn thêm **20% sản phẩm mới**
-> để feed không đóng băng quanh sở thích cũ, rồi **lấy mẫu ngẫu nhiên có trọng số** thay vì
-> lấy top cứng — để hai lần vào không ra y một danh sách.
->
-> Nhóm em xin demo hai phần này. *(vào DEMO B)*
-
-### Trang 16–17–18 · Kết luận — 1:55 · **người 1**
-
-**Trang 16** (0:10)
-> Phần cuối, kết luận.
-
-**Trang 17** (1:25)
-> *(cột 1)* Về kết quả, nhóm em đã **thiết kế trọn hệ thống** từ nghiệp vụ đến kiến trúc và
-> dữ liệu; xây **dịch vụ nền cùng hai ứng dụng khách — web và di động — sinh mã từ cùng một
-> đặc tả API**; và các luồng ký quỹ, giao nhận, hoàn tiền, phân xử **chạy được đầu cuối**,
-> như quý thầy cô vừa xem.
->
-> *(cột 2)* Về hạn chế, nhóm em xin nói thẳng ba điểm. **Vận chuyển và xác minh danh tính
-> còn ở mức giả lập** — phần giả lập nằm ở lớp nhà cung cấp, còn hợp đồng và luồng nghiệp
-> vụ phía trên là thật. **Chưa có kiểm thử toàn trình tự động**; hiện mới có kiểm thử đơn vị
-> và tích hợp theo module. Và **chưa đánh giá hiệu năng, chưa kiểm thử tải** — nhóm em chưa
-> có số liệu nào để nói hệ thống chịu được bao nhiêu.
->
-> *(cột 3)* Hướng phát triển đi đúng theo ba hạn chế đó: tích hợp thật với đối tác vận
-> chuyển và định danh — mà nhờ lớp nhà cung cấp thì đây là thêm một bộ chuyển đổi, không
-> phải sửa nghiệp vụ; bổ sung kiểm thử toàn trình và kiểm thử tải; và mở rộng sang các hình
-> thức giao dịch khác.
-
-**Trang 18** (0:20)
-> Phần trình bày của nhóm em xin kết thúc ở đây. Cảm ơn quý thầy cô đã lắng nghe, và nhóm
-> em xin sẵn sàng nhận câu hỏi.
-
----
-
-## 6. DEMO A · 6:00 — vòng ký quỹ, rồi mặt vận hành
-
-Người 2 thuật, người 1 bấm. Ba cửa sổ mở sẵn, **đã đăng nhập**, ba desktop ảo:
-**A** `khoakomlem` → `/product/ipad-gen-9-64gb-wifi-kem-bao-da-va-but-cam-ung` ·
-**B** `bob_store` → `/inbox` · **C** `admin` → `/admin`.
-iPad Gen 9, niêm yết 4.632.000, `negotiable`.
-
-### 6a · Vòng ký quỹ — 3:40
-
-| # | | Bấm | Chốt bằng câu |
+| Người | Slide | Phần | Thời lượng |
 |---|---|---|---|
-| 1 | A | Đề xuất giá → `4200000` → Gửi | hiệu lực 12 giờ |
-| 2 | B | Thẻ đề xuất trong luồng chat → Chấp nhận | mặc cả nằm lại trong hệ thống làm bằng chứng |
-| 3 | A | Thanh toán | chấp nhận rồi có 30 phút để trả |
-| 4 | A | *Mock: express* + *Mock: pay now (succeeds)* → Thanh toán | giá lấy thẳng từ đề xuất, không ai gõ lại |
-| 5 | A | *(tự nhảy sang danh sách đơn)* | đơn ra đời **sau** khi tiền vào ký quỹ |
-| 6 | B | `/account/sales` → Xác nhận | cú bấm này mới là lúc đặt vận đơn |
-| 7 | A | F5 sau ~5s, F5 lần nữa | hãng giả lập đẩy checkpoint qua webhook |
-| 8 | A | Đã nhận hàng → **chọn ảnh** `01-unboxing-1.jpg` | ảnh **bắt buộc**, là bằng chứng cho khiếu nại sau. Từ đây đếm 72 giờ |
-| 9 | A | mở đơn iPhone 12 (đã lùi 73h) | bộ quét 1 phút tự giải ngân, không ai bấm gì |
+| Người 1 | 1–8 | Mở đầu, khảo sát, phân tích | khoảng 5:45 |
+| Người 2 | 9–17 | Thiết kế, hiện thực | khoảng 5:45 |
+| Người 3 | 18–24 | Kiểm thử, triển khai, demo, kết luận | khoảng 7:25 |
 
-### 6b · Mặt vận hành — 2:20
+Cách dùng:
 
-| # | | Bấm | Chốt bằng câu |
-|---|---|---|---|
-| 10 | C | `/admin` — chỉ 4 thẻ hàng đợi | toàn bộ mặt vận hành của sàn là bốn hàng đợi: tin chờ duyệt, hồ sơ định danh, phiếu hỗ trợ, lệnh rút |
-| 11 | C | `/admin/listings` → tin **"Khô gà"** của `bob_store` → Duyệt | duyệt là xuất bản ngay; gỡ thì tin ẩn khỏi mọi kết quả và **người bán nhận được lý do đã ghi**. Hàng đợi xếp cũ nhất trước |
-| 12 | B→C | B `/account/products/{id}` → sửa giá → Lưu · C `/admin/listings` → bản sửa chờ duyệt → Duyệt | **sửa một tin đang bán không ghi thẳng lên tin đó** — bản sửa vào hàng đợi, tin cũ vẫn chạy trên sàn cho tới khi duyệt |
-| 13 | B→C | B `/account/refunds/{id}` (vụ `disputed`) → C `/admin/tickets/{id}` → xem bằng chứng → Ra phán quyết | tiền trong ký quỹ **đi theo phán quyết**; điều phối viên ẩn danh với cả hai bên |
-
-**Dial thời lượng.** Chạy hết 6b = 2:20. Về đúng 20 phút thì bỏ **12**, còn 1:35. Chỉ còn
-1 phút thì giữ **10 + 13** (0:55) — bước 13 là nhánh khiếu nại trên slide vòng đời, không bỏ.
-Trong 6a cắt theo thứ tự **9 → 8**; bước 1–4 không bỏ.
-
-**Bẫy.** Bước 8 khai `required,min=1` — thiếu ảnh là lỗi xác thực. · Giỏ hàng chỉ thanh
-toán 1 tin đăng mỗi lượt → đi từ trang sản phẩm. · Không có nút quyết toán ngay → bước 9
-buộc phải chuẩn bị trước. · Thẻ đề xuất không tự hiện thì F5, đừng đứng chờ. ·
-Bước 11 và 13 **dán sẵn URL**, đừng tìm trong hàng đợi 4.096 tin trên sân khấu.
-**Bẫy.** Bước 8 khai `required,min=1` — thiếu ảnh là lỗi xác thực. · Giỏ hàng chỉ thanh
-toán 1 tin đăng mỗi lượt → đi từ trang sản phẩm. · Không có nút quyết toán ngay → bước 9
-buộc phải chuẩn bị trước. · Thẻ đề xuất không tự hiện thì F5, đừng đứng chờ.
+- Đoạn trích dẫn (`>`) là lời nói. Không cần thuộc từng chữ, chỉ cần giữ ý và thứ tự.
+- Chữ **đậm** là chỗ nên chỉ vào hình hoặc nhấn giọng.
+- Thời lượng ghi cạnh tên slide là mức nên giữ. Mỗi người nên tập với đồng hồ một lần
+  và tự rút gọn chỗ dài.
+- Thuật ngữ đọc giống báo cáo: microservice, durable workflow, transactional
+  outbox, BM25, RRF, COD đồng kiểm.
 
 ---
 
-## 7. DEMO B · 2:30 — tìm kiếm, feed, app
+## Người 1 · Mở đầu, khảo sát, phân tích (slide 1–8)
 
-Người 3 thuật, người 2 bấm. Bốn câu chốt sẵn (`server/dev/demo-search.md`) —
-**không ứng khẩu câu thứ năm.**
+### Slide 1 · Bìa (0:40)
 
-| # | Gõ ở `/search` | Chốt bằng câu |
-|---|---|---|
-| 1 | `ao thu unilo` | hiểu ra *áo thun uniqlo*; câu người dùng gõ **vẫn ở đó, đứng cuối** → hiểu sai thì chỉ hẹp lại, không bị thay thế |
-| 2 | `dt cu duoi 5tr` | bốn từ → một truy vấn ngữ nghĩa + danh mục + ngưỡng giá + tình trạng |
-| 3 | `qua tang sinh nhat re` | không có từ khoá nào để khớp; tìm kiếm từ khoá **không thể** trả về |
-| 4 | `op lung iphone` | cùng cặp từ với câu 2, hướng ngược lại — do câu hỏi quyết định |
-| 5 | `/` (vẫn `khoakomlem`) | kệ hàng dựng từ 4 nhóm sở thích + 20% hàng mới; đăng xuất thì lùi về *mới nhất* |
-| 6 | điện thoại: app → tìm 1 câu | cùng tài khoản, cùng dữ liệu, mã máy khách **sinh từ cùng một đặc tả** |
+> Kính thưa quý thầy cô trong hội đồng. Em là …, đại diện nhóm C27, lớp
+> D22CQCNPM01-N, Khoa Công nghệ Thông tin 2. Nhóm em gồm ba thành viên: Đậu Văn Đăng
+> Khoa, Hồ Công Toản và Nguyễn Tấn Khoa. Đề tài của nhóm là *Xây dựng hệ thống thương
+> mại điện tử theo kiến trúc microservice, có tích hợp AI agent hỗ trợ người dùng tìm
+> kiếm*, dưới sự hướng dẫn của thầy Nguyễn Đức Thịnh.
 
-**Đừng gõ:** `ao nam 300k-500k` (đo được 2/6 trong khoảng) · `máy ảnh Canon`, `nồi cơm điện`
-(kho có 0 tin → trang như hỏng) · `ip moi` (kho có "Camera IP" và khớp thật) ·
-**gõ lại y một câu lần hai** (thứ tự kết quả đổi).
+### Slide 2 · Nội dung trình bày (0:25)
 
-Trễ thì cắt **4**, rồi **6**.
+> Bài trình bày đi theo các pha của vòng đời phát triển phần mềm: **khảo sát, phân
+> tích, thiết kế, hiện thực, kiểm thử và triển khai**. Cuối bài có hai video demo quay
+> trên hệ thống đã triển khai, sau đó là kết luận và hướng phát triển.
+
+### Slide 3 · Bối cảnh mua bán C2C (0:55)
+
+> Đầu tiên là bối cảnh. Đề tài tập trung vào **mua bán giữa cá nhân với cá nhân**, tức mô
+> hình C2C. Ở Việt Nam, việc này thường diễn ra trên các nền tảng rao vặt. Trên đó, nền
+> tảng chỉ có mặt ở **hai bước đầu**: đăng tin và trò chuyện, chốt giá. Chốt xong, người
+> bán phải tự mở ứng dụng hãng vận chuyển, nhập lại địa chỉ người mua để tạo đơn vận
+> chuyển, gửi mã qua tin nhắn, rồi hai bên tự theo dõi đơn ở ngoài nền tảng.
+>
+> Hệ quả là **giá đã chốt, vận đơn và tiền thu hộ không nằm ở cùng một nơi**. Nền tảng
+> không biết giao dịch có diễn ra hay không, nên không dựa vào đó để đánh giá uy tín được,
+> và khi có tranh chấp thì hai bên chỉ còn ảnh chụp tin nhắn.
+
+### Slide 4 · Khảo sát các nền tảng hiện có (1:05)
+
+> Nhóm em khảo sát ba nền tảng. Chợ Tốt và Facebook đăng tin nhanh, trả giá tự do, nhưng
+> **giao nhận thì hai bên tự xử lý**. Shopee có tích hợp vận chuyển, nhưng giá niêm yết,
+> không trả giá, và **sàn giữ tiền của người mua**, việc này cần giấy phép trung gian
+> thanh toán.
+>
+> Đề tài chọn **cột cuối**: giữ cách đăng tin và trả giá của rao vặt, tích hợp vận chuyển
+> như Shopee, nhưng không giữ tiền. Không giữ tiền thì giao dịch đi bằng **COD đồng kiểm**:
+> người bán liên kết tài khoản GHN hoặc GHTK của mình, hệ thống tạo vận đơn trên chính tài
+> khoản đó. Hệ thống cũng không phân xử từng vụ việc, uy tín được thể hiện bằng số liệu như
+> đánh giá hai chiều và số món đã bán.
+
+### Slide 5 · Tác nhân của hệ thống (0:40)
+
+> Sang pha phân tích. Người mua và người bán **không phải hai loại tài khoản**, mà là vai
+> trò trong từng giao dịch: hôm nay bán, mai mua. Muốn đăng tin hay trả giá thì tài khoản
+> phải xác minh số điện thoại. Khách chưa đăng nhập vẫn xem và tìm tin được. Phía nhân
+> viên có điều phối viên và quản trị viên, làm việc trên trang điều hành. Bên ngoài là
+> hãng vận chuyển, hệ thống thanh toán cho gói đẩy tin, và dịch vụ AI.
+
+### Slide 6 · Yêu cầu chức năng (0:45)
+
+> Yêu cầu chức năng được chia theo tác nhân. **Hàng trên** là người dùng, đi theo hành trình
+> của một món đồ: có tài khoản, đăng bán, được tìm thấy, trả giá và giao COD, rồi đánh giá
+> nhau. **Hai hàng dưới** là nhân viên trên trang điều hành. Điều phối viên xử lý báo cáo vi
+> phạm, trả lời phiếu hỗ trợ và hỏi trợ lý AI. Quản trị viên quản lý tài khoản điều phối
+> viên, tra cứu nhật ký kiểm toán và cài đặt AI.
+
+### Slide 7 · Luồng giao dịch COD đồng kiểm (0:45)
+
+> Đây là luồng chính của hệ thống, gồm bốn bước. Hai bên chốt giá xong, người mua **mua
+> hàng bằng một yêu cầu COD**. Người bán **chấp nhận đơn**, và đó cũng là lúc hệ thống tạo
+> vận đơn trên tài khoản hãng của chính người bán. Hãng đến **lấy hàng**, rồi **giao hàng và
+> thu tiền COD**: người mua mở kiện kiểm, đúng mô tả thì trả tiền, sai thì từ chối nhận.
+>
+> Tiền chỉ đi giữa người mua và hãng vận chuyển, không lúc nào đi qua hệ thống.
+
+### Slide 8 · Sơ đồ trạng thái đơn COD (0:50)
+
+> Đơn COD có năm trạng thái. Chốt giá chưa giữ hàng, nên nhiều người có thể cùng chốt
+> một món. Người bán gửi hàng cho ai thì tin được giữ cho người đó, các đơn đang chờ khác
+> tự hủy.
+>
+> Mỗi bước đều có thời hạn: người bán có 3 ngày để gửi, hãng có 3 ngày để lấy. Khi đơn
+> **đang giao**, trạng thái chỉ đổi theo báo cáo của hãng hoặc thao tác của người mua.
+> Hãng báo đã giao mà người mua không xác nhận thì sau 3 ngày đơn tự hoàn tất.
+>
+> Phần tiếp theo là thiết kế, bạn … sẽ trình bày.
 
 ---
 
-## 8. Checklist
+## Người 2 · Thiết kế, hiện thực (slide 9–17)
 
-### T − 1 ngày
+### Slide 9 · Kiến trúc tổng thể (0:50)
 
-```sql
--- 1. khoakomlem và admin hiện KHÔNG đăng nhập được. Gán cho họ mật khẩu của bob_store:
-UPDATE account.account SET password_hash =
-  (SELECT password_hash FROM account.account WHERE username='bob_store')
- WHERE username IN ('khoakomlem','admin');
+> Em xin trình bày pha thiết kế. Hệ thống có ba ứng dụng khách: **Android, website và
+> trang điều hành**, dùng chung một HTTP API theo đặc tả OpenAPI. Máy chủ viết bằng Go.
+> Phía dưới, PostgreSQL lưu dữ liệu, chỉ mục từ khóa và vector. Restate chạy các durable
+> workflow và chuyển sự kiện. Garage lưu ảnh và video. Mọi lời gọi mô hình AI đi qua cổng
+> Bifrost. Trợ lý AI của nhân viên chạy trên một runtime riêng có sandbox.
 
--- 2. Checkout đang hiện 12 phương thức, gồm "Mock: rail is down", SePay, Stripe:
-UPDATE finance.option SET is_enabled=false WHERE type='payment'   AND id NOT IN ('mock-success','mock-redirect');
-UPDATE "order".option SET is_enabled=false WHERE type='transport' AND id NOT IN ('mock-express','mock-standard');
+### Slide 10 · Cơ chế giao tiếp giữa các module (0:45)
 
--- 3. Đơn "Đã quyết toán" cho bước 9 (bộ quét giải ngân trong vòng 1 phút):
-UPDATE "order"."order" SET received_at = now() - interval '73 hours'
- WHERE id = 326 AND payout_released_at IS NULL;
-```
+> Các module giao tiếp theo ba cách. Cần kết quả ngay thì **sequential call trên Restate**,
+> ví dụ sau khi chốt đơn, module đơn hàng yêu cầu module tin đăng khóa tin để người
+> dùng khác không vô tình trả giá tiếp tin đăng đó. Quy trình nhiều bước thì chạy bằng **durable workflow trên Restate**,
+> ví dụ luồng tạo đơn bị lỗi ở bước tạo vận đơn thì khi chạy lại sẽ không tạo dữ liệu
+> trùng; slide sau nói kỹ luồng này. Còn chỉ cần báo cho module khác biết thì dùng
+> **message queue, thêm kỹ thuật transactional outbox**, ví dụ module tin đăng báo cho
+> các module khác tin đã bị ẩn mà không cần gọi từng module. Sự kiện được ghi trong cùng transaction với thay đổi
+> nên không bị mất.
 
-`docker exec -i server-db-1 psql -U app -d shopnexus < fix.sql` rồi `docker restart server-gateway-dev-1`.
+### Slide 11 · Luồng tạo vận đơn bằng durable workflow (0:55)
 
-- [ ] Kiểm lại 3 lần đăng nhập; mở `/checkout` xem còn đúng 2 dòng thanh toán
-- [ ] Sửa địa chỉ mặc định của `khoakomlem` (đang là `"asdasasdas"`, tên `"Dau"`) ở `/account/contacts`
-- [ ] **2 ảnh unboxing iPad** → `~/demo-anh/01-unboxing-1.jpg`, `02-unboxing-2.jpg`, mỗi tấm ≤600 KB
-- [ ] Chạy thử 4 câu Demo B — câu nào yếu thì đổi **hôm nay**, không đổi trên sân khấu
-- [ ] **Bước 12 — chạy thử luồng sửa tin đăng một lần.** Kịch bản viết theo giả định *bản sửa vào hàng đợi kiểm duyệt, tin cũ vẫn chạy*. Nếu thực tế ghi thẳng lên tin thì đổi câu chốt, đừng nói sai trước hội đồng
-- [ ] **Bước 11** — mở `/admin/listings` xem 2 tin "Khô gà" của `bob_store` có ở trang đầu không (hàng đợi 4.096 tin, xếp cũ nhất trước). Không thấy thì đổi sang tin bất kỳ ở trang đầu
-- [ ] **Dán sẵn URL** của bước 11, 12, 13 vào bookmark hoặc file text — gồm `refund_id` và `ticket_id` của vụ `disputed`
-- [ ] Điện thoại: build lại bản **debug** (release thiếu quyền INTERNET → app chết trắng), đăng nhập sẵn
-- [ ] Commit/stash `server/` + `website/`, build lại, rồi **chạy Demo A một lượt trọn**
-- [ ] Quay bản ghi màn hình Demo A làm dự phòng, để sẵn trên desktop
+> Tạo vận đơn là quy trình dễ lỗi nhất. Giả sử máy chủ gặp sự cố **ngay sau khi gọi
+> hãng nhưng chưa kịp lưu**. Nếu chạy lại từ đầu, hãng sẽ tạo vận đơn thứ hai và người
+> bán bị tính phí hai lần.
+>
+> Với durable workflow, kết quả từng bước được ghi vào nhật ký. Khi chạy lại, **các bước
+> đã ghi dùng lại kết quả cũ** chứ không chạy lại. Riêng lời gọi hãng vẫn có thể lặp nếu
+> sự cố xảy ra đúng lúc vừa gọi, nên mã đơn được dùng làm mã tham chiếu: hãng nhận lại
+> cùng mã thì trả về vận đơn đã có.
 
-### T − 30 phút
+### Slide 12 · Các chức năng AI (0:25)
 
-- [ ] `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/api/v1/categories` → 200
-- [ ] 3 cửa sổ đúng trang trên 3 desktop ảo; nhớ phím chuyển
-- [ ] Gõ trước một câu tìm kiếm bất kỳ (không phải 4 câu sẽ demo) để làm nóng model
-- [ ] Zoom **125%**; tắt thông báo, ẩn bookmark, đóng tab lạ
-- [ ] Mở hộp thoại chọn tệp một lần ở `~/demo-anh/` — trình duyệt nhớ thư mục cuối
-- [ ] Điện thoại: hotspot + chiếu màn hình + tắt ngủ · máy cắm sạc
+> Hệ thống có bốn chức năng AI: **điền tin từ video** cho người bán, **tìm kiếm bằng câu
+> và ảnh** cho người mua, **cảnh báo lừa đảo** trong trò chuyện, và **trợ lý AI** cho nhân
+> viên. Em đi lần lượt từng chức năng.
 
-**Wi-Fi hội trường chết** → đổi `website/.env` sang `NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1`
-rồi khởi động lại `next start`. **Tập trước bước này.**
+### Slide 13 · Điền tin đăng từ video (0:45)
+
+> Người bán chỉ cần **quay một video ngắn**, từ 3 đến 35 giây, vừa quay vừa nói về món
+> hàng: dùng bao lâu, kèm những gì. Hệ thống lấy **tối đa 8 khung hình rõ nét** làm ảnh tin
+> đăng, chuyển **giọng nói thành văn bản**, rồi mô hình viết **tiêu đề và mô tả**; danh mục
+> do hệ thống đoán. Mô tả chỉ nhắc lại điều người bán nói hoặc điều thấy trong hình.
+>
+> **Tình trạng và giá vẫn do người bán điền**, và tin chỉ được đăng khi người bán bấm đăng.
+
+### Slide 14 · Hybrid search (0:50)
+
+> Người mua gõ một câu tự nhiên. Mô hình chỉ làm một việc là **diễn giải câu thành điều
+> kiện**: danh mục, giá, tình trạng, địa điểm. Mỗi điều kiện hiện thành một chip, người
+> dùng tắt được.
+>
+> Sau đó một truy vấn chạy song song **BM25** trên từ khóa, **vector văn bản**, vector
+> ảnh và điểm cộng theo điều kiện, rồi **hợp nhất bằng RRF**. Nếu mô hình chậm quá 4 giây
+> thì hệ thống tìm bằng câu gốc, nên người dùng luôn có kết quả.
+
+### Slide 15 · Phát hiện dấu hiệu lừa đảo trong trò chuyện (0:45)
+
+> Sau mỗi tin nhắn, hệ thống kiểm tra vài tin gần nhất. Số điện thoại, số tài khoản,
+> liên kết được **che trước khi gửi cho mô hình**. Mô hình chỉ được chọn dấu hiệu trong
+> một danh mục cố định, ví dụ **yêu cầu chuyển tiền trước** hay **rủ trao đổi ngoài ứng
+> dụng**. Cảnh báo chỉ hiện cho người có nguy cơ. Hệ thống không tự xử phạt, chỉ nhân
+> viên mới được ẩn tin hay khóa tài khoản.
+
+### Slide 16 · Trợ lý AI và cơ chế phê duyệt (0:40)
+
+> Trợ lý AI giúp nhân viên kiểm tra báo cáo vi phạm. Mô hình có thể hiểu sai, nên trợ lý
+> **chạy trong sandbox, không chạm trực tiếp cơ sở dữ liệu**. Mỗi lệnh được chuyển về
+> máy chủ và chạy với quyền của nhân viên đang hỏi. Lệnh làm thay đổi dữ liệu, như ẩn
+> tin, chỉ thành **thẻ chờ duyệt**. Nhân viên bấm duyệt thì máy chủ mới thực hiện và
+> ghi nhật ký kiểm toán.
+
+### Slide 17 · API contract (0:30)
+
+> Sang pha hiện thực. Đặc tả **OpenAPI được viết trước** và là hợp đồng duy nhất giữa máy
+> chủ và các ứng dụng. Máy chủ Go kiểm tra mọi yêu cầu theo đặc tả. Ứng dụng Android viết
+> bằng Kotlin và Jetpack Compose, website bằng Astro và React, mã gọi API của hai ứng dụng
+> này được sinh từ đặc tả. Trang điều hành viết bằng React.
+>
+> Phần kiểm thử và triển khai do bạn … trình bày.
+
+---
+
+## Người 3 · Kiểm thử, triển khai, demo, kết luận (slide 18–24)
+
+### Slide 18 · Các mức kiểm thử theo mô hình chữ V (0:50)
+
+> Em xin trình bày pha kiểm thử, đi theo **mô hình chữ V**: mỗi bước phát triển bên trái có
+> một mức kiểm thử đối ứng bên phải. **Kiểm thử đơn vị** ứng với thiết kế module, kiểm các
+> quy tắc nghiệp vụ trên PostgreSQL thật chứ không giả lập. **Kiểm thử tích hợp** ứng với
+> thiết kế kiến trúc, kiểm các luồng durable workflow, chủ động gây lỗi giữa chừng để chắc
+> chạy lại không tạo dữ liệu trùng. **Kiểm thử hệ thống** chạy cả máy chủ và đối chiếu mọi
+> phản hồi với đặc tả OpenAPI. Trên cùng, **kiểm thử chấp nhận** ứng với phân tích yêu cầu:
+> các kịch bản nghiệp vụ trọng tâm, từ đăng nhập đến đánh giá, đều đạt.
+
+### Slide 19 · Kết quả kiểm thử hiệu năng (0:55)
+
+> Hiệu năng được đo bằng k6, tăng dần số người dùng đồng thời. Mỗi người dùng xem trang
+> chủ, tìm kiếm, mở tin đăng, nghỉ vài giây giữa các lượt. Mỗi bậc được giữ 3 phút.
+>
+> **Khung trái** là thông lượng: tăng đều theo số người dùng, đến khoảng 1.060 yêu cầu mỗi
+> giây ở 5.000 người. **Khung phải** là độ trễ p95 khi mở tin đăng, màn hình chạm ngưỡng
+> đầu tiên: giữ dưới 40 mili giây đến **5.000 người dùng đồng thời**, rồi lên 207 mili giây
+> ở 5.500 người, vượt ngưỡng 200 mili giây. Vậy hệ thống đạt mọi ngưỡng đến 5.000 người
+> dùng đồng thời, không có yêu cầu lỗi.
+>
+> **Dải dưới** là điều kiện đo: gần 110 nghìn tin đăng mẫu, tất cả chạy trên một máy 8 nhân,
+> 32 GB RAM. Máy chủ, cụm và công cụ đo chạy chung một máy, nên trên máy riêng con số sẽ
+> cao hơn.
+
+### Slide 20 · CI/CD (0:30)
+
+> Pha cuối là triển khai. Mỗi lần đẩy mã lên nhánh chính, **GitHub Actions** kiểm tra và
+> dựng image, **Argo CD** đưa bản mới vào stack dev trên cụm k3s. Stack prod chỉ chạy bản
+> phát hành có gắn thẻ. Sau đây là hai video demo quay trên hệ thống đã triển khai.
+
+### Slide 21 · Demo 1 · Luồng giao dịch COD (video 1:53)
+
+Nói câu dẫn rồi để video chạy. Video có phụ đề nên chỉ chêm một câu ngắn ở mỗi mốc,
+hoặc im lặng.
+
+> Video đầu tiên là luồng giao dịch COD. Người mua ở bên trái, người bán ở bên phải.
+
+| Mốc | Câu chêm (tùy chọn) |
+|---|---|
+| 0:06 | Người mua trả giá ngay trong trò chuyện, người bán chốt giá. |
+| 0:22 | Người mua chọn giao COD tới địa chỉ của mình. |
+| 0:33 | Người bán gửi hàng, hệ thống tạo vận đơn GHN trên tài khoản của người bán. |
+| 0:53 | Trạng thái của hãng được giả lập trên môi trường dev. Hãng báo đã giao, người mua xác nhận. |
+| 1:15 | Hai bên đánh giá nhau. Đánh giá chỉ hiện khi cả hai cùng gửi. |
+
+### Slide 22 · Demo 2 · Các chức năng AI (video 3:22)
+
+> Video thứ hai là các chức năng AI, dùng mô hình thật.
+
+| Mốc | Câu chêm (tùy chọn) |
+|---|---|
+| 0:05 | Người bán tải ảnh lên, mô hình điền tiêu đề, danh mục, tình trạng và mô tả. |
+| 0:43 | Người mua tìm bằng một câu. Câu được tách thành các chip điều kiện, người mua tắt bớt chip. |
+| 1:08 | Người bán đòi chuyển cọc qua ngân hàng. Người nhận thấy cảnh báo, người gửi thì không. |
+| 1:34 | Người mua bấm Báo cáo ngay trong cảnh báo của khung chat: người bán bị báo cáo và bị chặn. |
+| 1:48 | Nhân viên hỏi trợ lý AI ngay trong khung chat. Trợ lý tổng hợp việc trong ngày và gợi ý bước tiếp theo. |
+| 1:59 | Nhân viên chọn gợi ý xem kỹ vụ báo cáo. Số điện thoại được che trước khi đến mô hình. |
+| 2:11 | Trợ lý đề xuất ẩn tin, nhân viên bấm duyệt thì mới chạy. |
+| 2:21 | Trợ lý trả lời nghiệp vụ từ tài liệu hệ thống, kèm sơ đồ. |
+| 2:42 | Trợ lý đọc số liệu giám sát, vẽ biểu đồ và nhận ra đợt tăng tải sáng nay là một đợt kiểm thử tải. |
+
+### Slide 23 · Kết luận và đề xuất (0:55)
+
+> Tóm lại, nhóm đã đi hết một vòng phát triển.
+>
+> **Về kết quả**, nhóm xây dựng được nền tảng mua bán C2C có tích hợp vận chuyển, gồm ứng
+> dụng Android, website và trang điều hành.
+> Các kịch bản nghiệp vụ trọng tâm đều đạt, và hệ thống phục vụ được 5.000 người dùng đồng
+> thời trong lượt đo.
+>
+> **Về hạn chế**, phiên bản công khai vẫn dùng dịch vụ giả lập của GHN và GHTK, xây theo tài
+> liệu API. Ứng dụng di động mới có Android. Mỗi tin nhắn văn bản phát sinh một lời gọi mô
+> hình trả phí để kiểm tra lừa đảo, và việc phát hiện lừa đảo vẫn dùng mô hình tổng quát.
+>
+> **Hướng phát triển** tiếp theo là kết nối thật với GHN và GHTK, làm ứng dụng
+> iOS, huấn luyện mô hình phát hiện lừa đảo riêng để giảm chi phí, và tách tìm kiếm, trò
+> chuyện thành dịch vụ riêng khi tải tăng.
+
+### Slide 24 · Cảm ơn (0:10)
+
+> Phần trình bày của nhóm em đến đây là hết. Nhóm em cảm ơn quý thầy cô đã lắng nghe, và
+> xin nhận câu hỏi từ hội đồng.
+
+---
+
+## Khi bị rút còn khoảng 15 phút
+
+Bỏ theo thứ tự này, mỗi chỗ tiết kiệm được 20 đến 40 giây:
+
+1. Slide 6 và 17: chỉ nói một câu, rồi chuyển slide.
+2. Slide 10: chỉ nói "sequential call, durable workflow, hoặc message queue", để chi tiết cho
+   phần hỏi đáp.
+3. Slide 5: bỏ câu về tác nhân bên ngoài.
+4. Demo 2: tua tới 0:43, bỏ bước điền tin (tiết kiệm khoảng 40 giây), vì slide 13 đã
+   nói luồng này.
+
+## Câu hỏi dễ gặp
+
+**Đề tài ghi microservice, sao máy chủ là một chương trình?**
+Nhóm chia module theo đúng ranh giới microservice nhưng chạy chung một chương trình để
+giảm việc vận hành. Mỗi module có dữ liệu riêng và chỉ gọi nhau qua hợp đồng, nên tách ra
+chỉ cần thay lời gọi nội bộ bằng lời gọi qua mạng. Module AI đã được tách như vậy.
+
+**Không giữ tiền thì người mua được bảo vệ thế nào?**
+Người mua mở kiện kiểm tra trước khi trả tiền. Sai mô tả thì từ chối nhận, hàng quay về
+người bán và người mua không mất tiền. Ngoài ra còn đánh giá hai chiều và cảnh báo lừa đảo.
+
+**Hãng vận chuyển có được tích hợp thật không?**
+Hệ thống tích hợp theo tài liệu API của GHN và GHTK, và đã thử liên kết tài khoản trên môi
+trường staging của GHN. Trên môi trường dev, trạng thái giao hàng được giả lập. Tích hợp
+thật nằm trong phần đề xuất.
+
+**Mô hình AI lỗi hoặc chậm thì sao?**
+Tìm kiếm quá 4 giây thì tìm bằng câu gốc. Điền tin lỗi thì người bán tự điền. Cảnh báo
+lừa đảo và trợ lý không tự xử phạt, mọi thao tác thay đổi dữ liệu đều cần nhân viên duyệt.
+
+**Vì sao dùng Restate mà không tự viết hàng đợi và thử lại?**
+Tạo vận đơn gồm nhiều bước gọi ra ngoài. Tự viết thì phải tự lưu tiến độ từng bước, xử lý
+chạy lại và tránh tạo vận đơn trùng. Restate ghi kết quả từng bước nên khi chạy lại không
+lặp bước đã xong.
+
+**Con số 5.000 người dùng đồng thời có thực tế không?**
+Đó là mức đo trên một máy, máy chủ, cụm và công cụ đo chạy chung, nên là mức thấp. Lượt đo
+không gọi mô hình trả phí, nên tìm kiếm có bước diễn giải bằng mô hình chưa được đo.
