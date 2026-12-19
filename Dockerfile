@@ -14,4 +14,6 @@ RUN bun run build
 FROM nginx:1.31.8-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/web/dist /usr/share/nginx/html
+# The defense deck, one self-contained HTML file.
+COPY typst/out/thuyet-trinh.html /usr/share/nginx/html/thuyet-trinh.html
 EXPOSE 80
