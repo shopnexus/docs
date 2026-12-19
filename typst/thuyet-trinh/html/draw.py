@@ -460,7 +460,7 @@ def search():
     d.chip(700, 36, "dưới 5tr", fill=MINT2)
     d.chip(610, 80, "đã dùng", fill=MINT2)
     bus1, bus2 = 196, 330
-    lists = [(95, "BM25"), (290, "Vector văn bản"), (485, "Vector ảnh"), (680, "Điểm cộng")]
+    lists = [(95, "BM25"), (388, "Vector văn bản"), (680, "Vector ảnh")]
     d.path(f"M640,104 L640,{bus1}", sw=2)
     d.line(95, bus1, 680, bus1, sw=2)
     for x, t in lists:
@@ -468,9 +468,9 @@ def search():
         d.arrow([(x, bus1), (x, 230)])
         d.line(x, 293, x, bus2, sw=2)
     d.line(95, bus2, 680, bus2, sw=2)
-    d.node(388, 410, 230, 70, "Hợp nhất RRF", "một truy vấn", fill=MINT2, size=26)
+    d.node(330, 410, 350, 70, "Hợp nhất kết quả bằng RRF", fill=MINT2, size=26)
     d.node(650, 410, 190, 64, "Kết quả", fill=TEAL, color=WHITE, size=26)
-    d.arrow([(388, bus2), (388, 373)])
+    d.arrow([(330, bus2), (330, 373)])
     d.arrow([(505, 410), (553, 410)])
     return d.render()
 
