@@ -117,7 +117,7 @@ A vector model that fails leaves its side out. A sample that fails gives a guide
 
 ## Chợ Tốt profile link
 
-A seller can link their Chợ Tốt profile and bring its listings over. ShopNexus only reads Chợ Tốt: the profile's name, avatar and bio, and its newest 200 listings on sale.
+A seller can link their Chợ Tốt profile and bring its listings and its rating over. ShopNexus only reads Chợ Tốt: the profile's name, avatar, bio and start date, its rating totals, and its newest 200 listings on sale.
 
 ```mermaid title="Linking a profile"
 sequenceDiagram
@@ -133,9 +133,10 @@ sequenceDiagram
   Server-->>App: link, first check in 1 h
 ```
 
-- **Proof.** The code is `SN-` plus six characters without 0, O, 1, I or L, one per account. Linking checks, in order: `invalid_profile_url` 422, `code_expired` 422, `chotot_profile_not_found` 404, `chotot_unavailable` 503, `code_not_found` 422 (case, spaces, dashes and underscores aside). The last carries the profile's name and avatar so the app can show which profile it read.
-- **One account per profile.** A link replaces any link of the account and of the profile, so proving the code moves the profile; the other account's imports stay and stop following. Relinking the same profile keeps its settings.
-- **Settings.** `auto_import`, `follow_updates` and `remind_hide` start on and change with `PATCH`. `DELETE` unlinks; the background checks stop at their next run.
+- **Proof.** The code is `SN-` plus six characters without 0, O, 1, I or L, one per account. Linking checks, in order: `invalid_profile_url` 422, `code_expired` 422, `chotot_profile_held` 422, `chotot_profile_not_found` 404, `chotot_unavailable` 503, `code_not_found` 422 (case, spaces, dashes and underscores aside). The last carries the profile's name and avatar so the app can show which profile it read.
+- **One account per profile.** A link replaces any link of the account and of the profile, so proving the code moves the profile; the other account's imports stay and stop following. Relinking the same profile keeps its settings. A profile linked to a suspended account stays with it (`chotot_profile_held`), so a suspended seller cannot carry the rating to a fresh account (<Req id="BR-TRS-07" />).
+- **Rating.** Linking and each check read the profile's rating totals from Chợ Tốt's public ratings, never the reviews' text or authors, and the sold count every listing of theirs carries. The link keeps the last answer, so Chợ Tốt being down leaves the figure as it was. See [Rating on Chợ Tốt](/en/architecture/trust#reputation).
+- **Settings.** `auto_import`, `follow_updates`, `remind_hide` and `show_reputation` start on and change with `PATCH`. `DELETE` unlinks; the background checks stop at their next run.
 - **The list.** `GET /v1/me/chotot/ads` reads Chợ Tốt each call and marks each listing `imported`, `importing`, `unsupported` (real estate, or no item or photos found), `already_here` (one of the seller's listings on sale has the same price and title words) or `importable`. `room` is what the cap of 20 listings on sale leaves.
 
 ### Imports
@@ -161,5 +162,6 @@ Each link is checked every hour plus up to 10 minutes of jitter; while Chợ T�
 
 - With `follow_updates`, a copy whose Chợ Tốt price changed is repriced. A copy whose listing is gone is hidden and marked `ad_gone`, but only when Chợ Tốt says so for that listing alone (at most 20 asked per check).
 - With `auto_import`, newer listings are imported one by one, as many as the cap allows, and the seller gets a `chotot_link.imported` update.
+- The profile's rating and sold count are read again.
 
 On `listing.sold`, with `remind_hide`, the seller is reminded to hide the listing on Chợ Tốt (`chotot_import.sold`), unless Chợ Tốt says the listing is gone already. `listing.updated` empties the import's review list, `listing.deleted` makes the listing importable again, and `account.deleted` removes the account's code, link and imports.

@@ -358,7 +358,7 @@ uc:
     actors: [seller]
     secondary: [llm]
     fr: [FR-LST-04]
-    br: [BR-LST-02, BR-LST-03]
+    br: [BR-LST-02, BR-LST-03, BR-TRS-07]
     nfr: [NFR-IDEM-01, NFR-DUR-01]
     pre: Đã đăng nhập; người bán có trang cá nhân trên Chợ Tốt.
     post: "Các tin đã chọn thành tin đăng của người bán, ảnh đánh dấu là ảnh chép; liên kết được kiểm tra mỗi giờ."
@@ -385,6 +385,7 @@ uc:
       E6: { at: 4, text: Chưa liên kết trang cá nhân Chợ Tốt, error: chotot_not_linked }
       E7: { at: 5, text: "Tin của trang cá nhân khác, đã gỡ, không có món hàng hoặc ảnh, Chợ Tốt không trả lời, hoặc người bán không được đăng: bỏ qua tin đó kèm lý do.", br: BR-LST-02 }
       E8: { at: 5, text: Không có tin nào đang chờ ở dạng nháp, error: chotot_draft_not_found }
+      E9: { at: 3, text: "Trang cá nhân đang liên kết với một tài khoản bị khóa: không chuyển sang tài khoản này.", error: chotot_profile_held, br: BR-TRS-07 }
 
   # ---- DSC ----
   - id: UC-DSC-01
@@ -786,7 +787,7 @@ uc:
     short: { vi: "Uy tín của bạn" }
     actors: [user]
     fr: [FR-TRS-03]
-    br: [BR-TRS-05, BR-LST-02, BR-DEAL-06]
+    br: [BR-TRS-05, BR-TRS-07, BR-LST-02, BR-DEAL-06]
     pre: Đã đăng nhập.
     post: Người dùng thấy số liệu uy tín của mình và phần hạn mức đã dùng.
     main:
@@ -797,6 +798,7 @@ uc:
     alt:
       A1: { at: 2, text: "Chưa có đánh giá đang hiện trong một vai: không có sao trung bình, số đánh giá là 0." }
       A2: { at: 2, text: "Có dưới {chat.MinReplyCount} cuộc trò chuyện được tính trong {chat.ReplyPeriod}: không hiện tỉ lệ trả lời.", br: BR-TRS-05 }
+      A3: { at: 2, text: "Người dùng đã liên kết trang Chợ Tốt và đang hiện uy tín: hệ thống đọc thêm sao trung bình, số đánh giá, số đã bán và năm tham gia trên Chợ Tốt; chưa liên kết thì ứng dụng mời liên kết.", br: BR-TRS-07 }
   - id: UC-TRS-05
     status: done
     title: { vi: "Đánh dấu đánh giá hữu ích", en: "Mark a review helpful" }
@@ -1243,7 +1245,7 @@ fr:
   - { id: FR-SHR-02, was: [REQ-21], module: Thông báo, uc: [UC-SHR-03], text: { vi: "Thông báo trong ứng dụng, thông báo đẩy tới điện thoại và trình duyệt, email cho đơn và tài khoản; công tắc theo loại và giờ yên lặng" } }
   - { id: FR-TRS-01, was: [REQ-17], module: Uy tín, uc: [UC-TRS-01, UC-TRS-05], text: { vi: "Đánh giá hai chiều sau đơn bằng sao, thẻ và ảnh, ẩn tới khi cả hai cùng đánh giá; người được đánh giá trả lời một lần; người đọc đánh dấu đánh giá hữu ích" } }
   - { id: FR-TRS-02, was: [REQ-18], status: retired, module: Uy tín, uc: [UC-TRS-02, UC-TRS-03], text: { vi: "Ghi nhận sự cố kèm nhận xét trung lập của AI" } }
-  - { id: FR-TRS-03, was: [REQ-19], module: Uy tín, uc: [UC-DSC-04, UC-TRS-04], text: { vi: "Tính số liệu uy tín: sao trung bình khi bán và khi mua, số món đã bán, tỉ lệ trả lời trong {chat.ReplyWindow}, thời gian thường trả lời, số đơn COD và đơn giao không thành trong {deal.BuyerPeriod}" } }
+  - { id: FR-TRS-03, was: [REQ-19], module: Uy tín, uc: [UC-DSC-04, UC-TRS-04], text: { vi: "Tính số liệu uy tín: sao trung bình khi bán và khi mua, số món đã bán, tỉ lệ trả lời trong {chat.ReplyWindow}, thời gian thường trả lời, số đơn COD và đơn giao không thành trong {deal.BuyerPeriod}; hiện uy tín mang từ Chợ Tốt khi người bán liên kết" } }
   - { id: FR-TRS-04, module: Uy tín, uc: [UC-DEAL-01], text: { vi: "Cảnh báo dấu hiệu lừa đảo trong cuộc trò chuyện; người dùng tắt được cảnh báo" } }
   - { id: FR-MOD-01, was: [REQ-20], module: "Uy tín, Nhân viên", uc: [UC-MOD-01, UC-MOD-02], text: { vi: "Báo cáo vi phạm; nhân viên xử lý theo ca, ẩn tin và tạm khóa tài khoản" } }
   - { id: FR-MOD-02, was: [REQ-22], module: Nhân viên, uc: [UC-MOD-04, UC-MOD-05, UC-MOD-10, UC-SHR-02], text: { vi: "Quản lý tài khoản nhân viên, đăng nhập riêng vào trang điều hành bằng mật khẩu và TOTP, mở bảng theo dõi vận hành, nhật ký kiểm toán" } }
@@ -1287,6 +1289,7 @@ br:
   - { id: BR-TRS-04, was: [BR-17], text: { vi: "Sau khi đơn hoàn tất hoặc giao không thành (trừ khi hãng làm mất hàng), người mua và người bán đánh giá nhau mỗi người một lần (1–{trust.MaxStars} sao, ≤ {trust.MaxText} ký tự, thẻ theo vai của người được đánh giá, ≤ {trust.MaxPhotos} ảnh); đánh giá ẩn cho đến khi bên kia cũng đánh giá hoặc {trust.BlindWindow} sau khi đơn đóng; người viết sửa hoặc xóa được khi đánh giá còn ẩn và chưa quá {trust.EditWindow} từ lần gửi đầu; người được đánh giá trả lời một lần (≤ {trust.MaxText} ký tự) khi đánh giá đã hiện, sau đó đánh giá khóa lại." } }
   - { id: BR-TRS-05, text: { vi: "Uy tín hiển thị bằng số liệu quan sát được, không có điểm hay bậc; hạn mức như nhau cho mọi tài khoản và không mua được bằng gói trả phí; tỉ lệ trả lời chỉ tính khi có từ {chat.MinReplyCount} cuộc trò chuyện trong {chat.ReplyPeriod}." } }
   - { id: BR-TRS-06, text: { vi: "Cảnh báo lừa đảo cần ít nhất một dấu hiệu trong tin nhắn; số điện thoại, số tài khoản, số thẻ, email và link được che trước khi AI đọc; cảnh báo đã tắt hiện lại khi có dấu hiệu mới." } }
+  - { id: BR-TRS-07, text: { vi: "Uy tín mang từ Chợ Tốt là sao trung bình và số đánh giá của trang Chợ Tốt đã chứng minh là của người bán, luôn kèm dấu và chữ Chợ Tốt, không cộng vào đánh giá trên hệ thống, đứng trước khi người bán có dưới 5 đánh giá ở đây; người bán tắt được, gỡ liên kết thì xóa; không đổi hạn mức; trang đang liên kết với tài khoản bị khóa không chuyển sang tài khoản khác." } }
   - { id: BR-MOD-01, was: [BR-19], text: { vi: "Nhân viên chỉ xử lý phiếu hỗ trợ, hàng cấm và hàng giả bị báo cáo, lừa đảo có tổ chức và yêu cầu của cơ quan có thẩm quyền; giá và tình trạng hàng là việc giữa hai bên." } }
   - { id: BR-MOD-02, text: { vi: "Tài khoản đang bị tạm khóa vẫn đăng nhập và giữ phiên, nhưng ứng dụng chỉ cho xem lý do, ngày hết tạm khóa, liên hệ hỗ trợ và đăng xuất. Tài khoản không ghi được gì mới: đăng hay sửa tin, nhắn tin, trả giá, chấp nhận giá, yêu cầu COD, viết, xóa hay đánh dấu đánh giá, báo cáo hay rút báo cáo, theo dõi, sửa hồ sơ, thêm định danh hay xóa tài khoản. Vẫn được rút giá, từ chối, hủy đơn, gửi phiếu hỗ trợ và nhắn trong phiếu." } }
   - { id: BR-MOD-03, text: { vi: "Trợ lý AI của trang điều hành không tự thay đổi gì: mỗi thay đổi nó xin là một yêu cầu phê duyệt, chỉ chạy khi một nhân viên có quyền duyệt, dưới tên nhân viên đó và được ghi nhật ký kiểm toán; tin nhắn gửi cho người dùng luôn mang tên chung của hệ thống." } }

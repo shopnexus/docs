@@ -11,7 +11,7 @@ updated: 2026-12-10
 related: ["/en/marketplace/trust-and-sanctions", "/en/marketplace/moderation", "/en/architecture/deal", "/en/architecture/chat", "/en/architecture/console", "/en/architecture/screens"]
 ---
 
-The trust module holds reviews, report cases and scam warnings, and reads the rating every view shows. Reputation is a set of figures the server already has: no points, no tiers, and the same caps for every account (<Req id="BR-TRS-05" />). Blocks live in the account module, since chat and deal both check them.
+The trust module holds reviews, report cases and scam warnings, and reads the rating every view shows. Reputation is a set of figures the server already has, plus a linked Chợ Tốt profile's rating named as Chợ Tốt's: no points, no tiers, and the same caps for every account (<Req id="BR-TRS-05" />). Blocks live in the account module, since chat and deal both check them.
 
 A suspended account cannot write, delete, reply to or mark a review, and cannot report or withdraw a report. It answers `account_suspended`.
 
@@ -77,8 +77,11 @@ Each figure answers a question a buyer or seller asks before a deal (<Req id="FR
 | COD orders and failed ones, last 90 days | Reputation view | The caller as a buyer. A failed order whose parcel the carrier lost is not counted as failed. |
 | Caps | Reputation view | Listings on sale against 20, open COD orders as buyer against 3. |
 | Joined, followers | Seller and reputation views | When the account was made, and how many people follow it. |
+| Rating on Chợ Tốt | Listing, seller and reputation views, as `external_reputation` | See below. Absent while the seller hides it, without a linked profile, or when the profile has no review on Chợ Tốt. |
 
 **Reply rate.** It counts threads that someone else started about one of the caller's listings, or in a chat with a deal where the caller sells, where the first message is from the last 90 days and is either answered or more than 24 hours old. A thread is in time when the caller answered within 24 hours. The rate is the percent in time, rounded down, with the count. It is computed on read.
+
+**Rating on Chợ Tốt.** A seller who links their Chợ Tốt profile ([Chợ Tốt profile link](/en/architecture/assist#chợ-tốt-profile-link)) brings its standing with them, so a new account here does not start from nothing (<Req id="BR-TRS-07" />). The figure is the profile's average stars and review count as its Chợ Tốt page shows them, with its sold count and the year it started there when Chợ Tốt gives them, and when it was read. Clients always show it with the Chợ Tốt mark and the words "trên Chợ Tốt", never add it to the rating earned here, and put it first only while the seller has fewer than 5 reviews here. A tap opens what was read, when, and a link to the profile on Chợ Tốt. The seller turns it off with `show_reputation`; unlinking deletes it. It changes no cap and no ranking, so <Req id="BR-TRS-05" /> holds: nothing buys or imports a higher limit.
 
 **Reply time.** It is how soon the seller usually answers people who write about their listings, as a bucket the client words: within minutes (up to 10), within an hour, within hours (up to 6), within a day. A wait starts at the other person's first message after the seller's last one, if at least an hour passed, or at the first message of the conversation. A message within the hour is the same talk and starts no new wait. Deal moves count on neither side. Each answered wait is stored as one sample when the answer is sent, and samples older than 30 days are pruned as new ones are written. The figure is the median of the last 30 days; unanswered waits count only in the reply rate.
 
