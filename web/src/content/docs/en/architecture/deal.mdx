@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-21
 related: ["/en/marketplace/cod-deal", "/en/architecture/shipping", "/en/architecture/chat", "/en/architecture/durable-flows", "/en/architecture/catalog"]
 ---
 
@@ -26,20 +26,22 @@ The conversation and the deal are two modules' rows, so they are not one transac
 ```mermaid title="Deal status"
 stateDiagram-v2
   [*] --> negotiating
-  negotiating --> agreed: accept, or COD at the shown price
-  agreed --> negotiating: cancel agreement, or order failed or cancelled
+  negotiating --> agreed: seller accepts the offer, or COD at the shown price
+  agreed --> negotiating: order failed or cancelled
   agreed --> sold: order completed
 ```
 
-While negotiating, a deal holds at most one open price: the buyer's offer or the seller's counter. An open price never expires. Agreeing reserves nothing, so several buyers can agree a price on the same listing (<Req id="BR-DEAL-04" />).
+While negotiating, a deal holds at most one open price: the buyer's offer or the seller's counter. An agreed price is always an order: a deal is `agreed` only while its order is pending or shipped. Agreeing reserves nothing, so several buyers can have an order on the same listing (<Req id="BR-DEAL-04" />).
 
 The moves are:
 
-- The buyer offers when nothing is open, or under the seller's counter.
-- The seller counters the buyer's open offer.
-- The side facing an open price accepts or declines it.
+- The buyer offers (`POST /v1/deals/{id}/offer`) when nothing is open, or under the seller's counter. The offer carries an `address_id` from the buyer's address book, copied like the COD request copies it.
+- The seller counters the buyer's open offer (`/counter`).
+- The seller accepts the buyer's open offer (`/accept`). The same save opens the pending order at that price to the offer's address, as a COD request would. The buyer takes a counter only by asking for COD at that price.
+- The side facing an open price declines it.
 - The side that made an open price withdraws it.
-- Either side cancels an agreement, and the deal negotiates again.
+
+An open price expires 3 days after it was made, with a system move `offer_expired` (<Req id="UC-DEAL-02" />). The offer's address copy lives only while the offer is open; the seller sees its commune and province as `ship_to`, and both sides see `expires_at`.
 
 Amounts are whole đồng in multiples of 1,000 (<Req id="BR-DEAL-03" />). An offer is at least half the listed price, rounded up to 1,000, and below the counter or the listed price. A counter is above the offer and below the listed price. The deal view carries `offer_range`, the amounts the viewer's next offer may take, so the rule lives only in the server.
 
@@ -47,10 +49,11 @@ Amounts are whole đồng in multiples of 1,000 (<Req id="BR-DEAL-03" />). An of
 
 ### Who may move
 
-- A suspended account cannot offer, accept or ask for COD (<Req id="BR-MOD-02" />). Decline, withdraw and cancel take a price back, so they work for a suspended account and on a listing in any state.
-- Offer and accept need an active listing.
+- A suspended account cannot offer, counter, accept or ask for COD (<Req id="BR-MOD-02" />). Decline and withdraw take a price back, so they work for a suspended account and on a listing in any state.
+- Offer, counter and accept need an active listing.
 - With offers turned off on the listing, the buyer has no offer range. Buying at the listed price still works.
-- While the seller is away, the buyer's offer, accept and COD request are 409 `seller_away`, because each would bind the seller. The seller's own moves, decline, withdraw, cancel, chat and every step of an order already placed go on.
+- While the seller is away, the buyer's offer and COD request are 409 `seller_away`, because each would bind the seller. The seller's own moves, decline, withdraw, chat and every step of an order already placed go on.
+- An open buyer offer takes one of the buyer's 3 slots, like an open order (<Req id="BR-DEAL-06" />). An offer or COD request that would take a fourth is `cod_limit_reached`; the seller's accept turns the offer's slot into the order's and is never refused for it.
 
 ### Races
 
@@ -69,7 +72,6 @@ A worker follows `listing.updated`, `listing.hidden`, `listing.sold` and `listin
 | Listing change | Effect on its deals | Move |
 |---|---|---|
 | Hidden, sold or deleted | Drops the open price | `listing_closed` |
-| Sold or deleted | Also ends an agreement that has no order | `listing_closed` |
 | Hidden, sold or deleted | Cancels a pending order, reason `listing_closed` | `order_cancelled` |
 | Shipped to another buyer | Cancels a pending order, reason `shipped_to_another` | `order_cancelled` |
 | New listed price | Drops the open price | `price_changed` |
@@ -79,11 +81,11 @@ A shipped order stays whatever the listing does. `price_changed`, `offers_closed
 
 ## When a party deletes their account
 
-The deletion is 409 `orders_open` while the account has an order pending or shipped. Once it goes through, a worker follows `account.deleted` and ends what each of the account's active deals still holds, as the system: an agreement is dropped and an open price taken back, with a `listing_closed` move. A pending order that slipped in is cancelled with reason `listing_closed`. A year after the deletion, the account's orders lose the recipient's name, phone and street.
+The deletion is 409 `orders_open` while the account has an order pending or shipped. Once it goes through, a worker follows `account.deleted` and ends what each of the account's active deals still holds, as the system: an open price is taken back, with a `listing_closed` move. A pending order that slipped in is cancelled with reason `listing_closed`. A year after the deletion, the account's orders lose the recipient's name, phone and street.
 
 ## Deal lists
 
-`GET /v1/me/deals?role=buying|selling` lists the caller's deals on one side, newest first. Each row carries the open price, the agreed price, the order's status and `your_turn`. It is the caller's turn when the other side's open price waits on them, when the buyer of an agreed deal has not ordered yet, or when the seller has a pending order to ship. Nobody's turn comes while an order is shipped.
+`GET /v1/me/deals?role=buying|selling` lists the caller's deals on one side, newest first. Each row carries the open price, the agreed price, the order's status and `your_turn`. It is the caller's turn when the other side's open price waits on them, or when the seller has a pending order to ship. Nobody's turn comes while an order is shipped.
 
 ## Open offers for the seller
 
@@ -95,7 +97,7 @@ An order is cash on delivery with inspection at the door (<Req id="BR-DEAL-05" /
 
 ```mermaid title="Order status"
 stateDiagram-v2
-  [*] --> pending: buyer asks for COD
+  [*] --> pending: buyer asks for COD, or seller accepts the offer
   pending --> shipped: seller makes the shipment
   pending --> cancelled: either side, seller timeout, shipped to another, listing closed
   shipped --> cancelled: pickup timeout
@@ -111,16 +113,16 @@ Cancel reasons are `buyer`, `seller`, `seller_timeout`, `pickup_timeout`, `shipp
 
 `POST /v1/deals/{id}/cod` carries the price the buyer saw and an `address_id` from the buyer's address book.
 
-- The price is the agreed price, or on a deal still negotiating the listed price or the seller's open counter. On a negotiating deal this is "Mua ngay": the same save agrees the price and opens the order, with one `cod_requested` move and no `accept`, so buying at the shown price never leaves an agreed deal without an order.
+- The price is the listed price or the seller's open counter. The same save agrees the price and opens the order, with one `cod_requested` move.
 - A sold deal, a deal with an open order, or the seller asking is `move_not_allowed`. Another price is `price_changed`, and a listing no longer active is `listing_unavailable`.
 - The order copies the address, so editing or deleting it later leaves the order as it was. Someone else's address is `address_not_found`, and it answers before `move_not_allowed`.
-- A buyer has at most 3 orders pending or shipped (<Req id="BR-DEAL-06" />). The save counts them under a lock on the buyer, so two requests at once cannot both take the last slot; the fourth is `cod_limit_reached`.
+- A buyer holds at most 3 slots, orders pending or shipped and open offers on other deals (<Req id="BR-DEAL-06" />). A save that adds a slot, a buyer's offer or a COD request, counts them under a lock on the buyer, so two requests at once cannot both take the last slot; the fourth is `cod_limit_reached`.
 
 The order's code, such as `SN-100001`, comes from a sequence. It is also the order reference at the carrier, which lets a retried create find the first one.
 
 ### Order endpoints
 
-The order moves take the order's ID: `POST /v1/orders/{order_id}/shipment` (seller), `/confirm` (buyer) and `/cancel` (either side, pending only). Each returns the whole deal. An unknown order, or one the caller is not a side of, is 404 `order_not_found`. An order that is not the deal's current open one is `move_not_allowed`, so a stale request cannot cancel a later order. The deal's own `cancel` also cancels a pending order.
+The order moves take the order's ID: `POST /v1/orders/{order_id}/shipment` (seller), `/confirm` (buyer) and `/cancel` (either side, pending only). Each returns the whole deal. An unknown order, or one the caller is not a side of, is 404 `order_not_found`. An order that is not the deal's current open one is `move_not_allowed`, so a stale request cannot cancel a later order.
 
 A suspended account cannot ask for COD, but a shipment, a confirmation and a cancel finish or take back an order already under way, so they refuse no one for a suspension. While a party has an open order, their account cannot be deleted.
 
@@ -128,11 +130,12 @@ The buyer always reads the recipient in full. The seller reads it in full too, e
 
 ## Durable flows
 
-The COD request, the shipment, the confirmation and the order cancel run as Restate flows (<Req id="NFR-DUR-01" />). Each move keeps the caller's `Idempotency-Key`, unique per deal and party, and a flow whose key already moved answers with the deal read anew (<Req id="NFR-IDEM-01" />). The shipment and the confirmation require the key. The COD request and the order cancel take it optionally; without one each request moves on its own. A flow that replays after a crash writes nothing twice, because the save recognises its own earlier commit.
+The COD request, the seller's accept, the shipment, the confirmation and the order cancel run as Restate flows (<Req id="NFR-DUR-01" />). Each move keeps the caller's `Idempotency-Key`, unique per deal and party, and a flow whose key already moved answers with the deal read anew (<Req id="NFR-IDEM-01" />). The shipment and the confirmation require the key. The COD request, the accept and the order cancel take it optionally; without one each request moves on its own. A flow that replays after a crash writes nothing twice, because the save recognises its own earlier commit.
 
 | Flow | Steps |
 |---|---|
 | COD request | Load the deal, read the buyer's status, away mode and address, make the order under a fixed ID, save, start the seller timer. |
+| Accept | Load the deal, read the seller's status, make the order to the offer's address under a fixed ID, save, start the seller timer. |
 | Shipment | Check the order and listing, resolve a saved pickup, reserve the listing, make the shipment at the carrier, save, cancel the listing's other pending orders, start the pickup timer and the poll. |
 | Confirmation | Save the order as completed, then sell the listing. |
 | Cancel | Save the cancel. It touches no listing. |
@@ -166,7 +169,8 @@ The timers are delayed Restate sends. Each names its order, reads the deal when 
 
 | Timer | Starts | Fires after | Effect |
 |---|---|---|---|
-| Seller | COD request | 3 days | Cancels a still pending order with `seller_timeout`. |
+| Offer | Offer or counter | 3 days | Drops the open price with `offer_expired` when it is still the one made then. A deal worker sends it on `deal.moved`, keyed by the move, so a crash after the save loses no timer. |
+| Seller | COD request or accept | 3 days | Cancels a still pending order with `seller_timeout`. |
 | Pickup | Shipment | 3 days | Reads the carrier first. Picked up since: moves the order on. Still waiting: cancels with `pickup_timeout`, releases the listing, then calls the parcel off at the carrier. |
 | Complete | Delivered report | 3 days | Completes the order as the system (<Req id="BR-DEAL-11" />). |
 | Transit | Parcel in transit | 30 days | Reads the carrier. Gone, cancelled or lost fails the order with the shipment `lost` and hides the listing. A parcel still known moves the order on any new status or fee, and the timer waits again; so does a read that tells nothing, such as a carrier to link again. |

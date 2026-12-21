@@ -68,7 +68,7 @@ Each inbox row carries one deal of the pair, picked in this order:
 2. Else the newest active deal (negotiating or agreed).
 3. Else the newest deal.
 
-"Newest" means the newest move; a deal without moves counts from when it opened. The turn rule belongs to the deal module. On an agreed deal it is the buyer's turn only while the listing is still active, since a COD request on a hidden or reserved listing is refused. Each row also counts the pair's other active deals.
+"Newest" means the newest move; a deal without moves counts from when it opened. The turn rule belongs to the deal module. An agreed deal always has an order, so only the seller of a pending order has a turn on it. Each row also counts the pair's other active deals.
 
 The chat view lists the pair's deals newest first, by when they opened. It adds `blocked` (either way), so the app can turn off the composer, and the other member's read marker, so the app can show "Seen". A support chat carries its ticket. When the caller is the seller in one of the pair's deals, it adds the other member's rating as a buyer. The marker shows even under a block. Anyone who is not a member gets `conversation_not_found`.
 

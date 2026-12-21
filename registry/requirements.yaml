@@ -602,19 +602,19 @@ uc:
     br: [BR-DEAL-03, BR-DEAL-04, BR-ACC-01, BR-ACC-03, BR-MOD-02]
     nfr: [NFR-CONC-01]
     pre: Đã đăng nhập; tin đăng đang bán.
-    post: Phiên trả giá ở trạng thái đã chốt giá; người mua có thể yêu cầu COD (UC-DEAL-03).
+    post: Giá được chấp nhận thành một đơn COD đang chờ người bán gửi hàng (UC-DEAL-03).
     main:
       1: Người mua mở phiên trả giá trên tin đăng; hệ thống mở hoặc dùng lại cuộc trò chuyện của hai người.
-      2: Người mua đưa giá đề nghị theo BR-DEAL-03.
+      2: Người mua đưa giá đề nghị theo BR-DEAL-03, kèm một địa chỉ nhận hàng trong sổ địa chỉ của mình.
       3: "Người bán phản giá hoặc từ chối; người mua trả thấp hơn phản giá hoặc từ chối; bên đưa giá có thể rút giá của mình. Hai bên lặp lại cho tới khi một bên chấp nhận giá."
-      4: Một bên chấp nhận đúng giá mình đang thấy; phiên trả giá chuyển sang đã chốt giá.
+      4: "Người bán chấp nhận đúng giá người mua đề nghị: hệ thống mở đơn COD đang chờ ở giá đó, giao tới địa chỉ người mua đã chọn; người mua nhận phản giá bằng cách yêu cầu COD ở giá đó (UC-DEAL-03)."
     alt:
       A1: { at: 1, text: "Người mua đã có phiên trả giá trên tin: hệ thống mở lại phiên trả giá đó." }
       A2: { at: 2, text: "Người mua mua ngay đúng giá niêm yết hoặc giá người bán phản giá, không trả giá: yêu cầu COD ở giá đó chốt giá luôn (UC-DEAL-03)." }
-      A3: { at: 4, text: "Sau khi chốt, một bên hủy chốt giá khi chưa có đơn: phiên trả giá quay lại bước 2." }
-      A4: { at: 3, text: "Người bán đổi giá niêm yết, tắt trả giá hoặc ẩn tin: giá đang mở bị rút. Tin đã bán hoặc bị xóa thì chốt giá chưa có đơn cũng bị bỏ." }
+      A3: { at: 3, text: "Giá đang mở quá {deal.OrderWaits.Offer} chưa ai trả lời: hệ thống rút giá đó và phiên trả giá quay lại bước 2." }
+      A4: { at: 3, text: "Người bán đổi giá niêm yết, tắt trả giá hoặc ẩn tin: giá đang mở bị rút." }
     exc:
-      E1: { at: 1, text: "Tài khoản đang bị tạm khóa: không mở phiên, không trả giá, không chấp nhận giá; vẫn từ chối, rút giá và hủy được.", br: BR-MOD-02, error: account_suspended }
+      E1: { at: 1, text: "Tài khoản đang bị tạm khóa: không mở phiên, không trả giá, không chấp nhận giá; vẫn từ chối và rút giá được.", br: BR-MOD-02, error: account_suspended }
       E2: { at: 1, text: Người mua chưa có số điện thoại, br: BR-ACC-03, error: phone_required }
       E3: { at: 1, text: Tin đăng của chính người mua, error: own_listing }
       E4: { at: 1, text: Hai người đã chặn nhau, br: BR-ACC-01, error: blocked }
@@ -623,7 +623,9 @@ uc:
       E7: { at: 4, text: Giá vừa bị đổi trước khi chấp nhận, br: BR-DEAL-03, error: price_changed }
       E8: { at: 3, text: Bên kia vừa đi trước một bước, nfr: NFR-CONC-01, error: deal_changed }
       E9: { at: 3, text: "Chưa tới lượt, tin tắt trả giá, hoặc trạng thái không cho bước này", error: move_not_allowed }
-      E10: { at: 2, text: "Người bán đang tạm nghỉ: người mua không trả giá, không chấp nhận giá được; bước của người bán vẫn làm được.", error: seller_away }
+      E10: { at: 2, text: "Người bán đang tạm nghỉ: người mua không trả giá được; bước của người bán vẫn làm được.", error: seller_away }
+      E11: { at: 2, text: "Địa chỉ nhận hàng không thuộc người mua", error: address_not_found }
+      E12: { at: 2, text: "Người mua đã có {deal.MaxOpenOrders} đơn hoặc lời trả giá đang mở", br: BR-DEAL-06, error: cod_limit_reached }
 
   - id: UC-DEAL-03
     was: [UC-15]
@@ -634,11 +636,11 @@ uc:
     br: [BR-DEAL-01, BR-DEAL-04, BR-DEAL-05, BR-DEAL-06]
     nfr: [NFR-IDEM-01, NFR-DUR-01]
     adr: [ADR-0001]
-    pre: Phiên trả giá chưa có đơn đang mở; đã chốt giá, hoặc người mua mua ngay ở giá đang bán.
+    pre: Phiên trả giá chưa có đơn đang mở; người mua mua ở giá niêm yết hoặc giá người bán phản giá.
     post: Có một đơn ở trạng thái chờ tạo đơn, giữ bản sao địa chỉ người nhận; tin đăng vẫn đang bán.
     main:
-      1: Người mua chọn Mua ngay hoặc yêu cầu COD ở giá mình đang thấy (giá đã chốt, giá người bán phản giá hoặc giá niêm yết) và chọn một địa chỉ trong sổ địa chỉ.
-      2: Hệ thống chốt giá nếu phiên còn đang trả giá, tạo đơn chờ tạo đơn với giá đó, lưu bản sao địa chỉ và bắt đầu đếm thời hạn người bán gửi hàng.
+      1: Người mua chọn Mua ngay hoặc yêu cầu COD ở giá mình đang thấy (giá người bán phản giá hoặc giá niêm yết) và chọn một địa chỉ trong sổ địa chỉ.
+      2: Hệ thống chốt giá, tạo đơn chờ tạo đơn với giá đó, lưu bản sao địa chỉ và bắt đầu đếm thời hạn người bán gửi hàng.
       3: Người bán thấy yêu cầu trong cuộc trò chuyện, nhận thông báo và chuyển sang UC-DEAL-04.
     alt:
       A1: { at: 2, text: "Nhiều người mua cùng yêu cầu COD trên một tin: mỗi người có đơn riêng; chốt giá không giữ hàng.", br: BR-DEAL-04 }
@@ -1239,7 +1241,7 @@ fr:
   - { id: FR-DSC-05, module: Khám phá, uc: [UC-DSC-05], text: { vi: "Trang chủ: tin quanh vị trí, Dành cho bạn theo danh mục con người dùng quan tâm, Vì bạn đã xem gần đây" } }
   - { id: FR-DSC-06, module: Khám phá, uc: [UC-DSC-06], text: { vi: "Theo dõi tìm kiếm: giữ câu tìm kèm bộ lọc và một phường/xã, quét tin mới mỗi {discovery.SweepEvery}, đếm và báo tin mới khớp, tắt báo được" } }
   - { id: FR-DEAL-01, was: [REQ-13], module: Trò chuyện, uc: [UC-DEAL-01], text: { vi: "Một cuộc trò chuyện chung cho hai người; nhắn văn bản, ảnh, trích tin; tin nhắn hệ thống cho lượt trả giá và bước của đơn; đã đọc, chưa đọc, lưu trữ, bỏ qua; tìm trong hộp thư; câu trả lời nhanh; báo đang soạn và cập nhật thời gian thực" } }
-  - { id: FR-DEAL-02, was: [REQ-14], module: Giao dịch, uc: [UC-DEAL-02], text: { vi: "Phiên trả giá: giá đề nghị, phản giá, chấp nhận giá, từ chối, rút giá, hủy chốt giá theo BR-DEAL-03; tin đổi giá, tắt trả giá, ẩn, bán hoặc xóa thì giá đang mở bị rút" } }
+  - { id: FR-DEAL-02, was: [REQ-14], module: Giao dịch, uc: [UC-DEAL-02], text: { vi: "Phiên trả giá: giá đề nghị kèm địa chỉ nhận hàng, phản giá, chấp nhận giá thành đơn COD, từ chối, rút giá theo BR-DEAL-03; giá đang mở hết hạn sau một thời gian; tin đổi giá, tắt trả giá, ẩn, bán hoặc xóa thì giá đang mở bị rút" } }
   - { id: FR-DEAL-03, was: [REQ-15], module: "Giao dịch, Vận chuyển", uc: [UC-DEAL-03, UC-DEAL-04, UC-DEAL-06], text: { vi: "Yêu cầu COD; tạo vận đơn GHTK/GHN trên tài khoản người bán; hủy trước khi gửi" } }
   - { id: FR-DEAL-04, was: [REQ-16], module: "Vận chuyển, Giao dịch", uc: [UC-DEAL-05], text: { vi: "Nhận trạng thái vận đơn từ hãng, hỏi lại mỗi {env.CARRIER_POLL_EVERY}; cập nhật đơn, phiên trả giá, tin đăng; tự hoàn tất, tự hủy và đánh dấu giao không thành theo thời hạn" } }
   - { id: FR-SHR-02, was: [REQ-21], module: Thông báo, uc: [UC-SHR-03], text: { vi: "Thông báo trong ứng dụng, thông báo đẩy tới điện thoại và trình duyệt, email cho đơn và tài khoản; công tắc theo loại và giờ yên lặng" } }
@@ -1276,7 +1278,7 @@ br:
   - { id: BR-DEAL-03, was: [BR-06], text: { vi: "Mọi mức giá trong phiên trả giá là bội số {deal.Step} đ; người mua chỉ đưa giá đề nghị khi tin cho phép trả giá; giá đề nghị ≥ nửa giá niêm yết (làm tròn lên {deal.Step}) và thấp hơn giá niêm yết hoặc phản giá; phản giá cao hơn giá đề nghị và thấp hơn giá niêm yết; mỗi thời điểm chỉ một giá đang mở, giá mở không hết hạn; chấp nhận phải đúng giá mà người chấp nhận đang thấy, nếu giá vừa bị đổi thì lượt chấp nhận bị từ chối và ứng dụng báo giá đã thay đổi." } }
   - { id: BR-DEAL-04, was: [BR-07], text: { vi: "Chốt giá không giữ hàng; nhiều người mua có thể cùng chốt một tin; khi người bán gửi hàng cho một người, các yêu cầu COD khác trên tin tự hủy với lý do \"đã gửi cho người khác\"." } }
   - { id: BR-DEAL-05, was: [BR-08], text: { vi: "COD đồng kiểm qua GHTK hoặc GHN trên tài khoản của người bán là đường giao dịch duy nhất trong ứng dụng; vận đơn thu hộ tiền hàng và đặt người nhận trả phí vận chuyển; người mua chỉ trả tiền sau khi xem hàng." } }
-  - { id: BR-DEAL-06, was: [BR-09], text: { vi: "Một người mua có tối đa {deal.MaxOpenOrders} đơn COD đang mở (chờ tạo đơn hoặc đã gửi)." } }
+  - { id: BR-DEAL-06, was: [BR-09], text: { vi: "Một người mua giữ tối đa {deal.MaxOpenOrders} chỗ cùng lúc: mỗi đơn COD đang mở (chờ gửi hoặc đã gửi) và mỗi lời trả giá đang mở chiếm một chỗ." } }
   - { id: BR-DEAL-07, was: [BR-10], text: { vi: "Người mua hoặc người bán hủy được đơn khi người bán chưa gửi; người bán không gửi trong {deal.OrderWaits.Seller} thì đơn tự hủy; hãng chưa lấy hàng {deal.OrderWaits.Pickup} sau khi gửi thì đơn bị hủy và vận đơn trên tài khoản hãng bị hủy theo." } }
   - { id: BR-DEAL-08, was: [BR-11], text: { vi: "Từ chối nhận tại cửa: người mua không mất tiền; phí hai chiều do hãng tính vào tài khoản người bán; tin đăng mở bán lại." } }
   - { id: BR-DEAL-09, was: [BR-12], text: { vi: "Sau khi người mua đã trả tiền cho shipper, hệ thống không có cơ chế đòi lại; Trợ giúp ghi điều này, màn nhận hàng không nhắc." } }

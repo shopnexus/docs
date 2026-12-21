@@ -45,8 +45,8 @@ Each step is journaled, so a crash resumes after the last finished step and repe
 | Event | Who hears | Notice | Push switch | Mailed |
 |---|---|---|---|---|
 | `deal.moved`: offer, counter | the other side, unless they ignore the pair's conversation | `offer`, `counter` | offers | no |
-| `deal.moved`: accept, decline, cancel | the other side | `agreed`, `declined`, `agreement_cancelled` | offers | no |
-| `deal.moved`: price changed, offers closed, listing closed | the buyer | `offer_voided` | offers | no |
+| `deal.moved`: accept, decline | the other side; an accept tells the buyer their order is open | `agreed`, `declined` | offers | no |
+| `deal.moved`: price changed, offers closed, listing closed, open price expired | the buyer | `offer_voided` | offers | no |
 | `deal.moved`: COD request, shipped, completed, failed, cancelled | the other side; also the seller when the system completes the order, delivery fails or a deadline cancels it | `cod_requested`, `shipped`, `completed`, `failed`, `order_cancelled` | orders | while `order_emails` is on |
 | `deal.moved`: failed with the parcel lost | both sides: the seller to claim compensation on their own carrier account, the buyer that they pay nothing | `parcel_lost` | orders | while `order_emails` is on |
 | `message.sent` | the other member | push only, never listed | messages | no |
