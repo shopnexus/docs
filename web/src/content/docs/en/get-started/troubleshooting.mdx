@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 3
-updated: 2026-12-09
+updated: 2026-12-22
 related: ["/en/get-started/quick-start", "/en/operations/configuration", "/en/api/errors"]
 ---
 
@@ -41,7 +41,7 @@ The Compose stacks publish only Caddy, on 56481 (dev) and 56480 (prod), and the 
 
 <AccordionGroup>
 <Accordion title="A single package fails to connect">
-`go test` on one package needs the server repo's test stack, which `make test` in `server/` starts. Run it once, and the stack stays up until `make down`. The umbrella's `make test` uses a test stack with no host ports, so its tests run only inside its container.
+`go test` on one package needs the server repo's test stack, which `make test` starts, in `server/` or in the umbrella. Run it once, and the stack stays up until `make down`.
 </Accordion>
 </AccordionGroup>
 

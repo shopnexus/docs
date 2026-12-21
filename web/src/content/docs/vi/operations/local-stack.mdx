@@ -7,17 +7,17 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 7
-updated: 2026-11-28
+updated: 2026-12-22
 related: ["/vi/get-started/quick-start", "/vi/operations/testing", "/vi/operations/configuration", "/vi/operations/monitoring"]
 ---
 
-`docker-compose.yml` của repo umbrella chạy cả hệ thống trên một máy, và `Makefile` của nó điều khiển việc này. File chứa ba stack dưới dạng profile Compose: `dev`, `prod` và `test`. Mỗi stack có network, Postgres, Restate, Garage và volume riêng, nên các stack không bao giờ dùng chung dữ liệu và chạy cùng lúc được. Hệ thống thật sự chạy trên cluster trong `infra/`; file này dựng lại nó ở local.
+`docker-compose.yml` của repo umbrella chạy cả hệ thống trên một máy, và `Makefile` của nó điều khiển việc này. File chứa hai stack dưới dạng profile Compose: `dev` và `prod`. Mỗi stack có network, Postgres, Restate, Garage và volume riêng, nên các stack không bao giờ dùng chung dữ liệu và chạy cùng lúc được. Hệ thống thật sự chạy trên cluster trong `infra/`; file này dựng lại nó ở local.
 
 | Lệnh | Làm gì |
 |---|---|
 | `make dev` | Bật stack dev ở chế độ nền: mọi thứ chạy từ mã nguồn, có live reload. |
 | `make prod` | Bật stack prod: các image mà cluster chạy, build ở local. |
-| `make test` | Chạy test Go của server trong stack test và thoát với kết quả của chúng. |
+| `make test` | Chạy test Go của server trên stack test của server và thoát với kết quả của chúng. |
 | `make down` | Tắt mọi stack và giữ nguyên dữ liệu. |
 
 `docker compose --profile <stack> down -v` xóa dữ liệu và các khóa của một stack.
@@ -74,7 +74,7 @@ Bifrost cần khóa của các mô hình upstream, `LLM_UPSTREAM_API_KEY` và `O
 
 ### Test
 
-`make test` chạy `go test -race ./...` trong một container dùng chung network Restate của stack test, với Postgres, Restate và Garage trên tmpfs. Stack test vẫn chạy để dùng cho lần sau, và `docker compose --profile test down` làm trống nó. Trang [Test](/vi/operations/testing) nói về chính các test.
+`make test` chạy `go test -race ./...` trong một container trên stack test của repo server, `server/docker-compose.test.yml`, cũng là stack mà `make test` của server dùng: Postgres, Restate và Garage trên tmpfs. Stack test vẫn chạy để dùng cho lần sau, và `make down` làm trống nó. Trang [Test](/vi/operations/testing) nói về chính các test.
 
 ## Chạy riêng server
 

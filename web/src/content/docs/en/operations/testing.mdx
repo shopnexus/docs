@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 5
-updated: 2026-12-14
+updated: 2026-12-22
 related: ["/en/operations/local-stack", "/en/architecture/durable-flows", "/en/architecture/data"]
 ---
 
@@ -27,17 +27,17 @@ The tests run against their own Postgres (ParadeDB), Restate and Garage, apart f
 | Restate | ingress 56581, admin 56571 |
 | Garage | S3 56491, web (public media) 56492, admin 56493 |
 
-Restate signs every request to a test endpoint with the stack's identity key, and the tests read its public half, as the server does in production. Test packages share one Restate server, so each test registers its services under a fresh name prefix and removes them when it ends.
+Restate signs every request to a test endpoint with a test identity key committed in the server repo, and the tests read its public half, as the server does in production. Test packages share one Restate server, so each test registers its services under a fresh name prefix and removes them when it ends.
 
 ## Running the tests
 
-There are two ways to run them.
+There is one test stack, `server/docker-compose.test.yml`, and two ways to run the tests on it.
 
-- **From the server repo**: `make test` starts the stack in `server/docker-compose.test.yml`, recreates Restate (its journal grows with every run), runs every test with the race detector, then runs golangci-lint, which also runs `go vet` and checks gofumpt formatting. The stack stays up, so `go test ./internal/<module>/...` works directly afterwards. `make down` stops it.
-- **From the umbrella**: `make test` runs `docker compose --profile test run --rm --build tests`, the same tests in a container that shares Restate's network, against the compose file's `test` profile. Its Postgres publishes no host port, so tests run only inside that container. The root `make down` stops it.
+- **From the server repo**: `make test` starts the stack, recreates Restate (its journal grows with every run), runs every test with the race detector on the host, then runs golangci-lint, which also runs `go vet` and checks gofumpt formatting. The stack stays up, so `go test ./internal/<module>/...` works directly afterwards. `make down` stops it.
+- **From the umbrella**: `make test` starts the same stack and runs the same tests in its `tests` container, so only Docker is needed. The container runs on the host network, so the settings in `.env.test` hold for it too. The root `make down` stops it.
 
 <Callout type="warning">
-The test stack is one set of containers per machine, shared by every checkout and worktree. Recreating it while another run is going breaks that run. "Connection refused" on the stack's ports, a Restate 401 when registering, or Restate load shedding usually mean the stack was recreated or overloaded, not a bug. Rerun only the failed packages on a fresh stack before calling a failure real, and keep package parallelism low (`go test -p 2`) when several runs share the stack.
+The test stack is one set of containers per machine, shared by every checkout and worktree. Recreating it while another run is going breaks that run. Its Postgres is sized for eight test packages at a time, which `make test` runs (`go test -p 8`); go test's default of one package per CPU can fill its tmpfs or run out of connections on a large machine. "Connection refused" or "No space left on device" from Postgres, a Restate 401 when registering, or Restate load shedding usually mean the stack was recreated or overloaded, not a bug. Rerun only the failed packages on a fresh stack before calling a failure real, and lower `-p` when several runs share the stack.
 </Callout>
 
 ## Kinds of tests

@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 5
-updated: 2026-11-28
+updated: 2026-12-22
 related: ["/vi/operations/local-stack", "/vi/architecture/durable-flows", "/vi/architecture/data"]
 ---
 
@@ -27,17 +27,17 @@ Test chạy trên Postgres (ParadeDB), Restate và Garage riêng, tách khỏi s
 | Restate | ingress 56581, admin 56571 |
 | Garage | S3 56491, admin 56493 |
 
-Restate ký mọi request tới một endpoint test bằng identity key của stack, và test đọc nửa public của khóa đó, giống server ở production. Các package test dùng chung một server Restate, nên mỗi test đăng ký service của nó dưới một tiền tố tên mới và gỡ chúng khi kết thúc.
+Restate ký mọi request tới một endpoint test bằng một identity key test được commit trong repo server, và test đọc nửa public của khóa đó, giống server ở production. Các package test dùng chung một server Restate, nên mỗi test đăng ký service của nó dưới một tiền tố tên mới và gỡ chúng khi kết thúc.
 
 ## Chạy test
 
-Có hai cách chạy.
+Chỉ có một stack test là `server/docker-compose.test.yml`, và hai cách chạy test trên nó.
 
-- **Từ repo server**: `make test` bật stack trong `server/docker-compose.test.yml`, tạo lại Restate (journal của nó phình ra sau mỗi lần chạy), chạy mọi test với race detector, rồi chạy golangci-lint, bước này cũng chạy `go vet` và kiểm tra format gofumpt. Stack vẫn bật, nên sau đó chạy thẳng `go test ./internal/<module>/...` được. `make down` tắt nó.
-- **Từ repo umbrella**: `make test` chạy `docker compose --profile test run --rm --build tests`, cùng các test đó trong một container dùng chung network của Restate, với profile `test` của file compose. Postgres của nó không mở cổng ra host, nên test chỉ chạy bên trong container đó. `make down` ở thư mục gốc tắt nó.
+- **Từ repo server**: `make test` bật stack, tạo lại Restate (journal của nó phình ra sau mỗi lần chạy), chạy mọi test với race detector ngay trên máy, rồi chạy golangci-lint, bước này cũng chạy `go vet` và kiểm tra format gofumpt. Stack vẫn bật, nên sau đó chạy thẳng `go test ./internal/<module>/...` được. `make down` tắt nó.
+- **Từ repo umbrella**: `make test` bật cùng stack đó và chạy cùng các test trong container `tests` của nó, nên chỉ cần Docker. Container chạy trên network của máy, nên các giá trị trong `.env.test` cũng đúng với nó. `make down` ở thư mục gốc tắt nó.
 
 <Callout type="warning">
-Stack test là một bộ container cho mỗi máy, dùng chung cho mọi checkout và worktree. Tạo lại nó trong lúc một lần chạy khác đang diễn ra sẽ làm hỏng lần chạy đó. "Connection refused" trên các cổng của stack, Restate trả 401 khi đăng ký, hoặc Restate load shedding thường có nghĩa là stack đã bị tạo lại hoặc quá tải, không phải bug. Hãy chạy lại riêng các package lỗi trên một stack mới trước khi coi lỗi là thật, và giữ số package chạy song song ở mức thấp (`go test -p 2`) khi nhiều lần chạy dùng chung stack.
+Stack test là một bộ container cho mỗi máy, dùng chung cho mọi checkout và worktree. Tạo lại nó trong lúc một lần chạy khác đang diễn ra sẽ làm hỏng lần chạy đó. Postgres của stack được tính cho tám package test chạy cùng lúc, đúng mức `make test` chạy (`go test -p 8`); mặc định của go test là mỗi CPU một package, trên máy nhiều nhân có thể làm đầy tmpfs hoặc hết connection. "Connection refused" hay "No space left on device" từ Postgres, Restate trả 401 khi đăng ký, hoặc Restate load shedding thường có nghĩa là stack đã bị tạo lại hoặc quá tải, không phải bug. Hãy chạy lại riêng các package lỗi trên một stack mới trước khi coi lỗi là thật, và giảm `-p` khi nhiều lần chạy dùng chung stack.
 </Callout>
 
 ## Các loại test

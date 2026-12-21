@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 3
-updated: 2026-11-27
+updated: 2026-12-22
 related: ["/vi/get-started/quick-start", "/vi/operations/configuration", "/vi/api/errors"]
 ---
 
@@ -41,7 +41,7 @@ Các stack Compose chỉ mở cổng của Caddy, 56481 (dev) và 56480 (prod), 
 
 <AccordionGroup>
 <Accordion title="Chạy test một package thì không kết nối được">
-`go test` cho một package cần stack test của repo server, do `make test` trong `server/` bật lên. Chạy nó một lần, sau đó stack chạy tiếp cho tới khi `make down`. `make test` của repo umbrella dùng một stack test không mở cổng ra host, nên test của nó chỉ chạy bên trong container.
+`go test` cho một package cần stack test của repo server, do `make test` bật lên, trong `server/` hay ở repo umbrella đều được. Chạy nó một lần, sau đó stack chạy tiếp cho tới khi `make down`.
 </Accordion>
 </AccordionGroup>
 
