@@ -116,6 +116,13 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 .meta dd small{font-size:14px;color:var(--ink-3);font-weight:400;margin-left:8px}
 .fan{position:absolute;inset:0}
 .fan .phone{position:absolute;--w:214px}
+/* three app screens with a caption each */
+.trio{justify-content:space-around;align-items:flex-start}
+.trio figure{margin:0;width:330px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.trio .phone{--w:178px}
+.trio figcaption{text-align:center}
+.trio figcaption b{display:block;font-size:22px;font-weight:600}
+.trio figcaption span{display:block;margin-top:6px;font-size:16px;line-height:1.45;color:var(--ink-3)}
 </style>
 </head>
 <body>
@@ -191,18 +198,7 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 <aside class="notes">Nhóm khảo sát ba nền tảng. Chợ Tốt và Facebook đăng tin nhanh, trả giá tự do, nhưng không tham gia giao nhận: hai bên tự gửi hàng và tự theo dõi. Shopee có tích hợp vận chuyển, nhưng giá niêm yết, không trả giá, và sàn giữ tiền của người mua, việc đó cần giấy phép trung gian thanh toán. Đề tài giữ cách đăng tin và trả giá của rao vặt, tích hợp vận chuyển và không giữ tiền, vì giữ tiền cần giấy phép. Không giữ tiền thì giao dịch đi bằng COD đồng kiểm: người bán liên kết tài khoản GHN hoặc GHTK của mình, hệ thống tạo vận đơn trên tài khoản đó. Hệ thống cũng không phân xử từng vụ việc, uy tín thể hiện bằng số liệu: đánh giá hai chiều, số món đã bán, tỉ lệ trả lời.</aside>
 </section>
 
-<!-- 05 · Tác nhân -->
-<section>
-<div class="s">
-  {{phase:2}}
-  <h2 class="t">Tác nhân của hệ thống</h2>
-  <div class="body">{{draw:actors}}</div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-<aside class="notes">Pha phân tích yêu cầu bắt đầu từ tác nhân. Người mua và người bán là vai trò trong từng giao dịch, không phải hai loại tài khoản: hôm nay bán, mai mua. Muốn đăng tin hay mở trả giá thì tài khoản phải có số điện thoại đã xác minh. Khách chưa đăng nhập vẫn xem và tìm tin được. Nhân viên gồm điều phối viên và quản trị viên, làm việc trên trang điều hành riêng. Bên ngoài là hãng vận chuyển GHTK, GHN, hệ thống thanh toán và dịch vụ AI.</aside>
-</section>
-
-<!-- 06 · Yêu cầu -->
+<!-- 05 · Yêu cầu -->
 <section>
 <div class="s">
   {{phase:2}}
@@ -210,10 +206,10 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:requirements}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">Yêu cầu chức năng chia theo tác nhân. Hàng trên là người dùng, đi theo hành trình của một món đồ: có tài khoản, đăng bán, được tìm thấy, trả giá và giao COD, rồi đánh giá nhau. Hai hàng dưới là nhân viên trên trang điều hành. Điều phối viên xử lý báo cáo vi phạm, trả lời phiếu hỗ trợ và hỏi trợ lý AI trên từng ca. Quản trị viên quản lý tài khoản điều phối viên, tra cứu nhật ký kiểm toán và cài đặt AI.</aside>
+<aside class="notes">Pha phân tích. Người mua và người bán là vai trò trong từng giao dịch, không phải hai loại tài khoản; muốn đăng tin hay trả giá thì phải xác minh số điện thoại. Bên ngoài hệ thống là hãng vận chuyển, thanh toán gói đẩy tin và dịch vụ AI. Yêu cầu chức năng chia theo tác nhân. Hàng trên là người dùng, đi theo hành trình của một món đồ: có tài khoản, đăng bán, được tìm thấy, trả giá và giao COD, rồi đánh giá nhau. Hai hàng dưới là nhân viên trên trang điều hành. Điều phối viên xử lý báo cáo vi phạm, trả lời phiếu hỗ trợ và hỏi trợ lý AI trên từng ca. Quản trị viên quản lý tài khoản điều phối viên, tra cứu nhật ký kiểm toán và cài đặt AI.</aside>
 </section>
 
-<!-- 07 · Luồng COD -->
+<!-- 06 · Luồng COD -->
 <section>
 <div class="s">
   {{phase:2}}
@@ -224,7 +220,7 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 <aside class="notes">Đi theo số thứ tự. Hai bên đã chốt giá trong trò chuyện, người mua mua hàng bằng một yêu cầu COD. Người bán chấp nhận đơn, và đó cũng là lúc hệ thống tạo vận đơn trên chính tài khoản GHTK hoặc GHN của người bán, đồng thời giữ tin cho đơn đó. Hãng đến lấy hàng, rồi giao cho người mua; người mua mở kiện kiểm, đúng mô tả thì trả tiền COD cho hãng, sai thì từ chối nhận và tin được mở bán lại. Tiền không lúc nào đi qua hệ thống.</aside>
 </section>
 
-<!-- 08 · Trạng thái đơn -->
+<!-- 07 · Trạng thái đơn -->
 <section>
 <div class="s">
   {{phase:2}}
@@ -235,7 +231,7 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 <aside class="notes">Đơn có năm trạng thái. Chốt giá chưa giữ hàng, nên nhiều người có thể cùng chốt một món; người bán gửi hàng cho ai thì tin được giữ cho người đó, các đơn đang chờ khác tự hủy. Người bán có 3 ngày để gửi hàng, hãng có 3 ngày để lấy. Sau khi gửi, trạng thái chỉ đổi theo báo cáo của hãng hoặc thao tác của người mua; hãng báo đã giao mà người mua không xác nhận thì sau 3 ngày đơn tự hoàn tất. Mỗi người mua tối đa 3 đơn đang mở. Vòng này chạy thật ở Demo 1, cuối bài.</aside>
 </section>
 
-<!-- 09 · Kiến trúc tổng thể -->
+<!-- 08 · Kiến trúc tổng thể -->
 <section>
 <div class="s">
   {{phase:3}}
@@ -243,109 +239,47 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body" style="justify-content:center">{{fig:kien-truc}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">Pha thiết kế. Ba ứng dụng khách dùng chung một HTTP API, đặc tả OpenAPI là hợp đồng giữa máy chủ và ứng dụng. Máy chủ Go gồm các module nghiệp vụ. Phía dưới: PostgreSQL lưu bảng, chỉ mục từ khóa và vector; Restate chạy các durable workflow và chuyển sự kiện; Garage lưu ảnh, video. Mọi lời gọi mô hình đi qua cổng AI Bifrost. Trợ lý AI của nhân viên chạy trên một runtime riêng có sandbox.</aside>
+<aside class="notes">Pha thiết kế. Ba ứng dụng khách dùng chung một HTTP API, đặc tả OpenAPI là hợp đồng giữa máy chủ và ứng dụng. Máy chủ Go gồm các module nghiệp vụ. Phía dưới: PostgreSQL lưu bảng, chỉ mục từ khóa và vector; Restate chạy các durable workflow, ví dụ tạo vận đơn: máy chủ sự cố giữa chừng thì chạy lại không tạo vận đơn trùng; Garage lưu ảnh, video. Mọi lời gọi mô hình đi qua cổng AI Bifrost. Trợ lý AI của nhân viên chạy trên một runtime riêng có sandbox.</aside>
 </section>
 
-<!-- 10 · Phối hợp module -->
+<!-- 09 · AI harness -->
 <section>
 <div class="s">
   {{phase:3}}
-  <h2 class="t">Cơ chế giao tiếp giữa các module</h2>
-  <div class="body">{{draw:coordination}}</div>
+  <h2 class="t">Kiến trúc AI harness</h2>
+  <div class="body">{{draw:harness}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">Cần kết quả ngay thì dùng sequential call trên Restate, ví dụ sau khi chốt đơn, module đơn hàng yêu cầu module tin đăng khóa tin để người dùng khác không vô tình trả giá tiếp tin đăng đó. Quy trình nhiều bước thì chạy bằng durable workflow trên Restate, ví dụ luồng tạo đơn bị lỗi ở bước tạo vận đơn thì khi chạy lại sẽ không tạo dữ liệu trùng; slide sau. Chỉ cần báo cho module khác biết thì dùng message queue, thêm kỹ thuật transactional outbox, ví dụ module tin đăng báo cho các module khác tin đã bị ẩn mà không cần gọi từng module: sự kiện ghi trong cùng transaction với thay đổi nên không bao giờ mất, rồi được giao cho từng module nhận, mỗi module thử lại riêng. Sự kiện có thể đến hai lần, nên nó chỉ mang mã đối tượng; bên nhận đọc lại trạng thái hiện tại.</aside>
+<aside class="notes">Trợ lý của nhân viên không gọi mô hình một lần mà chạy theo vòng lặp: gọi mô hình, mô hình chọn lệnh, harness chạy lệnh, đưa kết quả trở lại, lặp đến khi có câu trả lời. Phần bao quanh vòng lặp đó gọi là AI harness; nhóm tự xây harness den, chạy như một dịch vụ riêng. Máy chủ giữ dữ liệu và quyền, chuyển câu hỏi sang den. Lệnh chạy trong sandbox cách ly, không mạng, không giữ khóa. Lời gọi công cụ của hệ thống được chuyển về máy chủ, máy chủ thực hiện với quyền của nhân viên đang hỏi. Mô hình được gọi qua cổng Bifrost. Mô hình đọc một ngữ cảnh gồm chỉ dẫn, lịch sử trò chuyện và danh sách công cụ.</aside>
 </section>
 
-<!-- 11 · Durable execution -->
+<!-- 10 · Phân quyền và phê duyệt -->
 <section>
 <div class="s">
   {{phase:3}}
-  <h2 class="t">Luồng tạo vận đơn bằng durable workflow</h2>
-  <div class="body">{{draw:durable}}</div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-<aside class="notes">Tạo vận đơn là quy trình có nhiều tình huống lỗi nhất. Nếu máy chủ gặp sự cố sau khi đã gọi hãng nhưng chưa lưu, chạy lại từ đầu thì hãng tạo vận đơn thứ hai và người bán bị tính phí hai lần. Với durable execution, kết quả từng bước được ghi vào nhật ký; chạy lại thì các bước đã ghi lấy kết quả cũ. Riêng lời gọi hãng có thể lặp nếu sự cố xảy ra ngay sau khi gọi, nên mã đơn được dùng làm mã tham chiếu: hãng nhận lại cùng mã thì trả về vận đơn đã có. Bù trừ theo Saga chỉ dành cho lỗi nghiệp vụ.</aside>
-</section>
-
-<!-- 12 · AI tổng quan -->
-<section>
-<div class="s">
-  {{phase:3}}
-  <h2 class="t">Các chức năng AI</h2>
-  <div class="body">{{draw:ai}}</div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-<aside class="notes">Trong thiết kế, AI có ở bốn chỗ: điền tin từ video cho người bán, tìm kiếm bằng câu và ảnh cho người mua, cảnh báo lừa đảo trong trò chuyện, và trợ lý cho nhân viên. Cảnh báo lừa đảo chỉ hiện cho người nhận, còn đề xuất của trợ lý chỉ được thực hiện khi nhân viên phê duyệt.</aside>
-</section>
-
-<!-- 13 · Điền tin từ ảnh hoặc video -->
-<section>
-<div class="s">
-  {{phase:3}}
-  <h2 class="t">Điền tin đăng từ ảnh hoặc video</h2>
-  <div class="body" style="gap:20px">{{draw:videofill}}<div class="phone" style="--w:190px"><img src="{{img:mobile/sell-video.png|500}}" alt="Quay video món hàng"></div><div class="phone" style="--w:190px"><img src="{{img:mobile/sell-video-filled.png|500}}" alt="Tin đăng do AI điền"></div></div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-<aside class="notes">Người bán có thể bắt đầu từ ảnh hoặc video ngắn từ 3 đến 35 giây. Ảnh được đưa thẳng vào LLM. Với video, hệ thống chọn tối đa 8 khung hình rõ nét và chuyển giọng nói thành văn bản nếu có, rồi đưa cả hai vào LLM để viết tiêu đề và mô tả. Hệ thống tạo danh mục từ tiêu đề và mô tả. Mô tả chỉ nhắc lại điều người bán nói hoặc điều thấy trong hình, không tự thêm hãng hay khuyết điểm. Người bán đối chiếu thông tin trước khi đăng.</aside>
-</section>
-
-<!-- 14 · Hybrid search -->
-<section>
-<div class="s">
-  {{phase:3}}
-  <h2 class="t">Tìm kiếm bằng AI</h2>
-  <div class="body">{{draw:search}}<div class="phone" style="--w:204px"><img src="{{img:mobile/results.png|500}}" alt="Kết quả tìm kiếm có chip điều kiện"></div></div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-<aside class="notes">Người dùng gõ câu tự nhiên. Mô hình chỉ diễn giải câu thành điều kiện: danh mục, giá, tình trạng, địa điểm; mỗi điều kiện được đối chiếu với dữ liệu thật và hiện thành chip người dùng tắt được. Chip chỉ ưu tiên xếp hạng, không loại tin. Sau đó một truy vấn chạy bốn danh sách: BM25 có dấu và không dấu, vector văn bản, vector ảnh và điểm cộng theo điều kiện, rồi hợp nhất bằng RRF có trọng số. Mô hình lỗi hoặc quá 4 giây thì tìm bằng câu gốc. Khách chưa đăng nhập chỉ tìm bằng từ khóa.</aside>
-</section>
-
-<!-- 15 · Cảnh báo lừa đảo -->
-<section>
-<div class="s">
-  {{phase:3}}
-  <h2 class="t">Phát hiện dấu hiệu lừa đảo trong trò chuyện</h2>
-  <div class="body" style="gap:20px">{{draw:scam}}<div class="phone" style="--w:190px"><img src="{{img:mobile/chat-scam.png|500}}" alt="Cảnh báo trong cuộc trò chuyện"></div><div class="phone" style="--w:190px"><img src="{{img:mobile/inbox-scam.png|500}}" alt="Cảnh báo trong hộp thư"></div></div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-<aside class="notes">Sau mỗi tin nhắn có chữ, hệ thống kiểm tra vài tin gần nhất. Số điện thoại, email, liên kết, số tài khoản được che trước khi đến mô hình, riêng số tiền giữ nguyên. Mô hình chỉ được chọn dấu hiệu trong một danh mục cố định; hệ thống thêm hai dấu hiệu từ dữ liệu thật: tài khoản dưới 7 ngày, giá thấp hơn tin tương tự từ 30%. Cảnh báo chỉ người có nguy cơ thấy, lời giải thích soạn sẵn chứ không do mô hình viết. Hệ thống không tự xử phạt; chỉ nhân viên mới ẩn tin, khóa tài khoản.</aside>
-</section>
-
-<!-- 16 · Trợ lý AI -->
-<section>
-<div class="s">
-  {{phase:3}}
-  <h2 class="t">Trợ lý AI và cơ chế phê duyệt</h2>
+  <h2 class="t">Phân quyền và phê duyệt thao tác</h2>
   <div class="body">{{draw:agent}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">Trợ lý đọc dữ liệu người dùng, và mô hình có thể hiểu sai hoặc bị nội dung người dùng dẫn dắt. Nên trợ lý chạy trong sandbox riêng, không chạm cơ sở dữ liệu, không giữ khóa; mỗi lệnh được chuyển về máy chủ và chạy với quyền của nhân viên đang hỏi. Lệnh thay đổi dữ liệu, như ẩn tin, chỉ thành thẻ chờ duyệt; nhân viên duyệt thì máy chủ kiểm lại quyền rồi mới thực hiện, dưới tên người duyệt và ghi nhật ký kiểm toán.</aside>
+<aside class="notes">Một lời gọi chỉ được thực hiện khi agent được cấp năng lực tương ứng, do quản trị viên chọn trong cài đặt AI, và vai trò của nhân viên đang hỏi cho phép. Lệnh thay đổi dữ liệu, như ẩn tin, chỉ thành thẻ chờ duyệt. Nhân viên duyệt thì máy chủ kiểm lại quyền của cả người duyệt và người hỏi, thực hiện dưới tên người duyệt và ghi nhật ký kiểm toán. Bị từ chối thì trợ lý không chạy lại hay tìm cách khác. Chỉ dẫn ẩn trong dữ liệu người dùng, tệ nhất, chỉ khiến trợ lý đề xuất một thay đổi sai, và nhân viên đọc rồi từ chối.</aside>
 </section>
 
-<!-- 17 · Hiện thực -->
+<!-- 11 · AI cho người dùng -->
 <section>
 <div class="s">
   {{phase:4}}
-  <h2 class="t">API contract</h2>
-  <div class="body">{{draw:implementation}}</div>
+  <h2 class="t">Các chức năng AI cho người dùng</h2>
+  <div class="body trio">
+    <figure><div class="phone"><img src="{{img:mobile/sell-video-filled.png|500}}" alt="Tin đăng do AI điền"></div><figcaption><b>Điền tin từ ảnh, video</b><span>người bán kiểm tra rồi mới đăng</span></figcaption></figure>
+    <figure><div class="phone"><img src="{{img:mobile/search-typing.png|500}}" alt="Tìm bằng câu tự nhiên"></div><figcaption><b>Tìm bằng câu, bằng ảnh</b><span>BM25, vector, hợp nhất bằng RRF</span></figcaption></figure>
+    <figure><div class="phone"><img src="{{img:mobile/chat-scam.png|500}}" alt="Cảnh báo lừa đảo trong trò chuyện"></div><figcaption><b>Cảnh báo lừa đảo</b><span>chỉ người có nguy cơ thấy</span></figcaption></figure>
+  </div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">Pha hiện thực. Đặc tả OpenAPI được viết trước và là hợp đồng duy nhất giữa máy chủ và ứng dụng. Máy chủ Go kiểm tra mọi yêu cầu theo đặc tả. Mã gọi API của ứng dụng Android và website được sinh từ đặc tả, CI báo lỗi khi mã sinh lệch. Trang điều hành gọi cùng HTTP API.</aside>
+<aside class="notes">Pha hiện thực: ba chức năng AI trên ứng dụng Android, mỗi chức năng là một lời gọi mô hình có đầu vào và đầu ra cố định. Điền tin: người bán chụp ảnh hoặc quay video 3 đến 35 giây; hệ thống lấy tối đa 8 khung hình rõ nét và chuyển giọng nói thành văn bản, mô hình viết tiêu đề, mô tả; mô tả chỉ nhắc lại điều người bán nói hoặc điều thấy trong hình, người bán kiểm tra rồi mới đăng. Tìm kiếm: mô hình chỉ diễn giải câu tự nhiên thành điều kiện như danh mục, giá, tình trạng, mỗi điều kiện là một chip người dùng tắt được; một truy vấn chạy song song BM25, vector văn bản và vector ảnh rồi hợp nhất bằng RRF; mô hình quá 4 giây thì tìm bằng câu gốc. Cảnh báo lừa đảo: sau mỗi tin nhắn, vài tin gần nhất được che số điện thoại, số tài khoản, liên kết rồi mới gửi mô hình; mô hình chỉ chọn dấu hiệu trong một danh mục cố định, cảnh báo chỉ hiện cho người có nguy cơ, hệ thống không tự xử phạt.</aside>
 </section>
 
-<!-- 18 · Kiểm thử -->
-<section>
-<div class="s">
-  {{phase:5}}
-  <h2 class="t">Các mức kiểm thử theo mô hình chữ V</h2>
-  <div class="body">{{draw:testing}}</div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-<aside class="notes">Pha kiểm thử đi theo mô hình chữ V: mỗi bước phát triển bên trái có một mức kiểm thử đối ứng bên phải. Kiểm thử đơn vị ứng với thiết kế module: các quy tắc nghiệp vụ, chạy trên PostgreSQL thật chứ không giả lập. Kiểm thử tích hợp ứng với thiết kế kiến trúc: các luồng durable workflow, chủ động gây lỗi sau bước ghi để chắc chạy lại không tạo dữ liệu trùng. Kiểm thử hệ thống ứng với thiết kế hệ thống: chạy cả máy chủ, mọi phản hồi được đối chiếu với đặc tả OpenAPI. Kiểm thử chấp nhận ứng với phân tích yêu cầu: các kịch bản nghiệp vụ trọng tâm, từ đăng nhập đến đánh giá, đều đạt.</aside>
-</section>
-
-<!-- 19 · Hiệu năng -->
+<!-- 12 · Hiệu năng -->
 <section>
 <div class="s">
   {{phase:5}}
@@ -356,18 +290,7 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 <aside class="notes">Hiệu năng được đo bằng kiểm thử tải k6 trên môi trường phát triển, theo cách tăng dần số người dùng đồng thời. Cơ sở dữ liệu lúc đo có 109.869 tin đăng, đều là dữ liệu mẫu, và tìm kiếm chạy trên toàn bộ số tin này. Toàn bộ hệ thống chạy trên một máy 8 nhân, 32 GB RAM. Mỗi người dùng xem trang chủ, tìm kiếm và mở tin đăng, nghỉ 5 đến 15 giây giữa các lượt; 40% đã đăng nhập và giữ kết nối WebSocket. Mỗi bậc tải được giữ 3 phút và p95 được đo riêng cho bậc đó. Đến 5.000 người dùng đồng thời, tương ứng khoảng 1.060 yêu cầu mỗi giây, mọi ngưỡng p95 đều đạt và không có yêu cầu lỗi. Ở 5.500 người, độ trễ p95 khi mở tin đăng lên 207 mili giây, vượt ngưỡng 200 mili giây, trong khi các màn hình khác vẫn đạt. Lượt đo chạy một bản sao máy chủ, cụm k3d và k6 trên cùng một máy, nên con số thực tế trên máy riêng sẽ cao hơn. Các bậc 3.500 đến 5.000 lấy từ một lượt đo, bậc 5.500 từ lượt đo kế tiếp, cùng ngày 19/12/2026. Lượt đo không gọi mô hình trả phí, nên tìm kiếm có bước diễn giải bằng mô hình chưa được đo.</aside>
 </section>
 
-<!-- 20 · Triển khai -->
-<section>
-<div class="s">
-  {{phase:6}}
-  <h2 class="t">CI/CD</h2>
-  <div class="body">{{draw:deploy}}</div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-<aside class="notes">Pha triển khai. Mỗi lần đẩy mã lên nhánh chính, GitHub Actions kiểm tra rồi dựng image, Argo CD đưa image mới vào stack dev trên cụm k3s. Stack prod chỉ chạy bản phát hành có gắn thẻ. Sau đây là hai video demo quay trên hệ thống đã triển khai.</aside>
-</section>
-
-<!-- 21 · Demo 1 -->
+<!-- 13 · Demo 1 -->
 <section>
 <div class="s dark">
   {{phase:6}}
@@ -378,7 +301,7 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 <aside class="notes">Video quay trên môi trường dev với tài khoản thử nghiệm, người mua bên trái, người bán bên phải; video tự chạy khi mở slide. Bước 1 (0:06): người mua trả giá ngay trong trò chuyện và người bán chốt giá. Bước 2 (0:22): người mua chọn giao COD tới địa chỉ của mình. Bước 3 (0:33): người bán gửi hàng, hệ thống tạo vận đơn GHN trên tài khoản hãng của người bán. Bước 4 (0:53): trạng thái của hãng được giả lập trên dev; khi hãng báo đã giao, người mua xác nhận nhận hàng. Bước 5 (1:15): hai bên đánh giá nhau, đánh giá chỉ hiện khi cả hai cùng gửi.</aside>
 </section>
 
-<!-- 22 · Demo 2 -->
+<!-- 14 · Demo 2 -->
 <section>
 <div class="s dark">
   {{phase:6}}
@@ -389,7 +312,7 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 <aside class="notes">Video quay trên môi trường dev, dùng mô hình AI thật. Bước 1 (0:05): người bán tải ảnh lên, mô hình đọc ảnh và điền tiêu đề, danh mục, tình trạng, mô tả. Bước 2 (0:43): người mua tìm bằng một câu tự nhiên; câu được diễn giải thành các chip điều kiện, người mua tắt bớt chip. Bước 3 (1:08): người bán đòi chuyển cọc qua ngân hàng; người nhận thấy cảnh báo, người gửi thì không, rồi người mua báo cáo tin đăng. Bước 4 (1:49): nhân viên làm việc với trợ lý AI ngay trong khung chat của trang điều hành. Trợ lý tổng hợp việc cần làm trong ngày và gợi ý bước tiếp theo (1:54); nhân viên chọn gợi ý xem kỹ vụ báo cáo lừa đảo, số điện thoại được che trước khi đến mô hình (2:00); trợ lý đề xuất ẩn tin, thay đổi chỉ chạy khi nhân viên bấm duyệt (2:09); trợ lý trả lời quy trình xử lý báo cáo từ tài liệu hệ thống, kèm sơ đồ (2:19); trợ lý đọc số liệu giám sát, vẽ biểu đồ (2:35) và nhận ra lượng tăng đến từ bot, khớp số đếm của k6, tức là một đợt kiểm thử tải (2:58). Lúc trợ lý đang xử lý, video tua nhanh 8 lần.</aside>
 </section>
 
-<!-- 23 · Kết luận -->
+<!-- 15 · Kết luận -->
 <section>
 <div class="s">
   {{phase:7}}
@@ -397,10 +320,10 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:conclusion}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">Nhóm đã đi hết một vòng phát triển. Về kết quả: nhóm xây dựng được nền tảng mua bán C2C có tích hợp vận chuyển, gồm ứng dụng Android, website và trang điều hành; các kịch bản nghiệp vụ trọng tâm đều đạt, và hệ thống phục vụ được 5.000 người dùng đồng thời trong lượt đo. Về hạn chế: phiên bản công khai vẫn dùng dịch vụ giả lập của GHN và GHTK, xây theo tài liệu API; ứng dụng di động mới có Android; các tính năng AI như điền tin từ ảnh, tìm kiếm bằng câu tự nhiên, kiểm tra lừa đảo và trợ lý điều hành đều gọi mô hình trả phí, nên chi phí còn cao; toàn hệ thống, kể cả lượt đo 5.000 người dùng, chạy trên một máy chủ nên chưa chịu được khi máy đó hỏng. Hướng phát triển: kết nối thật với GHN và GHTK, làm ứng dụng iOS, huấn luyện mô hình phát hiện lừa đảo riêng để giảm chi phí, và mở rộng cụm ra nhiều máy chủ để chịu lỗi và tăng tải.</aside>
+<aside class="notes">Nhóm đã đi hết một vòng phát triển. Về kết quả: nhóm xây dựng được nền tảng mua bán C2C có tích hợp vận chuyển, giao dịch bằng COD đồng kiểm, gồm ứng dụng Android, website và trang điều hành; trợ lý AI của nhân viên chạy trên harness den với sandbox, phân quyền và phê duyệt; hệ thống phục vụ được 5.000 người dùng đồng thời trong lượt đo. Về hạn chế: hãng vận chuyển vẫn dùng dịch vụ giả lập, xây theo tài liệu API; kiểm thử tự động của trợ lý trong hệ thống dùng runtime giả, còn bộ đánh giá của den dùng dữ liệu trung lập; toàn hệ thống chạy trên một máy chủ. Hướng phát triển: kết nối thật với GHN và GHTK, xây bộ đánh giá trợ lý với công cụ thật của hệ thống, và mở rộng cụm ra nhiều máy chủ.</aside>
 </section>
 
-<!-- 24 · Cảm ơn -->
+<!-- 16 · Cảm ơn -->
 <section>
 <div class="s dark" style="justify-content:center">
   <div class="fan" style="left:auto;width:520px;right:0">

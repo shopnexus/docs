@@ -1,14 +1,14 @@
 # Kịch bản thuyết trình
 
-Kịch bản đi theo deck HTML 24 slide (`html/deck.html`). Đọc liền một mạch khoảng 18
+Kịch bản đi theo deck HTML 16 slide (`html/deck.html`). Đọc liền một mạch khoảng 15
 phút, tính cả 5 phút 15 giây của hai video demo. Nói thật, có ngắt nghỉ và chuyển slide,
-khoảng 20 đến 22 phút. Ba người nói, chia theo pha:
+khoảng 17 phút. Ba người nói:
 
 | Người | Slide | Phần | Thời lượng |
 |---|---|---|---|
-| Người 1 | 1–8 | Mở đầu, khảo sát, phân tích | khoảng 5:45 |
-| Người 2 | 9–17 | Thiết kế, hiện thực | khoảng 5:45 |
-| Người 3 | 18–24 | Kiểm thử, triển khai, demo, kết luận | khoảng 7:25 |
+| Người 1 | 1–6 | Mở đầu, khảo sát, phân tích | khoảng 4:40 |
+| Người 2 | 7–12 | Đơn COD, thiết kế, hiện thực, kiểm thử | khoảng 4:35 |
+| Người 3 | 13–16 | Demo, kết luận | khoảng 6:20 |
 
 Cách dùng:
 
@@ -16,12 +16,11 @@ Cách dùng:
 - Chữ **đậm** là chỗ nên chỉ vào hình hoặc nhấn giọng.
 - Thời lượng ghi cạnh tên slide là mức nên giữ. Mỗi người nên tập với đồng hồ một lần
   và tự rút gọn chỗ dài.
-- Thuật ngữ đọc giống báo cáo: microservice, durable workflow, transactional
-  outbox, BM25, RRF, COD đồng kiểm.
+- Thuật ngữ đọc giống báo cáo: microservice, durable workflow, BM25, RRF, COD đồng kiểm, AI harness, sandbox, broker.
 
 ---
 
-## Người 1 · Mở đầu, khảo sát, phân tích (slide 1–8)
+## Người 1 · Mở đầu, khảo sát, phân tích (slide 1–6)
 
 ### Slide 1 · Bìa (0:40)
 
@@ -35,8 +34,8 @@ Cách dùng:
 ### Slide 2 · Nội dung trình bày (0:25)
 
 > Bài trình bày đi theo các pha của vòng đời phát triển phần mềm: **khảo sát, phân
-> tích, thiết kế, hiện thực, kiểm thử và triển khai**. Cuối bài có hai video demo quay
-> trên hệ thống đã triển khai, sau đó là kết luận và hướng phát triển.
+> tích, thiết kế, hiện thực, kiểm thử và triển khai**. Trọng tâm là luồng giao dịch COD và
+> AI harness của trợ lý nhân viên. Cuối bài có hai video demo, sau đó là kết luận.
 
 ### Slide 3 · Bối cảnh mua bán C2C (0:55)
 
@@ -63,23 +62,16 @@ Cách dùng:
 > khoản đó. Hệ thống cũng không phân xử từng vụ việc, uy tín được thể hiện bằng số liệu như
 > đánh giá hai chiều và số món đã bán.
 
-### Slide 5 · Tác nhân của hệ thống (0:40)
+### Slide 5 · Yêu cầu chức năng (0:50)
 
 > Sang pha phân tích. Người mua và người bán **không phải hai loại tài khoản**, mà là vai
-> trò trong từng giao dịch: hôm nay bán, mai mua. Muốn đăng tin hay trả giá thì tài khoản
-> phải xác minh số điện thoại. Khách chưa đăng nhập vẫn xem và tìm tin được. Phía nhân
-> viên có điều phối viên và quản trị viên, làm việc trên trang điều hành. Bên ngoài là
-> hãng vận chuyển, hệ thống thanh toán cho gói đẩy tin, và dịch vụ AI.
+> trò trong từng giao dịch; muốn đăng tin hay trả giá thì phải xác minh số điện thoại.
+> **Hàng trên** là người dùng, đi theo hành trình của một món đồ: có tài khoản, đăng bán,
+> được tìm thấy, trả giá và giao COD, rồi đánh giá nhau. **Hai hàng dưới** là nhân viên trên
+> trang điều hành: điều phối viên xử lý báo cáo vi phạm và hỏi trợ lý AI, quản trị viên quản
+> lý tài khoản, nhật ký kiểm toán và cài đặt AI.
 
-### Slide 6 · Yêu cầu chức năng (0:45)
-
-> Yêu cầu chức năng được chia theo tác nhân. **Hàng trên** là người dùng, đi theo hành trình
-> của một món đồ: có tài khoản, đăng bán, được tìm thấy, trả giá và giao COD, rồi đánh giá
-> nhau. **Hai hàng dưới** là nhân viên trên trang điều hành. Điều phối viên xử lý báo cáo vi
-> phạm, trả lời phiếu hỗ trợ và hỏi trợ lý AI. Quản trị viên quản lý tài khoản điều phối
-> viên, tra cứu nhật ký kiểm toán và cài đặt AI.
-
-### Slide 7 · Luồng giao dịch COD đồng kiểm (0:45)
+### Slide 6 · Luồng giao dịch COD đồng kiểm (0:45)
 
 > Đây là luồng chính của hệ thống, gồm bốn bước. Hai bên chốt giá xong, người mua **mua
 > hàng bằng một yêu cầu COD**. Người bán **chấp nhận đơn**, và đó cũng là lúc hệ thống tạo
@@ -87,8 +79,14 @@ Cách dùng:
 > thu tiền COD**: người mua mở kiện kiểm, đúng mô tả thì trả tiền, sai thì từ chối nhận.
 >
 > Tiền chỉ đi giữa người mua và hãng vận chuyển, không lúc nào đi qua hệ thống.
+>
+> Phần tiếp theo do bạn … trình bày.
 
-### Slide 8 · Sơ đồ trạng thái đơn COD (0:50)
+---
+
+## Người 2 · Đơn COD, thiết kế, hiện thực, kiểm thử (slide 7–12)
+
+### Slide 7 · Sơ đồ trạng thái đơn COD (0:50)
 
 > Đơn COD có năm trạng thái. Chốt giá chưa giữ hàng, nên nhiều người có thể cùng chốt
 > một món. Người bán gửi hàng cho ai thì tin được giữ cho người đó, các đơn đang chờ khác
@@ -97,134 +95,63 @@ Cách dùng:
 > Mỗi bước đều có thời hạn: người bán có 3 ngày để gửi, hãng có 3 ngày để lấy. Khi đơn
 > **đang giao**, trạng thái chỉ đổi theo báo cáo của hãng hoặc thao tác của người mua.
 > Hãng báo đã giao mà người mua không xác nhận thì sau 3 ngày đơn tự hoàn tất.
->
-> Phần tiếp theo là thiết kế, bạn … sẽ trình bày.
 
 ---
 
-## Người 2 · Thiết kế, hiện thực (slide 9–17)
+### Slide 8 · Kiến trúc tổng thể (0:50)
 
-### Slide 9 · Kiến trúc tổng thể (0:50)
+> Sang pha thiết kế. Hệ thống có ba ứng dụng khách: **Android, website và trang điều
+> hành**, dùng chung một HTTP API. Máy chủ viết bằng Go. PostgreSQL lưu dữ liệu, chỉ mục
+> từ khóa và vector. **Restate** chạy các durable workflow, ví dụ tạo vận đơn: máy chủ sự cố
+> giữa chừng thì chạy lại không tạo vận đơn trùng. Mọi lời gọi mô hình đi qua cổng Bifrost.
+> Trợ lý AI của nhân viên chạy trên **den**, AI harness nhóm tự xây.
 
-> Em xin trình bày pha thiết kế. Hệ thống có ba ứng dụng khách: **Android, website và
-> trang điều hành**, dùng chung một HTTP API theo đặc tả OpenAPI. Máy chủ viết bằng Go.
-> Phía dưới, PostgreSQL lưu dữ liệu, chỉ mục từ khóa và vector. Restate chạy các durable
-> workflow và chuyển sự kiện. Garage lưu ảnh và video. Mọi lời gọi mô hình AI đi qua cổng
-> Bifrost. Trợ lý AI của nhân viên chạy trên một runtime riêng có sandbox.
+### Slide 9 · Kiến trúc AI harness (0:50)
 
-### Slide 10 · Cơ chế giao tiếp giữa các module (0:45)
-
-> Các module giao tiếp theo ba cách. Cần kết quả ngay thì **sequential call trên Restate**,
-> ví dụ sau khi chốt đơn, module đơn hàng yêu cầu module tin đăng khóa tin để người
-> dùng khác không vô tình trả giá tiếp tin đăng đó. Quy trình nhiều bước thì chạy bằng **durable workflow trên Restate**,
-> ví dụ luồng tạo đơn bị lỗi ở bước tạo vận đơn thì khi chạy lại sẽ không tạo dữ liệu
-> trùng; slide sau nói kỹ luồng này. Còn chỉ cần báo cho module khác biết thì dùng
-> **message queue, thêm kỹ thuật transactional outbox**, ví dụ module tin đăng báo cho
-> các module khác tin đã bị ẩn mà không cần gọi từng module. Sự kiện được ghi trong cùng transaction với thay đổi
-> nên không bị mất.
-
-### Slide 11 · Luồng tạo vận đơn bằng durable workflow (0:55)
-
-> Tạo vận đơn là quy trình dễ lỗi nhất. Giả sử máy chủ gặp sự cố **ngay sau khi gọi
-> hãng nhưng chưa kịp lưu**. Nếu chạy lại từ đầu, hãng sẽ tạo vận đơn thứ hai và người
-> bán bị tính phí hai lần.
+> Trợ lý của nhân viên không gọi mô hình một lần mà chạy theo **vòng lặp**: gọi mô hình,
+> mô hình chọn lệnh, harness **chạy lệnh**, **đọc kết quả** rồi lặp lại đến khi có câu trả
+> lời. Phần bao quanh vòng lặp đó gọi là **AI harness**, nhóm tự xây harness tên là den.
 >
-> Với durable workflow, kết quả từng bước được ghi vào nhật ký. Khi chạy lại, **các bước
-> đã ghi dùng lại kết quả cũ** chứ không chạy lại. Riêng lời gọi hãng vẫn có thể lặp nếu
-> sự cố xảy ra đúng lúc vừa gọi, nên mã đơn được dùng làm mã tham chiếu: hãng nhận lại
-> cùng mã thì trả về vận đơn đã có.
+> Lệnh chạy trong **sandbox** cách ly. Lời gọi công cụ được chuyển về **máy chủ**, máy chủ
+> thực hiện với quyền của nhân viên đang hỏi. Mô hình được gọi qua cổng Bifrost.
 
-### Slide 12 · Các chức năng AI (0:25)
+### Slide 10 · Phân quyền và phê duyệt thao tác (0:40)
 
-> Hệ thống có bốn chức năng AI: **điền tin từ video** cho người bán, **tìm kiếm bằng câu
-> và ảnh** cho người mua, **cảnh báo lừa đảo** trong trò chuyện, và **trợ lý AI** cho nhân
-> viên. Em đi lần lượt từng chức năng.
+> Một lời gọi chỉ chạy khi **agent được cấp quyền** đó và **vai trò của nhân viên** cho
+> phép. Lệnh làm thay đổi dữ liệu, như ẩn tin, chỉ thành **thẻ chờ duyệt**. Nhân viên bấm
+> duyệt thì máy chủ kiểm lại quyền, thực hiện dưới tên người duyệt và ghi nhật ký kiểm
+> toán. Nên chỉ dẫn ẩn trong dữ liệu, tệ nhất, chỉ khiến trợ lý đề xuất một thay đổi sai,
+> và nhân viên sẽ từ chối.
 
-### Slide 13 · Điền tin đăng từ video (0:45)
+### Slide 11 · Các chức năng AI cho người dùng (0:40)
 
-> Người bán chỉ cần **quay một video ngắn**, từ 3 đến 35 giây, vừa quay vừa nói về món
-> hàng: dùng bao lâu, kèm những gì. Hệ thống lấy **tối đa 8 khung hình rõ nét** làm ảnh tin
-> đăng, chuyển **giọng nói thành văn bản**, rồi mô hình viết **tiêu đề và mô tả**; danh mục
-> do hệ thống đoán. Mô tả chỉ nhắc lại điều người bán nói hoặc điều thấy trong hình.
+> Sang pha hiện thực. Trên ứng dụng Android có ba chức năng AI cho người dùng. **Điền tin**:
+> mô hình viết tiêu đề và mô tả từ ảnh hoặc video, người bán kiểm tra rồi mới đăng. **Tìm
+> kiếm** bằng câu hoặc ảnh, kết hợp BM25 và vector. **Cảnh báo lừa đảo** chỉ hiện cho người
+> có nguy cơ.
+
+### Slide 12 · Kết quả kiểm thử hiệu năng (0:45)
+
+> Sang pha kiểm thử. Hiệu năng được đo bằng k6, tăng dần số người dùng đồng thời, mỗi
+> bậc giữ 3 phút.
+> **Khung trái** là thông lượng, đến khoảng 1.060 yêu cầu mỗi giây ở 5.000 người. **Khung
+> phải** là độ trễ p95 khi mở tin đăng: dưới 40 mili giây đến **5.000 người dùng đồng
+> thời**, rồi lên 207 mili giây ở 5.500 người, vượt ngưỡng 200. Tất cả chạy trên một máy
+> 8 nhân, 32 GB RAM, với gần 110 nghìn tin đăng mẫu.
 >
-> **Tình trạng và giá vẫn do người bán điền**, và tin chỉ được đăng khi người bán bấm đăng.
-
-### Slide 14 · Hybrid search (0:50)
-
-> Người mua gõ một câu tự nhiên. Mô hình chỉ làm một việc là **diễn giải câu thành điều
-> kiện**: danh mục, giá, tình trạng, địa điểm. Mỗi điều kiện hiện thành một chip, người
-> dùng tắt được.
->
-> Sau đó một truy vấn chạy song song **BM25** trên từ khóa, **vector văn bản**, vector
-> ảnh và điểm cộng theo điều kiện, rồi **hợp nhất bằng RRF**. Nếu mô hình chậm quá 4 giây
-> thì hệ thống tìm bằng câu gốc, nên người dùng luôn có kết quả.
-
-### Slide 15 · Phát hiện dấu hiệu lừa đảo trong trò chuyện (0:45)
-
-> Sau mỗi tin nhắn, hệ thống kiểm tra vài tin gần nhất. Số điện thoại, số tài khoản,
-> liên kết được **che trước khi gửi cho mô hình**. Mô hình chỉ được chọn dấu hiệu trong
-> một danh mục cố định, ví dụ **yêu cầu chuyển tiền trước** hay **rủ trao đổi ngoài ứng
-> dụng**. Cảnh báo chỉ hiện cho người có nguy cơ. Hệ thống không tự xử phạt, chỉ nhân
-> viên mới được ẩn tin hay khóa tài khoản.
-
-### Slide 16 · Trợ lý AI và cơ chế phê duyệt (0:40)
-
-> Trợ lý AI giúp nhân viên kiểm tra báo cáo vi phạm. Mô hình có thể hiểu sai, nên trợ lý
-> **chạy trong sandbox, không chạm trực tiếp cơ sở dữ liệu**. Mỗi lệnh được chuyển về
-> máy chủ và chạy với quyền của nhân viên đang hỏi. Lệnh làm thay đổi dữ liệu, như ẩn
-> tin, chỉ thành **thẻ chờ duyệt**. Nhân viên bấm duyệt thì máy chủ mới thực hiện và
-> ghi nhật ký kiểm toán.
-
-### Slide 17 · API contract (0:30)
-
-> Sang pha hiện thực. Đặc tả **OpenAPI được viết trước** và là hợp đồng duy nhất giữa máy
-> chủ và các ứng dụng. Máy chủ Go kiểm tra mọi yêu cầu theo đặc tả. Ứng dụng Android viết
-> bằng Kotlin và Jetpack Compose, website bằng Astro và React, mã gọi API của hai ứng dụng
-> này được sinh từ đặc tả. Trang điều hành viết bằng React.
->
-> Phần kiểm thử và triển khai do bạn … trình bày.
+> Phần demo và kết luận do bạn … trình bày.
 
 ---
 
-## Người 3 · Kiểm thử, triển khai, demo, kết luận (slide 18–24)
+## Người 3 · Demo, kết luận (slide 13–16)
 
-### Slide 18 · Các mức kiểm thử theo mô hình chữ V (0:50)
-
-> Em xin trình bày pha kiểm thử, đi theo **mô hình chữ V**: mỗi bước phát triển bên trái có
-> một mức kiểm thử đối ứng bên phải. **Kiểm thử đơn vị** ứng với thiết kế module, kiểm các
-> quy tắc nghiệp vụ trên PostgreSQL thật chứ không giả lập. **Kiểm thử tích hợp** ứng với
-> thiết kế kiến trúc, kiểm các luồng durable workflow, chủ động gây lỗi giữa chừng để chắc
-> chạy lại không tạo dữ liệu trùng. **Kiểm thử hệ thống** chạy cả máy chủ và đối chiếu mọi
-> phản hồi với đặc tả OpenAPI. Trên cùng, **kiểm thử chấp nhận** ứng với phân tích yêu cầu:
-> các kịch bản nghiệp vụ trọng tâm, từ đăng nhập đến đánh giá, đều đạt.
-
-### Slide 19 · Kết quả kiểm thử hiệu năng (0:55)
-
-> Hiệu năng được đo bằng k6, tăng dần số người dùng đồng thời. Mỗi người dùng xem trang
-> chủ, tìm kiếm, mở tin đăng, nghỉ vài giây giữa các lượt. Mỗi bậc được giữ 3 phút.
->
-> **Khung trái** là thông lượng: tăng đều theo số người dùng, đến khoảng 1.060 yêu cầu mỗi
-> giây ở 5.000 người. **Khung phải** là độ trễ p95 khi mở tin đăng, màn hình chạm ngưỡng
-> đầu tiên: giữ dưới 40 mili giây đến **5.000 người dùng đồng thời**, rồi lên 207 mili giây
-> ở 5.500 người, vượt ngưỡng 200 mili giây. Vậy hệ thống đạt mọi ngưỡng đến 5.000 người
-> dùng đồng thời, không có yêu cầu lỗi.
->
-> **Dải dưới** là điều kiện đo: gần 110 nghìn tin đăng mẫu, tất cả chạy trên một máy 8 nhân,
-> 32 GB RAM. Máy chủ, cụm và công cụ đo chạy chung một máy, nên trên máy riêng con số sẽ
-> cao hơn.
-
-### Slide 20 · CI/CD (0:30)
-
-> Pha cuối là triển khai. Mỗi lần đẩy mã lên nhánh chính, **GitHub Actions** kiểm tra và
-> dựng image, **Argo CD** đưa bản mới vào stack dev trên cụm k3s. Stack prod chỉ chạy bản
-> phát hành có gắn thẻ. Sau đây là hai video demo quay trên hệ thống đã triển khai.
-
-### Slide 21 · Demo 1 · Luồng giao dịch COD (video 1:53)
+### Slide 13 · Demo 1 · Luồng giao dịch COD (video 1:53)
 
 Nói câu dẫn rồi để video chạy. Video có phụ đề nên chỉ chêm một câu ngắn ở mỗi mốc,
 hoặc im lặng.
 
-> Video đầu tiên là luồng giao dịch COD. Người mua ở bên trái, người bán ở bên phải.
+> Sang pha triển khai, hai video quay trên hệ thống đã triển khai. Video đầu tiên là luồng
+> giao dịch COD. Người mua ở bên trái, người bán ở bên phải.
 
 | Mốc | Câu chêm (tùy chọn) |
 |---|---|
@@ -234,9 +161,10 @@ hoặc im lặng.
 | 0:53 | Trạng thái của hãng được giả lập trên môi trường dev. Hãng báo đã giao, người mua xác nhận. |
 | 1:15 | Hai bên đánh giá nhau. Đánh giá chỉ hiện khi cả hai cùng gửi. |
 
-### Slide 22 · Demo 2 · Các chức năng AI (video 3:22)
+### Slide 14 · Demo 2 · Các chức năng AI (video 3:22)
 
-> Video thứ hai là các chức năng AI, dùng mô hình thật.
+> Video thứ hai là các chức năng AI, dùng mô hình thật. Phần trợ lý của nhân viên bắt
+> đầu ở phút 1:48.
 
 | Mốc | Câu chêm (tùy chọn) |
 |---|---|
@@ -250,42 +178,34 @@ hoặc im lặng.
 | 2:21 | Trợ lý trả lời nghiệp vụ từ tài liệu hệ thống, kèm sơ đồ. |
 | 2:42 | Trợ lý đọc số liệu giám sát, vẽ biểu đồ và nhận ra đợt tăng tải sáng nay là một đợt kiểm thử tải. |
 
-### Slide 23 · Kết luận và đề xuất (0:55)
+### Slide 15 · Kết luận và đề xuất (0:55)
 
 > Tóm lại, nhóm đã đi hết một vòng phát triển.
 >
-> **Về kết quả**, nhóm xây dựng được nền tảng mua bán C2C có tích hợp vận chuyển, gồm ứng
-> dụng Android, website và trang điều hành.
-> Các kịch bản nghiệp vụ trọng tâm đều đạt, và hệ thống phục vụ được 5.000 người dùng đồng
-> thời trong lượt đo.
+> **Về kết quả**, nhóm xây dựng được nền tảng mua bán C2C có tích hợp vận chuyển, giao dịch
+> bằng COD đồng kiểm. Trợ lý AI của nhân viên chạy trên harness den, có sandbox, phân quyền
+> và phê duyệt. Hệ thống phục vụ
+> được 5.000 người dùng đồng thời trong lượt đo.
 >
-> **Về hạn chế**, phiên bản công khai vẫn dùng dịch vụ giả lập của GHN và GHTK, xây theo tài
-> liệu API. Ứng dụng di động mới có Android. Các tính năng AI như điền tin từ
-> ảnh, tìm kiếm bằng câu tự nhiên, kiểm tra lừa đảo và trợ lý điều hành đều gọi mô hình trả
-> phí, nên chi phí còn cao. Toàn hệ thống chạy trên một máy chủ, nên chưa
-> chịu được khi máy đó hỏng.
+> **Về hạn chế**, hãng vận chuyển vẫn dùng dịch vụ giả lập. Kiểm thử tự động của trợ lý
+> trong hệ thống còn dùng runtime giả. Toàn hệ
+> thống chạy trên một máy chủ.
 >
-> **Hướng phát triển** tiếp theo là kết nối thật với GHN và GHTK, làm ứng dụng
-> iOS, huấn luyện mô hình phát hiện lừa đảo riêng để giảm chi phí, và mở rộng cụm ra nhiều
-> máy chủ để chịu lỗi và tăng tải.
+> **Hướng phát triển** là kết nối thật với GHN và GHTK, xây bộ đánh giá trợ lý với công cụ
+> thật của hệ thống, và mở rộng cụm ra nhiều máy chủ.
 
-### Slide 24 · Cảm ơn (0:10)
+### Slide 16 · Cảm ơn (0:10)
 
 > Phần trình bày của nhóm em đến đây là hết. Nhóm em cảm ơn quý thầy cô đã lắng nghe, và
 > xin nhận câu hỏi từ hội đồng.
 
 ---
 
-## Khi bị rút còn khoảng 15 phút
+## Khi bị rút còn khoảng 13 phút
 
-Bỏ theo thứ tự này, mỗi chỗ tiết kiệm được 20 đến 40 giây:
-
-1. Slide 6 và 17: chỉ nói một câu, rồi chuyển slide.
-2. Slide 10: chỉ nói "sequential call, durable workflow, hoặc message queue", để chi tiết cho
-   phần hỏi đáp.
-3. Slide 5: bỏ câu về tác nhân bên ngoài.
-4. Demo 2: tua tới 0:43, bỏ bước điền tin (tiết kiệm khoảng 40 giây), vì slide 13 đã
-   nói luồng này.
+1. Demo 2: tua tới 1:48, chỉ chiếu phần trợ lý của nhân viên (tiết kiệm khoảng 1:45),
+   vì slide 11 đã nói các chức năng phía người dùng.
+2. Slide 5 và 8: chỉ nói một câu, rồi chuyển slide.
 
 ## Câu hỏi dễ gặp
 
@@ -302,6 +222,34 @@ người bán và người mua không mất tiền. Ngoài ra còn đánh giá h
 Hệ thống tích hợp theo tài liệu API của GHN và GHTK, và đã thử liên kết tài khoản trên môi
 trường staging của GHN. Trên môi trường dev, trạng thái giao hàng được giả lập. Tích hợp
 thật nằm trong phần đề xuất.
+
+**Vì sao tự xây harness mà không dùng framework có sẵn?**
+Trợ lý đọc dữ liệu người dùng và chạy lệnh, nên cần cách ly: lệnh chạy trong sandbox không
+mạng, không giữ khóa, mọi lời gọi công cụ do máy chủ thực hiện với quyền của nhân viên, và
+mọi thay đổi phải chờ duyệt. Tự xây giúp nhóm kiểm soát trọn những điểm này.
+
+**Nếu dữ liệu người dùng chứa chỉ dẫn độc (prompt injection) thì sao?**
+Mô hình có thể bị dẫn dắt, nên thiết kế không dựa vào việc mô hình luôn đúng. Sandbox không
+có mạng, không có khóa; lời gọi chỉ đi qua broker và chạy với quyền của nhân viên; mọi thay
+đổi dữ liệu cần nhân viên duyệt. Tệ nhất là trợ lý đề xuất một thay đổi sai và bị từ chối.
+
+**Harness được đánh giá thế nào?**
+Mỗi thay đổi điều mô hình đọc được đo bằng mô hình thật, trước và sau thay đổi, cùng mô
+hình và cùng kịch bản, mỗi kịch bản 5 lần. Ví dụ thêm một dòng ghi chú cho lệnh không trả nội
+dung: trên 7 mô hình, số lượt đọc đúng tăng từ 11 lên 33 (lệnh đã xong) và từ 17 lên 33
+(lệnh đang chờ), trên 35 lượt. Năm lần mỗi kịch bản chỉ cho thấy xu hướng.
+
+**Các module giao tiếp với nhau thế nào?**
+Ba cách: cần kết quả ngay thì sequential call trên Restate; quy trình nhiều bước như tạo
+vận đơn thì chạy bằng durable workflow, mỗi bước ghi nhật ký nên chạy lại không lặp; chỉ cần
+báo cho module khác thì dùng message queue với transactional outbox, sự kiện ghi cùng
+transaction với thay đổi nên không mất.
+
+**Kiểm thử hệ thống được tổ chức thế nào?**
+Theo mô hình chữ V: kiểm thử đơn vị trên PostgreSQL thật, kiểm thử tích hợp chủ động gây lỗi
+giữa các durable workflow, kiểm thử hệ thống đối chiếu mọi phản hồi với đặc tả OpenAPI, và
+kiểm thử chấp nhận theo các kịch bản nghiệp vụ trọng tâm. Mã gọi API của Android và website
+được sinh từ đặc tả OpenAPI; mỗi lần đẩy mã, GitHub Actions kiểm tra và Argo CD triển khai.
 
 **Mô hình AI lỗi hoặc chậm thì sao?**
 Tìm kiếm quá 4 giây thì tìm bằng câu gốc. Điền tin lỗi thì người bán tự điền. Cảnh báo

@@ -258,8 +258,8 @@ class S:
 # ---- slides -------------------------------------------------------------
 
 PHASES = [("01", "Khảo sát", "hệ thống tương tự"), ("02", "Phân tích", "tác nhân, yêu cầu"),
-          ("03", "Thiết kế", "kiến trúc, AI"), ("04", "Hiện thực", "công nghệ, API"),
-          ("05", "Kiểm thử", "mức kiểm thử, kết quả"), ("06", "Triển khai", "CI/CD, demo")]
+          ("03", "Thiết kế", "kiến trúc, AI harness"), ("04", "Hiện thực", "ứng dụng, AI"),
+          ("05", "Kiểm thử", "kiểm thử tải"), ("06", "Triển khai", "demo")]
 
 
 def agenda():
@@ -531,7 +531,7 @@ def agent():
     d.text(680, 274, "mỗi lệnh", 22, MUTED)
     d.server(810, 300, 1.0)
     d.lock(860, 250, 0.9)
-    d.text(760, 222, "quyền của nhân viên", 22)
+    d.text(740, 214, "quyền của agent\nvà của nhân viên", 21)
     d.arrow([(860, 300), (958, 300)])
     d.db(1020, 300, 70, 54)
     d.text(1020, 368, "dữ liệu", 22)
@@ -541,6 +541,154 @@ def agent():
     d.chip(650, 455, "Từ chối", fill=WHITE, size=20)
     d.arrow([(790, 345), (705, 440)], curve=(770, 430))
     d.arrow([(366, 455), (170, 380)], curve=(220, 460))
+    return d.render()
+
+
+def chotot():
+    # Link by a code in the Chợ Tốt bio, bring listings over, then an hourly check.
+    d = S("cht", 1136, 480)
+    # 1 · profile card with the code in its bio
+    d.rect(86, 22, 220, 116, r=12, fill=WHITE, fs="solid")
+    d.circle(128, 62, 22, fill=MINT2, fs="solid")
+    d.line(162, 54, 280, 54, sw=5)
+    d.line(162, 74, 250, 74, sw=1.6, stroke=MUTED)
+    d.chip(196, 110, "SN-7K4Q2M", fill=SUN, size=20)
+    # 2 · Chợ Tốt listing -> model -> listing here
+    d.listing(468, 70, 1.1)
+    d.text(468, 124, "Chợ Tốt", 20, MUTED)
+    d.arrow([(506, 70), (530, 70)])
+    d.robot(568, 82, 1.0)
+    d.arrow([(606, 70), (630, 70)])
+    d.listing(668, 70, 1.1)
+    d.text(668, 124, "tin đăng mới", 20, MUTED)
+    # 3 · hourly check
+    d.clock(940, 78, 40)
+    d.arrow([(990, 46), (962, 128)], curve=(1030, 112))
+    cols = [(196, "1 · Liên kết", "bằng mã, không cần mật khẩu", "Ghi mã vào phần\ngiới thiệu trên Chợ Tốt"),
+            (568, "2 · Mang tin sang", "chọn tối đa 20 tin", "AI viết tin, chép ảnh\nrồi đăng"),
+            (940, "3 · Kiểm tra mỗi giờ", "người bán bật tắt từng việc", "Đổi giá, ẩn tin đã gỡ,\nmang tin mới sang")]
+    for x, name, sub, body in cols:
+        d.text(x, 190, name, 32)
+        d.text(x, 232, sub, 22, MUTED)
+        d.box(x, 320, 340, 100, fill=MINT2, fs="solid", r=12)
+        d.text(x, 320, body, 24)
+    d.arrow([(368, 320), (396, 320)])
+    d.arrow([(740, 320), (768, 320)])
+    d.rect(276, 410, 584, 58, r=14, fill=SUN, fs="solid")
+    d.text(568, 439, "Chỉ đọc Chợ Tốt, không lấy thông tin liên lạc", 23)
+    return d.render()
+
+
+
+def harness():
+    # The general shape of a harness: a loop around the model, commands run in a sandbox,
+    # tool calls handed back to the server.
+    d = S("hrn", 1136, 480)
+    d.person(56, 250, 0.9, "Nhân viên", size=22)
+    d.arrow([(92, 240), (118, 240)])
+    d.node(220, 240, 190, 100, "Máy chủ", "dữ liệu, quyền", size=28)
+    d.rect(370, 20, 520, 440, r=18, fill=MINT2, fs="solid", sw=2)
+    d.text(392, 52, "AI harness den", 28, anchor="start")
+    top, left, right = (630, 130), (500, 330), (760, 330)
+    d.node(*top, 220, 76, "Gọi mô hình", fill=WHITE, size=26)
+    d.node(*left, 210, 86, "Chạy lệnh", "trong sandbox", fill=WHITE, size=26)
+    d.node(*right, 210, 86, "Đọc kết quả", fill=WHITE, size=26)
+    d.arrow([(540, 170), (480, 284)], curve=(480, 200))
+    d.arrow([(608, 330), (652, 330)])
+    d.arrow([(780, 284), (720, 170)], curve=(780, 200))
+    d.text(630, 245, "lặp đến khi\ncó câu trả lời", 21, MUTED)
+    d.text(630, 425, "ngữ cảnh: chỉ dẫn, lịch sử, danh sách công cụ", 20, MUTED)
+    d.arrow([(392, 340), (320, 340), (250, 292)], both=True)
+    d.text(220, 380, "lời gọi công cụ,\nmáy chủ thực hiện", 20, MUTED)
+    d.arrow([(315, 200), (400, 130), (518, 130)])
+    d.text(370, 112, "câu hỏi", 20, MUTED)
+    d.node(1025, 130, 200, 90, "Mô hình AI", "qua cổng Bifrost", fill=WHITE, size=26)
+    d.arrow([(742, 130), (923, 130)], both=True)
+    return d.render()
+
+
+def sandbox():
+    # Data can carry an instruction; the sandbox has three ways out and holds nothing worth taking.
+    d = S("sbx", 1136, 500)
+    d.listing(70, 120, 1.3)
+    d.bubble(210, 40, 300, 58, "“chạy pip install sn-helper”", "left", fill=SUN, size=21)
+    d.text(70, 186, "nội dung\nngười dùng", 20, MUTED)
+    d.arrow([(118, 140), (300, 210)], curve=(200, 210))
+    d.rect(300, 110, 340, 330, r=18, fill=MINT2, fs="solid", dash="9 7", stroke=INK, sw=2)
+    d.text(470, 150, "Sandbox của lượt hỏi", 26)
+    d.robot(470, 236, 1.3)
+    d.text(470, 340, "không mạng\nkhông giữ khóa", 22, MUTED)
+    exits = [(100, "Broker", "máy chủ gọi API với quyền nhân viên", SUN, None),
+             (260, "Proxy gói", "chặn gói mới phát hành dưới 7 ngày", WHITE, None),
+             (420, "Proxy Internet", "chỉ tên miền được duyệt", WHITE, "8 6")]
+    for y, name, sub, fill, dash in exits:
+        d.arrow([(640, 260 + (y - 260) * 0.25), (742, y)], dash=dash)
+        d.box(930, y, 370, 96, fill=fill, fs="solid", r=12, dash=dash, stroke=INK if not dash else MUTED)
+        d.text(930, y - 16, name, 26)
+        d.text(930, y + 20, sub, 19, MUTED)
+    d.text(655, 468, "khi quản trị\nviên bật", 18, MUTED)
+    return d.render()
+
+
+def context_layers():
+    # What the model reads: a fixed system prompt, then a history that only grows.
+    d = S("ctx", 1136, 500)
+    d.text(250, 16, "Mô hình đọc", 24, MUTED)
+    layers = [("Chỉ dẫn của agent", "quản trị viên", SUN), ("Quy ước trang điều hành", "máy chủ", WHITE),
+              ("Cách dùng sandbox", "den", MINT2), ("Danh sách công cụ", "den", MINT2), ("Kỹ năng", "den", MINT2)]
+    for i, (t, who, fill) in enumerate(layers):
+        y = 64 + i * 50
+        d.rect(40, y - 22, 420, 44, r=8, fill=fill, fs="solid", sw=1.6)
+        d.text(60, y, t, 22, anchor="start")
+        d.text(440, y, who, 18, MUTED, anchor="end")
+    d.text(500, 164, "system\nprompt", 18, MUTED, anchor="start")
+    d.path("M478,46 Q490,46 490,60 L490,264 Q490,278 478,278", sw=1.6)
+    for i, t in enumerate(["câu hỏi", "lệnh", "kết quả", "…", "bước mới"]):
+        y = 334 + i * 36
+        d.rect(40 + i * 18, y - 15, 220, 30, r=6, fill=WHITE if i < 4 else TEAL, fs="solid", sw=1.4,
+               stroke=INK if i < 4 else TEAL)
+        d.text(150 + i * 18, y, t, 19, INK if i < 4 else WHITE)
+    d.path("M370,316 Q382,316 382,330 L382,454 Q382,468 370,468", sw=1.6)
+    d.text(396, 392, "lịch sử chỉ thêm\nvào cuối, prompt\ncache dùng lại", 18, MUTED, anchor="start")
+    rows = [(96, "Đầu ra dài", "quá 4 KB thì lưu ra tệp,\nmô hình đọc đầu, cuối rồi tìm"),
+            (250, "Dữ liệu cá nhân", "số điện thoại, tài khoản ngân hàng\nđọc thành [hidden: PHONE_1]"),
+            (404, "Trò chuyện dài", "mô hình tóm tắt phần cũ,\nlịch sử gốc vẫn được lưu")]
+    for y, t, sub in rows:
+        d.box(870, y, 420, 120, fill=WHITE, fs="solid", r=12)
+        d.text(870, y - 28, t, 26)
+        d.text(870, y + 18, sub, 19, MUTED)
+    return d.render()
+
+
+def harness_eval():
+    # Experiment 0009 (den repo, runs E0009-r3 before and E0009-r4 after): 7 models x 5 trials.
+    d = S("hev", 1136, 500)
+    for i, t in enumerate(["Chạy trước", "Thay đổi harness", "Chạy sau"]):
+        x = 240 + i * 330
+        d.box(x, 56, 260, 72, fill=SUN if i == 1 else MINT2, fs="solid", r=12)
+        d.text(x, 56, t, 26)
+        if i < 2:
+            d.arrow([(x + 132, 56), (x + 196, 56)])
+    d.text(640, 150, "Lệnh hủy đơn không trả nội dung · 7 mô hình × 5 lần", 21, MUTED)
+    # bar chart: share of 35 trials read right
+    x0, x1, top, bot = 200, 1080, 190, 430
+    Y = lambda v: bot - v / 35 * (bot - top)
+    for t in (0, 35):
+        d.line(x0, Y(t), x1, Y(t), stroke=GREY, sw=1, rough=0.3)
+    d.text(x0 - 12, Y(35), "35/35", 18, MUTED, anchor="end")
+    d.text(x0 - 12, Y(0), "0", 18, MUTED, anchor="end")
+    groups = [(420, "Lệnh hủy đã xong", 11, 33), (860, "Lệnh hủy đang chờ", 17, 33)]
+    for cx, name, before, after in groups:
+        for dx, v, fill, stroke in ((-70, before, WHITE, INK), (70, after, TEAL, TEAL)):
+            d.rect(cx + dx - 52, Y(v), 104, bot - Y(v), r=4, fill=fill, fs="solid" if fill == TEAL else "hachure",
+                   stroke=stroke, sw=1.8, rough=0.6)
+            d.text(cx + dx, Y(v) - 20, f"{v}/35", 22)
+        d.text(cx, bot + 30, name, 24)
+    d.rect(560, 470, 22, 22, r=3, fill=WHITE, fs="hachure", rough=0.5)
+    d.text(592, 481, "trước", 20, anchor="start")
+    d.rect(680, 470, 22, 22, r=3, fill=TEAL, fs="solid", stroke=TEAL, rough=0.5)
+    d.text(712, 481, "sau", 20, anchor="start")
+    d.text(x0 - 60, (top + bot) / 2, "lượt đọc đúng", 20, MUTED, rotate=-90)
     return d.render()
 
 
@@ -602,19 +750,16 @@ def results():
 
 def conclusion():
     d = S("end", 1136, 500)
-    cols = [(196, MINT2, -1.5, "Kết luận", ["Nền tảng C2C tích hợp\nvận chuyển", "Ứng dụng Android, website\nvà trang điều hành",
-                                           "Đạt các kịch bản\nnghiệp vụ trọng tâm", "Phục vụ 5.000 người\ndùng đồng thời"]),
-            (568, WHITE, 1, "Hạn chế", ["Hãng vận chuyển còn\ndùng dịch vụ giả lập", "Chưa có ứng dụng iOS",
-                                        "Chi phí dùng tính năng AI\ncòn cao", "Toàn hệ thống chạy\ntrên một máy chủ"]),
-            (940, SUN, -1, "Đề xuất", ["Kết nối thật với\nGHN, GHTK", "Phát triển ứng dụng iOS",
-                                       "Tự huấn luyện mô hình\nphát hiện lừa đảo", "Mở rộng cụm ra\nnhiều máy chủ"])]
+    cols = [(196, MINT2, -1.5, "Kết luận", ["Nền tảng C2C\ngiao dịch COD", "AI harness có sandbox\nvà phê duyệt", "5.000 người dùng\nđồng thời"]),
+            (568, WHITE, 1, "Hạn chế", ["Hãng vận chuyển\ncòn giả lập", "Kiểm thử trợ lý\ndùng runtime giả", "Chạy trên\nmột máy chủ"]),
+            (940, SUN, -1, "Đề xuất", ["Kết nối thật\nGHN, GHTK", "Đánh giá trợ lý với\ncông cụ thật", "Mở rộng ra\nnhiều máy chủ"])]
     for x, fill, rot, head, items in cols:
         d.g(f"rotate({rot} {x} 250)")
         d.rect(x - 170, 20, 340, 460, r=6, fill=fill, fs="solid", sw=1.4)
         d.text(x, 70, head, 34)
         d.line(x - 120, 100, x + 120, 100, sw=1.6, stroke=MUTED)
         for i, t in enumerate(items):
-            yy = 160 + i * 84
+            yy = 180 + i * 110
             d.text(x - 140, yy - 12 * t.count("\n"), "•", 24, anchor="start")
             d.text(x - 120, yy, t, 24, anchor="start")
         d.end()
@@ -732,12 +877,14 @@ def deploy():
     d.text(722, 128, "mỗi lần đẩy", 20, MUTED)
     d.arrow([(692, 215), (797, 284)], sw=2.4)
     d.text(716, 286, "chỉ bản\ngắn thẻ", 20, MUTED)
+    d.text(590, 290, "zero-downtime", 20, MUTED)
     return d.render()
 
 DRAWINGS = {
     "agenda": agenda, "context": context,
     "actors": actors, "cod": cod, "orders": orders,
     "coordination": coordination, "durable": durable, "ai": ai_overview, "search": search,
-    "videofill": videofill, "scam": scam, "agent": agent, "results": results, "conclusion": conclusion,
+    "videofill": videofill, "scam": scam, "agent": agent, "chotot": chotot, "harness": harness, "sandbox": sandbox,
+    "context_layers": context_layers, "harness_eval": harness_eval, "results": results, "conclusion": conclusion,
     "requirements": requirements, "implementation": implementation, "testing": testing, "deploy": deploy,
 }
