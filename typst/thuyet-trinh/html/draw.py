@@ -601,7 +601,7 @@ def harness():
     d.arrow([(392, 340), (320, 340), (250, 292)], both=True)
     d.text(220, 380, "lời gọi công cụ,\nmáy chủ thực hiện", 20, MUTED)
     d.arrow([(315, 200), (400, 130), (518, 130)])
-    d.text(370, 112, "câu hỏi", 20, MUTED)
+    d.text(296, 140, "câu hỏi", 20, MUTED)
     d.node(1025, 130, 200, 90, "Mô hình AI", "qua cổng Bifrost", fill=WHITE, size=26)
     d.arrow([(742, 130), (923, 130)], both=True)
     return d.render()
@@ -696,56 +696,45 @@ def results():
     # k6 capacity runs, 19/12/2026: 3500-5000 from one run, 5500 from the next; p95 per step hold.
     d = S("res", 1136, 510)
     ccu = [3500, 4000, 4500, 5000, 5500]
-    rps = [728, 832, 935, 1060, 1136]
     p95 = [9, 39, 13, 18, 207]  # listing screen, the first to miss its target
-    top, bot, lo, hi, peak = 104, 356, 3000, 6000, 5000
+    top, bot, lo, hi, peak, limit, ymax = 110, 410, 3000, 6000, 5000, 200, 300
+    x0, x1 = 110, 700
 
     def vn(n):
         return f"{n:,}".replace(",", ".")
 
-    def panel(x0, x1, name, title, ys, ymax, ticks, labels, limit=None):
-        X = lambda c: x0 + (c - lo) / (hi - lo) * (x1 - x0)
-        Y = lambda v: bot - min(v, ymax) / ymax * (bot - top)
-        d.text((x0 + x1) / 2, top - 46, name, 24, INK)
-        # y-axis label, read bottom to top beside the ticks
-        d.text(x0 - 66, (top + bot) / 2, title, 20, MUTED, rotate=-90)
-        # past the last step that met every target
-        d.rect(X(peak), top - 10, X(hi) - X(peak), bot - top + 10, r=0, stroke="none", fill=GREY2, fs="solid")
-        for t in ticks:
-            d.line(x0, Y(t), x1, Y(t), stroke=GREY, sw=1, rough=0.3)
-            d.text(x0 - 12, Y(t), vn(t), 18, MUTED, anchor="end")
-        for c in range(lo, hi + 1, 1000):
-            d.text(X(c), bot + 24, vn(c), 18, MUTED)
-        d.line(x0, bot, x1, bot, sw=1.6, rough=0.4)
-        if limit:
-            d.line(x0, Y(limit), x1, Y(limit), stroke=INK, sw=1.6, dash="7 7", rough=0.3)
-            d.text(x0 + 8, Y(limit) - 16, f"ngưỡng {limit} ms", 18, anchor="start")
-        pts = [(X(c), Y(v)) for c, v in zip(ccu, ys)]
-        d.path("M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts), stroke=TEAL, sw=2.6, rough=0.5)
-        for (x, y), c, v in zip(pts, ccu, ys):
-            d.circle(x, y, 7, stroke=TEAL, fill=SUN if c == peak else WHITE, fs="solid", sw=2.2, rough=0.4)
-            if c in labels:
-                dx, anchor = labels[c]
-                d.text(x + dx, y - 22, vn(v) + ("" if limit is None else " ms"), 19, anchor=anchor)
-        if limit:
-            d.text((X(peak) + x1) / 2, bot - 18, "vượt ngưỡng", 18, MUTED)
-        return X
-
+    X = lambda c: x0 + (c - lo) / (hi - lo) * (x1 - x0)
+    Y = lambda v: bot - min(v, ymax) / ymax * (bot - top)
     d.text(568, 22, "Đạt mọi ngưỡng đến 5.000 người dùng đồng thời, không có yêu cầu lỗi", 26)
-    panel(110, 520, "Thông lượng theo số người dùng", "Thông lượng (yêu cầu/giây)", rps, 1200, [0, 400, 800, 1200],
-          {5000: (-8, "end"), 5500: (6, "start")})
-    panel(680, 1090, "Độ trễ mở tin đăng", "Độ trễ p95 (ms)", p95, 300, [0, 100, 200, 300],
-          {5000: (-6, "end"), 5500: (-10, "end")}, limit=200)
-    d.text(315, bot + 52, "Số người dùng đồng thời", 20, MUTED)
-    d.text(885, bot + 52, "Số người dùng đồng thời", 20, MUTED)
-    # test environment: dev stack data on 19/12/2026
-    env = [("Dữ liệu", "109.869 tin đăng"), ("Phần cứng", "1 máy, 8 nhân, 32 GB RAM")]
-    w, gap, y = 560, 16, 432
-    for i, (label, value) in enumerate(env):
-        x = i * (w + gap)
-        d.rect(x, y, w, 74, fill=WHITE, fs="solid", r=10, sw=1.4, rough=0.5)
-        d.text(x + 22, y + 37, label, 20, MUTED, anchor="start")
-        d.text(x + 150, y + 37, value, 26, anchor="start")
+    d.text((x0 + x1) / 2, top - 42, "Độ trễ p95 khi mở tin đăng", 24, INK)
+    d.text(x0 - 66, (top + bot) / 2, "Độ trễ p95 (ms)", 20, MUTED, rotate=-90)
+    # past the last step that met every target
+    d.rect(X(peak), top - 10, X(hi) - X(peak), bot - top + 10, r=0, stroke="none", fill=GREY2, fs="solid")
+    for t in [0, 100, 200, 300]:
+        d.line(x0, Y(t), x1, Y(t), stroke=GREY, sw=1, rough=0.3)
+        d.text(x0 - 12, Y(t), vn(t), 18, MUTED, anchor="end")
+    for c in range(lo, hi + 1, 500):
+        d.text(X(c), bot + 24, vn(c), 18, MUTED)
+    d.line(x0, bot, x1, bot, sw=1.6, rough=0.4)
+    d.text((x0 + x1) / 2, bot + 56, "Số người dùng đồng thời", 20, MUTED)
+    d.line(x0, Y(limit), x1, Y(limit), stroke=INK, sw=1.6, dash="7 7", rough=0.3)
+    d.text(x0 + 8, Y(limit) - 16, f"ngưỡng {limit} ms", 18, anchor="start")
+    pts = [(X(c), Y(v)) for c, v in zip(ccu, p95)]
+    d.path("M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts), stroke=TEAL, sw=2.6, rough=0.5)
+    for (x, y), c, v in zip(pts, ccu, p95):
+        d.circle(x, y, 7, stroke=TEAL, fill=SUN if c == peak else WHITE, fs="solid", sw=2.2, rough=0.4)
+        if c >= peak:
+            d.text(x - 10, y - 22, f"{v} ms", 19, anchor="end")
+    d.text((X(peak) + x1) / 2, bot - 18, "vượt ngưỡng", 18, MUTED)
+    # load at the peak step and the test environment, dev stack data on 19/12/2026
+    tiles = [("Tải ở 5.000 người", "1.060 yêu cầu/giây"), ("Dữ liệu", "109.869 tin đăng"),
+             ("Phần cứng, 1 máy", "8 nhân, 32 GB RAM")]
+    x, w, h, gap = 790, 340, 122, 22
+    for i, (label, value) in enumerate(tiles):
+        y = 80 + i * (h + gap)
+        d.rect(x, y, w, h, fill=WHITE, fs="solid", r=10, sw=1.4, rough=0.5)
+        d.text(x + 24, y + 30, label, 20, MUTED, anchor="start")
+        d.text(x + 24, y + 78, value, 28, anchor="start")
     return d.render()
 
 def conclusion():

@@ -1,14 +1,14 @@
 # Kịch bản thuyết trình
 
-Kịch bản đi theo deck HTML 16 slide (`html/deck.html`). Đọc liền một mạch khoảng 15
-phút, tính cả 5 phút 15 giây của hai video demo. Nói thật, có ngắt nghỉ và chuyển slide,
-khoảng 17 phút. Ba người nói:
+Kịch bản đi theo deck HTML 16 slide (`html/deck.html`). Đọc liền một mạch khoảng 14
+phút rưỡi, tính cả 4 phút 40 giây của hai video demo. Nói thật, có ngắt nghỉ và chuyển slide,
+khoảng 16 phút rưỡi. Ba người nói:
 
 | Người | Slide | Phần | Thời lượng |
 |---|---|---|---|
 | Người 1 | 1–6 | Mở đầu, khảo sát, phân tích | khoảng 4:40 |
 | Người 2 | 7–12 | Đơn COD, thiết kế, hiện thực, kiểm thử | khoảng 4:35 |
-| Người 3 | 13–16 | Demo, kết luận | khoảng 6:20 |
+| Người 3 | 13–16 | Demo, kết luận | khoảng 5:45 |
 
 Cách dùng:
 
@@ -134,10 +134,9 @@ Cách dùng:
 
 > Sang pha kiểm thử. Hiệu năng được đo bằng k6, tăng dần số người dùng đồng thời, mỗi
 > bậc giữ 3 phút.
-> **Khung trái** là thông lượng, đến khoảng 1.060 yêu cầu mỗi giây ở 5.000 người. **Khung
-> phải** là độ trễ p95 khi mở tin đăng: dưới 40 mili giây đến **5.000 người dùng đồng
-> thời**, rồi lên 207 mili giây ở 5.500 người, vượt ngưỡng 200. Tất cả chạy trên một máy
-> 8 nhân, 32 GB RAM, với gần 110 nghìn tin đăng mẫu.
+> Biểu đồ là độ trễ p95 khi mở tin đăng: dưới 40 mili giây đến **5.000 người dùng đồng
+> thời**, lúc đó khoảng 1.060 yêu cầu mỗi giây, rồi lên 207 mili giây ở 5.500 người, vượt
+> ngưỡng 200. Tất cả chạy trên một máy 8 nhân, 32 GB RAM, với gần 110 nghìn tin đăng mẫu.
 >
 > Phần demo và kết luận do bạn … trình bày.
 
@@ -161,10 +160,10 @@ hoặc im lặng.
 | 0:53 | Trạng thái của hãng được giả lập trên môi trường dev. Hãng báo đã giao, người mua xác nhận. |
 | 1:15 | Hai bên đánh giá nhau. Đánh giá chỉ hiện khi cả hai cùng gửi. |
 
-### Slide 14 · Demo 2 · Các chức năng AI (video 3:22)
+### Slide 14 · Demo 2 · Các chức năng AI (video 2:47)
 
 > Video thứ hai là các chức năng AI, dùng mô hình thật. Phần trợ lý của nhân viên bắt
-> đầu ở phút 1:48.
+> đầu ở phút 1:47: trợ lý điều tra một vụ báo cáo lừa đảo.
 
 | Mốc | Câu chêm (tùy chọn) |
 |---|---|
@@ -172,11 +171,11 @@ hoặc im lặng.
 | 0:43 | Người mua tìm bằng một câu. Câu được tách thành các chip điều kiện, người mua tắt bớt chip. |
 | 1:08 | Người bán đòi chuyển cọc qua ngân hàng. Người nhận thấy cảnh báo, người gửi thì không. |
 | 1:34 | Người mua bấm Báo cáo ngay trong cảnh báo của khung chat: người bán bị báo cáo và bị chặn. |
-| 1:48 | Nhân viên hỏi trợ lý AI ngay trong khung chat. Trợ lý tổng hợp việc trong ngày và gợi ý bước tiếp theo. |
-| 1:59 | Nhân viên chọn gợi ý xem kỹ vụ báo cáo. Số điện thoại được che trước khi đến mô hình. |
-| 2:11 | Trợ lý đề xuất ẩn tin, nhân viên bấm duyệt thì mới chạy. |
-| 2:21 | Trợ lý trả lời nghiệp vụ từ tài liệu hệ thống, kèm sơ đồ. |
-| 2:42 | Trợ lý đọc số liệu giám sát, vẽ biểu đồ và nhận ra đợt tăng tải sáng nay là một đợt kiểm thử tải. |
+| 1:47 | Một vụ báo cáo mới: người bán đòi chuyển cọc. Nhân viên bấm "Ask the agent" ngay trên vụ đó. |
+| 2:06 | Trợ lý tự đọc các vụ đang chờ và thấy ba tài khoản mới cùng đòi cọc vào một số tài khoản. |
+| 2:16 | **Điểm khác các trợ lý khác:** mô hình chưa từng đọc số tài khoản, chỉ thấy nhãn ẩn. Nhãn trùng nên nó biết là cùng một số. |
+| 2:19 | Chỉ nhân viên bấm vào nhãn mới xem được số thật. |
+| 2:28 | Trợ lý chỉ đề xuất khóa ba tài khoản; mỗi thay đổi là một thẻ chờ nhân viên duyệt. |
 
 ### Slide 15 · Kết luận và đề xuất (0:55)
 
@@ -203,7 +202,7 @@ hoặc im lặng.
 
 ## Khi bị rút còn khoảng 13 phút
 
-1. Demo 2: tua tới 1:48, chỉ chiếu phần trợ lý của nhân viên (tiết kiệm khoảng 1:45),
+1. Demo 2: tua tới 1:47, chỉ chiếu phần trợ lý của nhân viên (tiết kiệm khoảng 1:45),
    vì slide 11 đã nói các chức năng phía người dùng.
 2. Slide 5 và 8: chỉ nói một câu, rồi chuyển slide.
 
