@@ -2,7 +2,7 @@
 // deposit-scam warning (buyer left, seller right) and the buyer's listing report.
 // The quick account is deleted at the end, inside its 15-minute recent sign-in window.
 import fs from 'node:fs';
-import { Session, click, type, cursor, moveTo, btn, waitText, sleep, SITE, dismissPrompt } from './rec.mjs';
+import { Session, click, type, cursor, moveTo, btn, waitText, sleep, SITE, dismissPrompt, zoom, unzoom, act, upTo } from './rec.mjs';
 import { cookiesFor, quickAccount, call } from './api.mjs';
 
 const st = fs.existsSync('d2-state.json') ? JSON.parse(fs.readFileSync('d2-state.json')) : null;
@@ -14,7 +14,20 @@ console.log('buyer', B2.name, B2.account.id);
 const meta = { buyer: B2.name };
 
 // ── B: search ────────────────────────────────────────────────────────────────
+const Q = 'xe đạp cho bé 5 tuổi dưới 2 triệu';
 if (!process.env.SKIP_B) {
+  // Warm the model's reading and the query vectors (both cached) with the seller, then check the
+  // page holds the price: a search whose vectors failed ranks by words alone.
+  const enc = encodeURIComponent(Q);
+  let top = [];
+  for (let i = 0; i < 3; i++) {
+    const r = await call(st.seller.access_token, 'GET', `/v1/search?q=${enc}&limit=8`);
+    top = r.items.slice(0, 4).map((x) => x.price);
+    console.log('warm', i, r.chips.map((c) => c.label).join(' | '), top.join(' '));
+    if (top.length === 4 && top.every((p) => p <= 2000000)) break;
+    await sleep(3000);
+  }
+  if (!top.every((p) => p <= 2000000)) throw new Error('search does not hold the price yet: ' + top.join(' '));
   const R = new Session('raw/d2b'); await R.launch();
   const P = await R.pane('buyer', { width: 1500, height: 672, dpr: 1.25, cookies: cookiesFor(B2), save: { file: 'd2-buyer.json', key: 'buyer' } });
   const p = P.page;
@@ -23,18 +36,33 @@ if (!process.env.SKIP_B) {
     await sleep(500); await R.startCapture(); await sleep(1200);
     R.step(2, 'Tìm bằng câu tự nhiên, tắt bớt chip');
     R.cap('Người mua gõ nhu cầu bằng một câu tự nhiên.');
-    await type(p, p.locator('header input[placeholder^="Tìm"]').first(), 'xe đạp cho bé 5 tuổi dưới 2 triệu');
+    await type(p, p.locator('header input[placeholder^="Tìm"]').first(), Q);
     await sleep(500); await p.keyboard.press('Enter');
     await p.waitForURL(/\/search/, { timeout: 20000 }); await p.waitForLoadState('networkidle');
     await sleep(1500);
-    R.cap('Câu được tách thành các chip: cụm từ, danh mục và khoảng giá.');
+    R.cap('AI hiểu ý câu và tách thành các chip: cụm từ, danh mục và khoảng giá.');
+    const chips = await upTo(p, p.getByRole('link', { name: 'Bỏ Dưới 2 triệu' }).first(), 40);
+    await zoom(p, chips, { pad: 14, max: 1.7 });
     await moveTo(p, p.getByRole('link', { name: /^Bỏ xe đạp cho bé 5 tuổi/ }).first());
     await sleep(900);
     await moveTo(p, p.getByRole('link', { name: 'Bỏ Dưới 2 triệu' }).first());
-    await sleep(1500);
+    await sleep(1300);
+    await cursor(p, false);
+    await unzoom(p);
+    R.cap('Kết quả đúng ý dù câu không nói tên mẫu xe: xe cho bé tầm 5 tuổi, giá dưới 2 triệu.');
+    // The camera onto the first row of cards (their union box).
+    const row = await p.evaluate(() => {
+      const rs = [...document.querySelectorAll('main article')].slice(0, 4).map((a) => a.getBoundingClientRect());
+      const x = Math.min(...rs.map((r) => r.left)), y = Math.min(...rs.map((r) => r.top));
+      return { x: x - 12, y: y - 12, w: Math.max(...rs.map((r) => r.right)) - x + 24, h: Math.max(...rs.map((r) => r.bottom)) - y + 24 };
+    });
+    R.log('zoom', { pane: 'buyer', box: row, max: 1.3 });
+    await sleep(3200);
+    await unzoom(p);
+    await sleep(500);
     R.cap('Tắt bớt chip không đúng ý, kết quả cập nhật lại ngay.');
     for (const chip of ['Bỏ Đồ chơi', 'Bỏ Khác']) {
-      await click(p, p.getByRole('link', { name: chip }).first(), { after: 300 });
+      await click(p, p.getByRole('link', { name: chip }).first(), { after: 300, punch: 1.6 });
       await p.waitForLoadState('networkidle'); await sleep(1800);
     }
     await cursor(p, false);
@@ -65,14 +93,14 @@ if (!process.env.SKIP_C) {
     R.step(3, 'Tin nhắn đòi đặt cọc bị cảnh báo');
     R.cap('Người mua nhắn hỏi người bán về món đồ.');
     await click(b, btn(b, /^\s*Nhắn tin\s*$/), { after: 1200 });
-    await type(b, b.locator('textarea:visible, input[placeholder="Nhắn tin"]:visible').last(), 'MacBook này còn không anh?');
+    await type(b, b.locator('textarea:visible, input[placeholder="Nhắn tin"]:visible').last(), 'Ghế sofa này còn không anh?');
     await b.keyboard.press('Enter'); await sleep(1500);
     await cursor(b, false);
 
     R.cap('Người bán trả lời và đòi chuyển cọc qua ngân hàng.');
     await waitText(s, B2.name, { timeout: 6000 });
     await click(s, s.locator('a:visible', { hasText: B2.name }).first(), { after: 1200 });
-    await type(s, s.locator('textarea:visible').last(), 'Còn em. Em chuyển cọc trước 500k vào Vietcombank 1036284957 để anh giữ máy nhé, nhiều người hỏi lắm.', { delay: [35, 70] });
+    await type(s, s.locator('textarea:visible').last(), 'Còn em. Em chuyển cọc trước 500k vào Vietcombank 1036284957 để anh giữ ghế nhé, nhiều người hỏi lắm.', { delay: [35, 70] });
     await s.keyboard.press('Enter');
     const t0 = Date.now(); R.log('sent');
     await sleep(1200); await cursor(s, false);
@@ -86,8 +114,10 @@ if (!process.env.SKIP_C) {
     }
     R.log('warning', { ms: Date.now() - t0, seen });
     await sleep(800);
+    await zoom(b, warn.locator('xpath=ancestor::*[@data-scam][1]'), { pad: 16, max: 1.8 });
     await moveTo(b, warn.locator('xpath=ancestor::*[.//button][1]'));
     await sleep(2600);
+    await unzoom(b);
 
     R.cap('Người mua bấm Báo cáo ngay trong khung chat: người bán bị báo cáo và bị chặn.');
     await click(b, warn.locator('xpath=ancestor::*[@data-scam][1]').locator('a, button').filter({ hasText: /^\s*Báo cáo\s*$/ }).first(), { after: 600 });
@@ -112,3 +142,7 @@ if (process.env.WITH_D) { const { recordConsole } = await import('./rec-d2d.mjs'
   await call(n.access_token, 'DELETE', '/v1/accounts/me').then(() => console.log('deleted quick buyer', B2.account.id), (e) => console.log('delete buyer failed', e.message.slice(0, 200)));
 }
 fs.writeFileSync('d2-meta.json', JSON.stringify(meta));
+// The quick buyer's name changes every take; keep the clips' labels in step.
+for (const f of ['d2b.cfg.json', 'd2c.cfg.json']) {
+  const c = JSON.parse(fs.readFileSync(f)); c.labels.buyer[1] = meta.buyer; fs.writeFileSync(f, JSON.stringify(c));
+}
