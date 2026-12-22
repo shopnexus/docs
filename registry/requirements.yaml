@@ -339,6 +339,7 @@ uc:
       A5: { at: 10, text: "Lúc tiền về tin không đang bán: gói vẫn bắt đầu nhưng tin chưa lên đầu; các lượt đẩy bỏ qua cho tới khi tin bán lại (như A6).", br: BR-LST-06 }
       A6: { at: 11, text: "Tới lượt đẩy mà tin đang ẩn, đang giữ chỗ hay chưa bán được: bỏ lượt đó, gói không được thêm ngày.", br: BR-LST-06 }
       A7: { at: 9, text: "Người bán về trang kết quả khi IPN chưa tới: hệ thống hỏi SePay; SePay báo đã trả thì ghi đã trả, còn chờ thì để IPN hoặc hạn quyết định; trang kết quả một mình không bao giờ ghi đã trả.", nfr: NFR-SEC-02 }
+      A8: { at: 2, text: "Người bán dùng một lượt đẩy của gói người bán thay vì trả tiền: sau bước 5, gói đẩy tin ngắn nhất chạy ngay với giá 0 đồng, không có lần thanh toán (UC-LST-05 bước 9–11).", br: BR-LST-09 }
     exc:
       E1: { at: 2, text: Máy chủ không nhận thanh toán nên không bán gói nào, error: payment_unavailable }
       E2: { at: 2, text: Gói không có trong bảng giá, br: BR-LST-04, error: unknown_boost_package }
@@ -351,6 +352,48 @@ uc:
       E9: { at: 8, text: "IPN sai khóa bí mật: hệ thống không ghi gì và trả 401 cho SePay. IPN không khớp lần thanh toán nào hoặc sai số tiền: hệ thống không ghi gì, ghi log lỗi và vẫn trả thành công để SePay không gửi lại.", nfr: NFR-SEC-02 }
       E10: { at: 5, text: "Tin đang có một gói khác loại chờ thanh toán: từ chối, báo gói đang chờ; gói đó trả xong hoặc hết hạn thì mới mua gói khác được", br: BR-LST-05, error: boost_pending }
     notes: "Chỉ các danh sách xếp theo tin mới đổi thứ tự: danh mục và tìm kiếm khi xếp mới nhất, các dải tin mới ở Trang chủ, phần tin mới của Dành cho bạn và tin trên hồ sơ người bán. Thẻ tin giữ thời gian đăng. Lượt đẩy không gửi thông báo tìm kiếm theo dõi hay người theo dõi. Trang điều hành chỉ xem các gói của một tin và lần thanh toán của chúng. Không có hoàn tiền: không cho giao dịch, không cho gói đẩy tin."
+  - id: UC-LST-05
+    status: done
+    title: { vi: Mua gói người bán, en: Buy a seller plan }
+    actors: [seller]
+    secondary: [sepay]
+    fr: [FR-LST-05]
+    br: [BR-LST-08, BR-LST-09, BR-ACC-03]
+    nfr: [NFR-IDEM-01, NFR-SEC-02, NFR-DUR-01]
+    adr: [ADR-0006]
+    pre: Đã đăng nhập.
+    post: "Người bán có một kỳ {boost.Plans[0].Days|days} của gói đã chọn, chạy từ lúc thanh toán hoặc từ khi kỳ đã trả của cùng gói kết thúc; trong kỳ, mỗi lượt đẩy của gói đẩy một tin đang bán ngay mà không trả thêm. Tiền đã trả không được hoàn; lượt đẩy còn lại lúc kỳ hết thì mất."
+    main:
+      1: "Người bán mở Gói người bán; ứng dụng hiện gói Cơ bản miễn phí đang dùng, Plus và Cửa hàng kèm giá và số lượt đẩy mỗi kỳ (BR-LST-08)."
+      2: Người bán chọn Plus hoặc Cửa hàng; ứng dụng gửi lần mua kèm idempotency key.
+      3: Hệ thống kiểm tài khoản không bị tạm khóa và có số điện thoại (BR-LST-08).
+      4: "Hệ thống kiểm người bán không có gói khác đã trả còn hạn hoặc đang chờ thanh toán (BR-LST-08)."
+      5: "Hệ thống mở một lần thanh toán đúng giá gói như UC-LST-03 bước 6 và trả kỳ gói đang chờ thanh toán."
+      6: "Người bán trả tiền trên trang của SePay; SePay báo về máy chủ như UC-LST-03 bước 7–8 (NFR-SEC-02)."
+      7: "SePay đưa người bán về trang kết quả; trang mở lại ứng dụng ở kỳ gói vừa mua, hoặc trang web nếu người bán trả từ trang web."
+      8: "Hệ thống bắt đầu kỳ, {boost.Plans[0].Days|days} tính từ lúc thanh toán, với đủ lượt đẩy của gói."
+      9: "Người bán bấm Đẩy tin trên một tin đang bán và chọn dùng lượt đẩy của gói; ứng dụng gửi lần đẩy kèm idempotency key."
+      10: "Hệ thống kiểm như UC-LST-03 bước 3–5, rồi trong cùng một giao dịch trừ một lượt của kỳ đang chạy hết sớm nhất còn lượt và ghi gói đẩy tin ngắn nhất với giá 0 đồng (BR-LST-09)."
+      11: "Gói đẩy tin chạy ngay: tin lên đầu danh sách tin mới, rồi đi tiếp như UC-LST-03 bước 11–12."
+      12: "Hết số ngày thì kỳ kết thúc và lượt đẩy còn lại mất; không có kỳ gia hạn thì người bán về gói Cơ bản."
+    alt:
+      A1: { at: 2, text: "Ứng dụng gửi lại cùng lần mua: trả đúng kỳ gói của lần đầu.", nfr: NFR-IDEM-01 }
+      A2: { at: 4, text: "Người bán đang có một kỳ cùng gói chờ thanh toán: trả lại kỳ đó để người bán trả tiếp." }
+      A3: { at: 4, text: "Người bán mua cùng gói khi kỳ đã trả còn hạn: đó là gia hạn; kỳ mới bắt đầu ở bước 8 khi kỳ đã trả cuối cùng kết thúc, không phải lúc thanh toán.", br: BR-LST-08 }
+      A4: { at: 6, text: "Quá {payment.ExpireAfter} mà SePay chưa báo: như UC-LST-03 A3; không có tiền thì kỳ hết hạn và không bắt đầu." }
+      A5: { at: 6, text: "Tiền về sau khi lần thanh toán đã hết hạn hoặc thất bại: hệ thống ghi lỗi rồi vẫn bắt đầu kỳ như bước 8.", br: BR-LST-08 }
+      A6: { at: 9, text: "Ứng dụng gửi lại cùng lần đẩy: trả đúng gói đẩy tin của lần đầu, không trừ thêm lượt.", nfr: NFR-IDEM-01 }
+    exc:
+      E1: { at: 2, text: Máy chủ không nhận thanh toán nên không bán gói nào, error: payment_unavailable }
+      E2: { at: 2, text: Gói không có trong bảng giá, br: BR-LST-08, error: unknown_plan }
+      E3: { at: 3, text: Tài khoản đang bị tạm khóa, br: BR-LST-08, error: account_suspended }
+      E4: { at: 3, text: Người bán chưa có số điện thoại, br: BR-ACC-03, error: phone_required }
+      E5: { at: 4, text: "Người bán có một gói khác đã trả còn hạn: từ chối; kỳ đó hết thì mới mua gói khác được", br: BR-LST-08, error: plan_active }
+      E6: { at: 4, text: "Người bán có một gói khác chờ thanh toán: từ chối; kỳ đó trả xong hoặc hết hạn thì mới mua gói khác được", br: BR-LST-08, error: plan_pending }
+      E7: { at: 6, text: "Người bán hủy trên trang SePay: như UC-LST-03 E8; kỳ thất bại và không bắt đầu." }
+      E8: { at: 10, text: "Không kỳ nào đang chạy còn lượt đẩy: từ chối, không có gì được ghi", br: BR-LST-09, error: no_boost_credit }
+      E9: { at: 10, text: "Tin không qua các kiểm tra của UC-LST-03 bước 3–5: từ chối với cùng mã lỗi như UC-LST-03 E3–E7 và E10; không lượt nào bị trừ.", br: BR-LST-05 }
+    notes: "Không có gì tự gia hạn: mỗi kỳ là một lần trả riêng, người bán mua lại cùng gói để gia hạn. Gói Cơ bản miễn phí, không cần mua. Một gói đẩy tin trả bằng lượt đẩy không có lần thanh toán, nên trang điều hành thấy nó không kèm thanh toán. Gói người bán không nâng trần số tin hay đổi những gì người mua thấy về người bán. Không có hoàn tiền: không cho kỳ gói, không cho lượt đẩy chưa dùng."
   - id: UC-LST-04
     status: done
     title: { vi: "Mang tin từ Chợ Tốt sang (liên kết trang cá nhân, nhập tin, theo dõi)", en: Bring listings over from Chợ Tốt }
@@ -1234,6 +1277,7 @@ fr:
   - { id: FR-LST-02, was: [REQ-08], module: Tin đăng, uc: [UC-LST-02], text: { vi: "Quản lý tin: sửa, đổi giá, ẩn/hiện, đánh dấu đã bán, xóa" } }
   - { id: FR-LST-03, was: [REQ-09], module: "Đẩy tin, Thanh toán", uc: [UC-LST-03], text: { vi: "Mua gói đẩy tin, trả qua SePay; tin lên đầu danh sách tin mới mỗi {boost.Every} trong thời gian của gói; không hoàn tiền" } }
   - { id: FR-LST-04, module: Tin đăng, uc: [UC-LST-04], text: { vi: "Liên kết trang cá nhân Chợ Tốt bằng mã trong phần giới thiệu; mang tin Chợ Tốt sang; đổi giá và ẩn theo Chợ Tốt; nhắc ẩn tin đã bán" } }
+  - { id: FR-LST-05, module: "Đẩy tin, Thanh toán", uc: [UC-LST-05], text: { vi: "Mua gói người bán Plus hoặc Cửa hàng theo từng kỳ {boost.Plans[0].Days|days}, trả qua SePay, gia hạn bằng cách mua lại; dùng lượt đẩy của gói để đẩy tin ngay mà không trả thêm; không hoàn tiền" } }
   - { id: FR-DSC-01, was: [REQ-10], module: Khám phá, uc: [UC-DSC-01], text: { vi: "Tìm kiếm bằng câu tự nhiên: AI đọc câu của người đã đăng nhập thành điều kiện và trả chip tắt được; khách tìm bằng từ của câu; tìm bằng ảnh; lịch sử tìm" } }
   - { id: FR-DSC-02, was: [REQ-11], module: Khám phá, uc: [UC-DSC-02], text: { vi: "Tìm theo bộ lọc, duyệt danh mục, xem tin tương tự, ẩn tin khỏi kết quả của mình" } }
   - { id: FR-DSC-03, was: [REQ-12], module: Khám phá, uc: [UC-DSC-03, UC-DSC-04], text: { vi: "Lưu tin, báo giảm giá dưới mức đặt, theo dõi người bán" } }
@@ -1270,10 +1314,12 @@ br:
   - { id: BR-LST-05, text: { vi: "Chỉ người bán mua gói cho tin đang bán của mình, khi tài khoản không bị tạm khóa và có số điện thoại. Mỗi tin có tối đa một gói đang chạy hoặc chờ thanh toán; gói đang chờ không bị thay bằng gói khác." } }
   - { id: BR-LST-06, text: { vi: "Tin chỉ được đẩy khi đang bán. Ngày tin bị ẩn, giữ chỗ, chưa lên sàn hay không còn bán vẫn tính vào gói; gói không được thêm ngày cho ngày đó." } }
   - { id: BR-LST-07, text: { vi: "Không hoàn tiền gói đẩy tin trong mọi trường hợp. Tiền đã về thì gói luôn bắt đầu, số ngày tính từ lúc thanh toán, kể cả khi tin lúc đó không đang bán." } }
+  - { id: BR-LST-08, text: { vi: "Gói người bán: Cơ bản miễn phí và có sẵn; Plus {boost.Plans[0].Price} đ được {boost.Plans[0].Boosts} lượt đẩy, Cửa hàng {boost.Plans[1].Price} đ được {boost.Plans[1].Boosts} lượt đẩy, mỗi kỳ {boost.Plans[0].Days|days}. Chỉ người bán không bị tạm khóa và có số điện thoại mua được. Mỗi lần mua là một kỳ trả trước, không tự gia hạn; mua cùng gói khi kỳ đã trả còn hạn là gia hạn, kỳ mới bắt đầu khi kỳ đó hết. Không mua được gói khác khi một gói đã trả còn hạn hoặc đang chờ thanh toán. Tiền đã về thì kỳ luôn bắt đầu; không hoàn tiền, lượt đẩy còn lại khi kỳ hết thì mất." } }
+  - { id: BR-LST-09, text: { vi: "Một lượt đẩy của gói người bán mua gói đẩy tin ngắn nhất với giá 0 đồng; gói chạy ngay, theo đúng quy tắc của gói đẩy tin (BR-LST-05, BR-LST-06). Lượt được trừ ở kỳ đang chạy hết sớm nhất còn lượt, cùng lúc với lúc ghi gói đẩy tin; không kỳ nào còn lượt thì không đẩy được." } }
   - { id: BR-DSC-01, was: [BR-18], text: { vi: "AI tìm kiếm chỉ đọc câu tìm: không đặt hàng, không trả giá, không nhắn tin thay người dùng; mọi điều kiện AI đặt ra hiện thành chip người dùng tắt được." } }
   - { id: BR-DSC-02, text: { vi: "Tìm kiếm, Trang chủ và lần quét tìm kiếm theo dõi chỉ có tin đang bán; với người đã đăng nhập, chúng bỏ các tin người đó đã ẩn khỏi kết quả và tin của mọi người có chặn với người đó, theo cả hai chiều." } }
   - { id: BR-DSC-03, text: { vi: "Mỗi tài khoản lưu tối đa {discovery.MaxSaved} tin, theo dõi tối đa {discovery.MaxWatches} câu tìm, giữ {discovery.MaxHidden} tin ẩn khỏi kết quả và {discovery.MaxHistory} câu tìm gần nhất; câu tìm của một người được mô hình đọc tối đa {discovery.ModelCallsPerDay} lần mỗi ngày (giờ UTC)." } }
-  - { id: BR-DEAL-01, was: [BR-01], text: { vi: "Hệ thống không giữ tiền của giao dịch giữa người mua và người bán: không ví, không cọc, không thu hộ, không hoàn tiền hàng qua hệ thống. Tiền gói đẩy tin là khoản riêng người bán trả cho nền tảng và cũng không được hoàn (ADR-0006, BR-LST-07)." } }
+  - { id: BR-DEAL-01, was: [BR-01], text: { vi: "Hệ thống không giữ tiền của giao dịch giữa người mua và người bán: không ví, không cọc, không thu hộ, không hoàn tiền hàng qua hệ thống. Tiền gói đẩy tin và gói người bán là khoản riêng người bán trả cho nền tảng và cũng không được hoàn (ADR-0006, BR-LST-07, BR-LST-08)." } }
   - { id: BR-DEAL-02, was: [BR-03], text: { vi: "Người mua tự xem hàng khi đồng kiểm tại cửa rồi nhận hoặc từ chối; ứng dụng không gợi ý cần kiểm gì." } }
   - { id: BR-DEAL-03, was: [BR-06], text: { vi: "Mọi mức giá trong phiên trả giá là bội số {deal.Step} đ; người mua chỉ đưa giá đề nghị khi tin cho phép trả giá; giá đề nghị ≥ nửa giá niêm yết (làm tròn lên {deal.Step}) và thấp hơn giá niêm yết hoặc phản giá; phản giá cao hơn giá đề nghị và thấp hơn giá niêm yết; mỗi thời điểm chỉ một giá đang mở, giá mở không hết hạn; chấp nhận phải đúng giá mà người chấp nhận đang thấy, nếu giá vừa bị đổi thì lượt chấp nhận bị từ chối và ứng dụng báo giá đã thay đổi." } }
   - { id: BR-DEAL-04, was: [BR-07], text: { vi: "Chốt giá không giữ hàng; nhiều người mua có thể cùng chốt một tin; khi người bán gửi hàng cho một người, các yêu cầu COD khác trên tin tự hủy với lý do \"đã gửi cho người khác\"." } }
@@ -1340,7 +1386,7 @@ adr:
   - id: ADR-0006
     status: accepted
     title: { vi: "Thu tiền qua cổng thanh toán có bản giả, trả theo từng lần mua, không ví", en: "Payments through a gateway provider with a fake, pay per purchase, no wallet" }
-    text: { vi: "Tiền người bán trả cho nền tảng (gói đẩy tin) đi qua một cổng thanh toán, hôm nay là cổng thanh toán của SePay, viết theo tài liệu công khai và SDK của cổng. Mỗi lần mua là một lần thanh toán riêng; hệ thống không giữ số dư, không có ví và không hoàn tiền: tiền đã về thì gói luôn chạy (BR-LST-07), nên không có luồng hoàn nào phải đối soát. Lần thanh toán sống {payment.ExpireAfter}: quá hạn thì trang thanh toán của hệ thống không gửi sang cổng nữa và hệ thống hủy đơn ở cổng để cổng từ chối trả muộn. Chỉ IPN mang đúng khóa bí mật hoặc câu trả lời của cổng khi máy chủ hỏi mới ghi đã trả (NFR-SEC-02). Một bản giả báo như SePay chạy ở môi trường phát triển và kiểm thử, có trang Thanh toán/Hủy, nên mọi luồng được kiểm mà không cần hợp đồng với cổng; môi trường production từ chối bản giả." }
+    text: { vi: "Tiền người bán trả cho nền tảng (gói đẩy tin, gói người bán) đi qua một cổng thanh toán, hôm nay là cổng thanh toán của SePay, viết theo tài liệu công khai và SDK của cổng. Mỗi lần mua là một lần thanh toán riêng; hệ thống không giữ số dư, không có ví và không hoàn tiền: tiền đã về thì gói luôn chạy (BR-LST-07, BR-LST-08), nên không có luồng hoàn nào phải đối soát. Lần thanh toán sống {payment.ExpireAfter}: quá hạn thì trang thanh toán của hệ thống không gửi sang cổng nữa và hệ thống hủy đơn ở cổng để cổng từ chối trả muộn. Chỉ IPN mang đúng khóa bí mật hoặc câu trả lời của cổng khi máy chủ hỏi mới ghi đã trả (NFR-SEC-02). Một bản giả báo như SePay chạy ở môi trường phát triển và kiểm thử, có trang Thanh toán/Hủy, nên mọi luồng được kiểm mà không cần hợp đồng với cổng; môi trường production từ chối bản giả." }
   - id: ADR-0007
     status: accepted
     title: { vi: "Trợ lý AI tự viết truy vấn giám sát, máy chủ chạy trong giới hạn", en: "The agent writes its own monitoring queries; the server runs them within limits" }

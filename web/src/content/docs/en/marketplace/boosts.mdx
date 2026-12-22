@@ -8,7 +8,7 @@ audience: [everyone]
 type: concept
 readingTime: 2
 updated: 2026-12-23
-related: ["/en/marketplace/listings", "/en/marketplace/revenue", "/en/architecture/boosts-and-payments"]
+related: ["/en/marketplace/listings", "/en/marketplace/seller-plans", "/en/marketplace/revenue", "/en/architecture/boosts-and-payments"]
 ---
 
 A <Term id="boost">boost</Term> (đẩy tin) is a package a seller buys for one of their listings on sale (<Req id="UC-LST-03" />). It moves the listing to the top of the newest listings as soon as it is paid, then again every 24 hours until the package ends.
@@ -19,6 +19,8 @@ A <Term id="boost">boost</Term> (đẩy tin) is a package a seller buys for one 
 | 7 days | 29.000 ₫ | 7 times |
 
 <Req id="BR-LST-04" />
+
+A seller on Plus or Cửa hàng can pay with a plan boost instead: the 3-day package then starts at once, for nothing ([Seller plans](/en/marketplace/seller-plans#plan-boosts)).
 
 ## What moves
 
@@ -31,6 +33,8 @@ Only the seller, for a listing on sale, while their account may write and has a 
 ## Paying
 
 The seller pays on SePay's payment page, once per purchase, from the app or the website. SePay is the only method for now; the app and the website show MoMo, ZaloPay and VNPay as coming soon. ShopNexus keeps no balance or wallet (<Req id="ADR-0006" />). The package starts when SePay confirms the payment to ShopNexus, never on the strength of the page the browser comes back to, and its days count from then. An unpaid purchase lapses after 15 minutes, and ShopNexus then closes it at SePay so it takes no payment. One the seller cancels on SePay's page closes when the seller comes back. Either way the seller is told and nothing is charged.
+
+A plan boost skips this step: there is no payment, and the package starts as soon as it is bought.
 
 This money is the seller's payment to ShopNexus for a service. It has nothing to do with a deal: buyers and sellers still pay each other only at the door (<Req id="BR-DEAL-01" />).
 

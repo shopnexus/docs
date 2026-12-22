@@ -8,14 +8,14 @@ audience: [developers]
 type: concept
 readingTime: 8
 updated: 2026-12-23
-related: ["/en/marketplace/boosts", "/en/marketplace/revenue", "/en/architecture/feeds", "/en/architecture/durable-flows", "/en/operations/configuration"]
+related: ["/en/marketplace/boosts", "/en/architecture/seller-plans", "/en/marketplace/revenue", "/en/architecture/feeds", "/en/architecture/durable-flows", "/en/operations/configuration"]
 ---
 
 A <Term id="boost">boost</Term> is the first thing a seller pays ShopNexus for (<Req id="UC-LST-03" />). Money between a buyer and a seller still never passes through the platform (<Req id="BR-DEAL-01" />). A boost is a separate sale from ShopNexus to the seller, paid once per purchase through a payment gateway, with no wallet or balance (<Req id="ADR-0006" />). Nothing is ever refunded, for a deal or for a boost: money that lands always starts its package (<Req id="BR-LST-07" />).
 
 Two modules share the work:
 
-- **payment** keeps one row per purchase and talks to the gateway: the checkout page, the gateway's notification (IPN), the return page and expiry. It knows a payment's product only as a name and an ID, so a later product such as a seller plan uses the same module.
+- **payment** keeps one row per purchase and talks to the gateway: the checkout page, the gateway's notification (IPN), the return page and expiry. It knows a payment's product only as a name and an ID, so a seller plan's term pays through the same module ([Seller plans](/en/architecture/seller-plans)).
 - **boost** keeps the packages, the purchases and their timers, and asks catalog to move the listing. It opens a payment through payment's service and hears what became of it through `payment.*` events.
 
 ## Packages
@@ -41,6 +41,8 @@ Two modules share the work:
 Then it opens a payment for the price and saves the boost as `awaiting_payment`, answering 201 with `payment_url` and `payment_expires_at`. The app opens `payment_url` in the browser, and the website opens it with `?to=web` (see [From the website](#from-the-website)). When the browser comes back, the app reads `GET /v1/boosts/{id}` until the status leaves `awaiting_payment`, since SePay's notification can land a few seconds after the return. Another seller's boost is 404 `boost_not_found`.
 
 A repeated key answers 200 with the boost the first call made; the key is looked up right after the package check, before the account and listing checks. A listing has at most one boost awaiting payment or running, which a partial unique index holds. A second purchase of the same package while one awaits payment answers 200 with that boost, so the seller picks the payment up again. A purchase of another package is refused until the waiting one is paid or lapses, so no paid purchase is ever left without its package.
+
+With `credit: true` the seller pays with a plan boost instead of money (<Req id="UC-LST-05" />). The same checks run, then the shortest package starts at once with no payment, or the answer is 409 `no_boost_credit` when no running plan term has a boost left. [Plan boosts](/en/architecture/seller-plans#plan-boosts) has the details.
 
 The seller's listing view and Tin của bạn carry `boostable`: true when a purchase now would pass every check above. The boost service works it out with the purchase's own checks, so the app never repeats the rule.
 
@@ -162,13 +164,13 @@ Like the checkout page, the dev page refuses a payment that is no longer pending
 
 ## Console
 
-`GET /v1/console/listings/{id}/boosts` lists a listing's boosts with their payments, newest first, for staff with `listings.read`. A payment shows its gateway (`sepay` or `fake`), SePay's order ID, how the payer paid (such as `BANK_TRANSFER`) and SePay's order status when it was recorded (`CAPTURED` or `CANCELLED`). The console only reads.
+`GET /v1/console/listings/{id}/boosts` lists a listing's boosts with their payments, newest first, for staff with `listings.read`. A boost paid with a plan boost has no payment. A payment shows its gateway (`sepay` or `fake`), SePay's order ID, how the payer paid (such as `BANK_TRANSFER`) and SePay's order status when it was recorded (`CAPTURED` or `CANCELLED`). The console only reads.
 
 ## Settings
 
 | Variable | What it sets |
 |---|---|
-| `PAYMENT_SEPAY` | `live`, `fake` or `off`. Off sells no boost. |
+| `PAYMENT_SEPAY` | `live`, `fake` or `off`. Off sells no boost and no plan. |
 | `API_PUBLIC_URL` | The server's public origin, which the checkout, return and fake pages are under |
 | `SEPAY_MERCHANT_ID` | The merchant ID SePay gave ShopNexus; live only |
 | `SEPAY_PAY_URL`, `SEPAY_API_URL` | The checkout's origin (`https://pay.sepay.vn`, sandbox `https://pay-sandbox.sepay.vn`) and the order API's (`https://pgapi.sepay.vn`, sandbox `https://pgapi-sandbox.sepay.vn`); live only |
