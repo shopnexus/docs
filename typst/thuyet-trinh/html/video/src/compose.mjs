@@ -114,46 +114,17 @@ if (cfg.title) {
 }
 await browser.close();
 
-// Pane videos from screencast frames (variable timing -> CFR).
-for (const pn of names) {
-  const p = tl.panes[pn]; const fr = p.frames; const b = boxes[pn];
-  let list = 'ffconcat version 1.0\n';
-  fr.forEach((f, i) => {
-    const t0 = i === 0 ? 0 : f.t; const t1 = i + 1 < fr.length ? fr[i + 1].t : tl.end;
-    list += `file '${path.resolve(cfg.raw, pn, f.file)}'\nduration ${Math.max(0.001, (t1 - t0) / 1000).toFixed(3)}\n`;
-  });
-  list += `file '${path.resolve(cfg.raw, pn, fr.at(-1).file)}'\n`;
-  fs.writeFileSync(`${work}/${pn}.txt`, list);
-  ff(['-f', 'concat', '-safe', '0', '-i', `${work}/${pn}.txt`, '-vf', `scale=${b.w}:${b.h}:flags=lanczos,fps=${FPS},format=yuv420p`, '-t', endT.toFixed(3), '-c:v', 'libx264', '-crf', '12', '-preset', 'fast', `${work}/${pn}.mp4`]);
-}
-
-// Composite.
-const inputs = ['-loop', '1', '-framerate', String(FPS), '-t', endT.toFixed(3), '-i', `${work}/bg.png`];
-for (const pn of names) inputs.push('-i', `${work}/${pn}.mp4`);
-inputs.push('-loop', '1', '-framerate', String(FPS), '-t', endT.toFixed(3), '-i', `${work}/fg.png`);
-const bandBase = 2 + names.length;
-for (const c of caps) inputs.push('-loop', '1', '-framerate', String(FPS), '-t', (c.until - c.t + 0.3).toFixed(3), '-i', c.file);
-let fc = '', last = '0:v';
-names.forEach((pn, i) => { const b = boxes[pn]; fc += `[${last}][${i + 1}:v]overlay=${b.x}:${b.y}:eof_action=repeat[v${i}];`; last = `v${i}`; });
-fc += `[${last}][${1 + names.length}:v]overlay=0:0[vf];`; last = 'vf';
-caps.forEach((c, i) => {
-  fc += `[${bandBase + i}:v]format=rgba,fade=t=in:st=0:d=0.3:alpha=1,setpts=PTS-STARTPTS+${c.t.toFixed(3)}/TB[b${i}];`;
-  fc += `[${last}][b${i}]overlay=0:${BAND_Y}:eof_action=pass[c${i}];`; last = `c${i}`;
-});
-if (ffWin.length) {
-  inputs.push('-loop', '1', '-framerate', String(FPS), '-t', endT.toFixed(3), '-i', `${work}/ff.png`);
-  const on = ffWin.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join('+');
-  fc += `[${last}][${bandBase + caps.length}:v]overlay=0:0:enable='${on}'[ffo];`; last = 'ffo';
-}
-fc += `[${last}]format=yuv420p[main]`;
-ff([...inputs, '-filter_complex', fc, '-map', '[main]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', `${work}/main.mp4`]);
+// Frames, camera, veils and bands: camera.py composites and encodes main.mp4.
+fs.writeFileSync(`${work}/job.json`, JSON.stringify({ tl, boxes, fps: FPS, raw: path.resolve(cfg.raw), paper: '#F7F6F2', bandY: BAND_Y,
+  caps: caps.map((c) => ({ t: c.t, until: c.until, file: path.resolve(c.file) })), ffWin }));
+execFileSync('python3', ['-I', path.join(path.dirname(new URL(import.meta.url).pathname), 'camera.py'), work], { stdio: 'inherit' });
 
 // Title card + main (+ fade out) -> out.
 const TITLE = 4.5, XF = 0.6;
 if (cfg.title) {
   ff(['-loop', '1', '-framerate', String(FPS), '-t', String(TITLE), '-i', `${work}/title.png`, '-i', `${work}/main.mp4`, '-filter_complex',
-    `[0:v]format=yuv420p,fps=${FPS},settb=1/${FPS},fade=t=in:st=0:d=0.5[t];[1:v]fps=${FPS},settb=1/${FPS}[m];[t][m]xfade=transition=fade:duration=${XF}:offset=${TITLE - XF},fade=t=out:st=${(TITLE - XF + endT - 0.8).toFixed(3)}:d=0.8,scale=out_range=limited,format=yuv420p[o]`,
-    '-map', '[o]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-movflags', '+faststart', cfg.out]);
+    `[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fps=${FPS},settb=1/${FPS},fade=t=in:st=0:d=0.5[t];[1:v]fps=${FPS},settb=1/${FPS}[m];[t][m]xfade=transition=fade:duration=${XF}:offset=${TITLE - XF},fade=t=out:st=${(TITLE - XF + endT - 0.8).toFixed(3)}:d=0.8,format=yuv420p[o]`,
+    '-map', '[o]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', cfg.out]);
 } else {
   fs.copyFileSync(`${work}/main.mp4`, cfg.out);
 }

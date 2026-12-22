@@ -14,6 +14,8 @@ const OVERLAY = `(() => {
     border:3px solid #0B6B5D;background:rgba(11,107,93,.18);transform:translate(-50%,-50%) scale(.2);
     animation:__rip .65s ease-out forwards}
   @keyframes __rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+  .__spot{position:fixed;z-index:2147483644;pointer-events:none;border-radius:16px;
+    box-shadow:0 0 0 3px rgba(11,107,93,.9),0 0 0 200vmax rgba(16,32,28,.42);opacity:0;transition:opacity .45s ease}
   .__ring{position:fixed;z-index:2147483645;pointer-events:none;border-radius:14px;
     border:3px solid #0B6B5D;box-shadow:0 0 0 6px rgba(221,240,234,.85);opacity:0;transition:opacity .25s}\`;
   const boot = () => {
@@ -38,6 +40,10 @@ const OVERLAY = `(() => {
     ripple(x, y) { const r = document.createElement('div'); r.className = '__rip';
       r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.width = r.style.height = '64px';
       document.documentElement.appendChild(r); setTimeout(() => r.remove(), 800); },
+    spot(b, pad) { this.unspot(); const r = document.createElement('div'); r.className = '__spot'; r.id = '__spot';
+      Object.assign(r.style, { left: b.x - pad + 'px', top: b.y - pad + 'px', width: b.width + 2 * pad + 'px', height: b.height + 2 * pad + 'px' });
+      document.documentElement.appendChild(r); requestAnimationFrame(() => requestAnimationFrame(() => r.style.opacity = '1')); },
+    unspot() { const r = document.getElementById('__spot'); if (!r) return; r.id = ''; r.style.opacity = '0'; setTimeout(() => r.remove(), 500); },
     ring(b, ms) { const r = document.createElement('div'); r.className = '__ring';
       Object.assign(r.style, { left: b.x - 6 + 'px', top: b.y - 6 + 'px', width: b.width + 12 + 'px', height: b.height + 12 + 'px' });
       document.documentElement.appendChild(r); requestAnimationFrame(() => r.style.opacity = '1');
@@ -49,8 +55,10 @@ const OVERLAY = `(() => {
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jitter = (a, b) => a + Math.random() * (b - a);
 
+let SESSION = null;
 export class Session {
   constructor(dir) {
+    SESSION = this;
     this.dir = dir; this.events = []; this.panes = {}; this.t0 = 0;
     fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   }
@@ -64,7 +72,7 @@ export class Session {
     const ctx = await this.browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36', locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', storageState: storage });
     if (cookies.length) await ctx.addCookies(cookies);
     await ctx.addInitScript(OVERLAY);
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(); page.__pane = name;
     page.on('pageerror', (e) => console.log(name, 'pageerror', e.message));
     const fdir = path.join(this.dir, name); fs.mkdirSync(fdir, { recursive: true });
     const p = { name, ctx, page, fdir, frames: [], n: 0, width, height, dpr, save };
@@ -83,7 +91,7 @@ export class Session {
       p.frames.push({ t, file });
       cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
     });
-    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, everyNthFrame: 1, maxWidth: Math.round(p.width * p.dpr), maxHeight: Math.round(p.height * p.dpr) });
   }
   async finish() {
     const end = this.now();
@@ -96,10 +104,40 @@ export class Session {
   }
 }
 
+// Camera ----------------------------------------------------------------------
+// act: the pane being worked in (the other dims). zoom: the composer's camera moves onto a
+// box of that pane (CSS px); spot dims the page around it, in the frames themselves.
+let lastAct = null;
+export function act(page) { if (SESSION && page.__pane !== lastAct) { lastAct = page.__pane; SESSION.log('act', { pane: lastAct }); } }
+export async function zoom(page, loc, { pad = 28, spot = true, max = 1.9, hold = 0 } = {}) {
+  act(page);
+  await loc.waitFor({ state: 'visible', timeout: 20000 });
+  await loc.evaluate((el) => { const r = el.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 10) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  await sleep(700);
+  const b = await loc.boundingBox();
+  if (spot) await page.evaluate(([b]) => window.__demo.spot(b, 10), [b]);
+  SESSION.log('zoom', { pane: page.__pane, box: { x: b.x - pad, y: b.y - pad, w: b.width + 2 * pad, h: b.height + 2 * pad }, max });
+  await sleep(hold);
+  return b;
+}
+// The nearest ancestor of loc at least minH px tall, as a locator (for zoom boxes).
+let tagN = 0;
+export async function upTo(page, loc, minH) {
+  const id = 'z' + tagN++;
+  await loc.waitFor({ state: 'visible', timeout: 20000 });
+  await loc.evaluate((el, [id, minH]) => { let a = el; while (a.parentElement && a.getBoundingClientRect().height < minH) a = a.parentElement; a.dataset.zoom = id; }, [id, minH]);
+  return page.locator(`[data-zoom="${id}"]`);
+}
+export async function unzoom(page) {
+  await page.evaluate(() => window.__demo.unspot()).catch(() => {});
+  SESSION.log('unzoom', { pane: page.__pane });
+}
+
 // Cursor helpers ------------------------------------------------------------
 export async function cursor(page, on) { await page.evaluate((v) => window.__demo?.show(v), on).catch(() => {}); }
 
 export async function moveTo(page, loc, { ring = true } = {}) {
+  act(page);
   await loc.waitFor({ state: 'visible', timeout: 20000 });
   // Fully visible in the viewport and inside every clipping (scrolling) ancestor?
   const vis = await loc.evaluate((el) => {
@@ -130,12 +168,19 @@ export async function moveTo(page, loc, { ring = true } = {}) {
   return { x, y, b };
 }
 
+// punch: the camera leans in on the target for a key click, then eases back.
 export async function click(page, loc, opts = {}) {
-  const { x, y } = await moveTo(page, loc, opts);
+  const { x, y, b } = await moveTo(page, loc, opts);
+  if (opts.punch) {
+    const w = Math.max(b.width + 120, 380), h = Math.max(b.height + 120, 250);
+    SESSION.log('zoom', { pane: page.__pane, box: { x: x - w / 2, y: y - h / 2, w, h }, max: opts.punch === true ? 1.45 : opts.punch, dur: 0.55 });
+    await sleep(650);
+  }
   await page.evaluate(([x, y]) => window.__demo.ripple(x, y), [x, y]);
   await sleep(140);
   await loc.click({ timeout: 15000 });
   await sleep(opts.after ?? 600);
+  if (opts.punch) SESSION.log('unzoom', { pane: page.__pane, dur: 0.7 });
 }
 
 export async function type(page, loc, text, { clear = false, delay = [55, 110] } = {}) {
