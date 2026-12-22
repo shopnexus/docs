@@ -740,8 +740,8 @@ def results():
 def conclusion():
     d = S("end", 1136, 500)
     cols = [(196, MINT2, -1.5, "Kết luận", ["Nền tảng C2C\ngiao dịch COD", "AI harness có sandbox\nvà phê duyệt", "5.000 người dùng\nđồng thời"]),
-            (568, WHITE, 1, "Hạn chế", ["Hãng vận chuyển\ncòn giả lập", "Kiểm thử trợ lý\ndùng runtime giả", "Chạy trên\nmột máy chủ"]),
-            (940, SUN, -1, "Đề xuất", ["Kết nối thật\nGHN, GHTK", "Đánh giá trợ lý với\ncông cụ thật", "Mở rộng ra\nnhiều máy chủ"])]
+            (568, WHITE, 1, "Hạn chế", ["Hãng vận chuyển\ncòn giả lập", "Chi phí AI\ncòn cao", "Chạy trên\nmột máy chủ"]),
+            (940, SUN, -1, "Đề xuất", ["Kết nối thật\nGHN, GHTK", "Tự finetune\nmột mô hình SLM riêng", "Mở rộng ra\nnhiều máy chủ"])]
     for x, fill, rot, head, items in cols:
         d.g(f"rotate({rot} {x} 250)")
         d.rect(x - 170, 20, 340, 460, r=6, fill=fill, fs="solid", sw=1.4)
