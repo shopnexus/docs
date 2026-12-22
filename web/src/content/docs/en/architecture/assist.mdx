@@ -67,7 +67,10 @@ sequenceDiagram
   Assist->>AI: Transcribe(video), unless the phone sent a transcript
   Assist->>LLM: frames + transcript, stream JSON
   LLM-->>Assist: title, description, found, reason
-  Assist->>Assist: guess category, save draft, release video
+  Assist->>Assist: guess category
+  Assist->>LLM: title + description, the category's specs
+  LLM-->>Assist: spec values
+  Assist->>Assist: save draft, release video
 ```
 
 1. The start holds the video upload so nothing else can use it. A video another flow holds is `invalid_upload`, and the row is deleted again.
@@ -75,17 +78,18 @@ sequenceDiagram
 3. **Fill.** The speech is the phone's transcript when the client sent one, else module ai's speech to text. The model gets the frames at 768 px and the transcript, and streams JSON: the subject, whether there is an item, the facts the seller said, a title, a description, a condition and, without an item, a reason.
 4. A "no item" reply is asked once more. A second one, or an empty title, fails the read with `no_item`.
 5. Catalog guesses the category from the title and description, in at most 5 seconds; a failed or late guess leaves it for the seller.
-6. Every end, success or failure, releases the video before it saves.
+6. **Specs.** A second, text-only model call fills the guessed category's specs from the title and description, in at most 8 seconds. A spec takes only what they state, or what every unit of the exact model named has; the rest stay empty for the seller. A failure leaves them all empty.
+7. Every end, success or failure, releases the video before it saves.
 
 A video without audio, or speech to text that refuses or fails, is read without speech, since the frames already gave the model something to read.
 
-The condition comes from the seller's words only, never from how the item looks: new when they say it was never used, like new when they say it was bought recently or barely used, else used. The draft has no specs, no price and offers off. The title is cut at 70 characters and the description at 1,500. Its photos are the sharpest frame first, then the others in time order, 6 at most. The description only restates the facts the seller said, as listing text that mostly drops the pronoun and never names the price. A video without speech has an empty description.
+The condition comes from the seller's words only, never from how the item looks: new when they say it was never used, like new when they say it was bought recently or barely used, else used. The draft has no price and offers off. The title is cut at 70 characters and the description at 1,500. Its photos are the sharpest frame first, then the others in time order, 6 at most. The description only restates the facts the seller said, as listing text that mostly drops the pronoun and never names the price. A video without speech has an empty description.
 
 A phone's transcript is at most 1,000 characters and is taken as the seller's own words. It is never logged, returned or journaled: it waits up to 10 minutes for the read row, moves into it, and is cleared when the read ends.
 
 ## Photo read
 
-The photo read reads one photo, the app's cover: one image, no speech to text. The start checks that it is the caller's own waiting photo upload (else `invalid_upload` 422). The read holds nothing, because the listing post uses the photo. One model step at 768 px fills the draft, which keeps that photo. A photo no longer waiting when the step runs is `unreadable`, without calling the model.
+The photo read reads one photo, the app's cover: one image, no speech to text. The start checks that it is the caller's own waiting photo upload (else `invalid_upload` 422). The read holds nothing, because the listing post uses the photo. One model step at 768 px fills the draft, which keeps that photo; the category and its specs are then filled as in the video read. A photo no longer waiting when the step runs is `unreadable`, without calling the model.
 
 Before the read the app asks for a note, what the photo cannot show (capacity, age, what comes with it), and the seller may leave it empty. The note is at most 500 characters, is taken as the seller's own words, and is kept like a phone's transcript: never logged, returned or journaled, cleared when the read ends. Without a note the description says only what the photo shows, in at most 300 characters. With one it starts with the note's facts in the seller's voice, then the photo, in at most 600. The description reads as the seller's listing text about the item, never as a report on the photo: it does not mention the photo, what it fails to show, or anything else in the frame. The title takes facts only from the photo or the note and leaves the condition out; the condition comes from the note as in the video read. The draft never names a fault the note does not name.
 
