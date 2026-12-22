@@ -72,14 +72,14 @@ sequenceDiagram
 
 1. The start holds the video upload so nothing else can use it. A video another flow holds is `invalid_upload`, and the row is deleted again.
 2. **Frames.** Module ai picks up to 8 sharp frames. Each becomes a waiting photo upload of the seller, so the draft posts like photos the app uploaded.
-3. **Fill.** The speech is the phone's transcript when the client sent one, else module ai's speech to text. The model gets the frames at 768 px and the transcript, and streams JSON: the subject, whether there is an item, a title, a description and, without an item, a reason.
+3. **Fill.** The speech is the phone's transcript when the client sent one, else module ai's speech to text. The model gets the frames at 768 px and the transcript, and streams JSON: the subject, whether there is an item, a title, a description, a condition and, without an item, a reason.
 4. A "no item" reply is asked once more. A second one, or an empty title, fails the read with `no_item`.
 5. Catalog guesses the category from the title and description; a failed guess leaves it for the seller.
 6. Every end, success or failure, releases the video before it saves.
 
 A video without audio, or speech to text that refuses or fails, is read without speech, since the frames already gave the model something to read.
 
-The draft is condition `used`, with no specs, no price and offers off. The title is cut at 70 characters and the description at 1,500. Its photos are the sharpest frame first, then the others in time order, 6 at most. The description only restates what the seller said and never names a brand the seller did not name.
+The condition comes from the seller's words only, never from how the item looks: new when they say it was never used, like new when they say it was bought recently or barely used, else used. The draft has no specs, no price and offers off. The title is cut at 70 characters and the description at 1,500. Its photos are the sharpest frame first, then the others in time order, 6 at most. The description only restates what the seller said and never names a brand the seller did not name.
 
 A phone's transcript is at most 1,000 characters and is taken as the seller's own words. It is never logged, returned or journaled: it waits up to 10 minutes for the read row, moves into it, and is cleared when the read ends.
 
@@ -87,7 +87,7 @@ A phone's transcript is at most 1,000 characters and is taken as the seller's ow
 
 The photo read reads one photo, the app's cover: one image, no speech to text. The start checks that it is the caller's own waiting photo upload (else `invalid_upload` 422). The read holds nothing, because the listing post uses the photo. One model step at 768 px fills the draft, which keeps that photo. A photo no longer waiting when the step runs is `unreadable`, without calling the model.
 
-Before the read the app asks for a note, what the photo cannot show (capacity, age, what comes with it), and the seller may leave it empty. The note is at most 500 characters, is taken as the seller's own words, and is kept like a phone's transcript: never logged, returned or journaled, cleared when the read ends. Without a note the description says only what the photo shows, in at most 300 characters. With one it starts with the note's facts in the seller's voice, then the photo, in at most 600. The title takes facts only from the photo or the note, and the draft never names a fault the note does not name.
+Before the read the app asks for a note, what the photo cannot show (capacity, age, what comes with it), and the seller may leave it empty. The note is at most 500 characters, is taken as the seller's own words, and is kept like a phone's transcript: never logged, returned or journaled, cleared when the read ends. Without a note the description says only what the photo shows, in at most 300 characters. With one it starts with the note's facts in the seller's voice, then the photo, in at most 600. The description reads as the seller's listing text about the item, never as a report on the photo: it does not mention the photo, what it fails to show, or anything else in the frame. The title takes facts only from the photo or the note and leaves the condition out; the condition comes from the note as in the video read. The draft never names a fault the note does not name.
 
 ## Watching a read
 
@@ -149,7 +149,7 @@ Each import checks that the link still names its profile (`not_yours`) and that 
 
 - The server decodes only the listing's subject, body, price, category name, photo URLs and item parameters, never the seller's name, phone, address or coordinates. Fetching the listing and the model call run in one step, so the listing's text never enters the flow's journal.
 - Catalog first guesses the category from the listing's title and text. The model then writes the title and description and fills that category's specs, with three attempts. A spec takes only a value the title, the item parameters or the text state, and the exact model the listing names counts as stating what every unit of that model has; a parameter such as "Khác" is not a value, and the rest stay empty. The title leaves the condition out. Anything that still looks like a Vietnamese phone number is taken out of the description.
-- The price is the listing's own when it lies between 10,000 and 1,000,000,000 đồng; outside that, the draft has no price, so the post is refused and the import waits as a draft. The condition comes from Chợ Tốt's "Tình trạng", or else is `used` marked for review.
+- The price is the listing's own when it lies between 10,000 and 1,000,000,000 đồng; outside that, the draft has no price, so the post is refused and the import waits as a draft. The condition comes from Chợ Tốt's "Tình trạng", or else from the listing's text as in the video read, marked for review.
 - The commune is the seller's default address, else their newest listing's.
 
 It then copies the first 10 photos into the seller's uploads. A photo is fetched only from Chợ Tốt's image host, without redirects, at most 15 MB, and only if its first bytes say JPEG, PNG or WebP. A missing or non-image photo is skipped; one the host does not answer gets two tries. Last, it posts through catalog with the import's ID as the idempotency key.
