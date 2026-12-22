@@ -5397,10 +5397,6 @@
               "def": "CHECK (((media_id IS NOT NULL) = (source = ANY (ARRAY['video'::text, 'photo'::text]))))"
             },
             {
-              "name": "listing_reads_check4",
-              "def": "CHECK (((transcript IS NULL) OR ((source = 'video'::text) AND (status = 'reading'::text))))"
-            },
-            {
               "name": "listing_reads_check6",
               "def": "CHECK (((failure_reason IS NULL) OR ((status = 'failed'::text) AND (char_length(failure_reason) <= 300))))"
             },
@@ -5415,6 +5411,10 @@
             {
               "name": "listing_reads_status_check",
               "def": "CHECK ((status = ANY (ARRAY['reading'::text, 'done'::text, 'failed'::text])))"
+            },
+            {
+              "name": "listing_reads_words_check",
+              "def": "CHECK (((transcript IS NULL) OR ((source = ANY (ARRAY['video'::text, 'photo'::text])) AND (status = 'reading'::text))))"
             }
           ],
           "indexes": [
@@ -7671,6 +7671,60 @@
               "pk": false,
               "unique": false,
               "comment": null
+            },
+            {
+              "name": "show_reputation",
+              "type": "boolean",
+              "nullable": false,
+              "default": "true",
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "chotot_joined_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "rating",
+              "type": "numeric(2,1)",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "rating_count",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "sold",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "reputation_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
             }
           ],
           "foreignKeys": [
@@ -7698,6 +7752,22 @@
             {
               "name": "chotot_links_waiting_check",
               "def": "CHECK ((waiting >= 0))"
+            },
+            {
+              "name": "links_rating",
+              "def": "CHECK (((rating >= (0)::numeric) AND (rating <= (5)::numeric))) NOT VALID"
+            },
+            {
+              "name": "links_rating_count",
+              "def": "CHECK ((rating_count >= 0)) NOT VALID"
+            },
+            {
+              "name": "links_reputation_whole",
+              "def": "CHECK ((((rating IS NULL) = (rating_count IS NULL)) AND ((rating IS NULL) = (reputation_at IS NULL)))) NOT VALID"
+            },
+            {
+              "name": "links_sold",
+              "def": "CHECK ((sold >= 0)) NOT VALID"
             }
           ],
           "indexes": []
@@ -8426,6 +8496,51 @@
               "pk": false,
               "unique": false,
               "comment": null
+            },
+            {
+              "name": "open_recipient_name",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "open_recipient_phone",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "open_recipient_street",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "open_recipient_commune",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "open_recipient_kind",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
             }
           ],
           "foreignKeys": [
@@ -8494,6 +8609,10 @@
             {
               "name": "deals_open_by_check",
               "def": "CHECK ((open_by = ANY (ARRAY['buyer'::text, 'seller'::text])))"
+            },
+            {
+              "name": "deals_open_recipient_check",
+              "def": "CHECK ((((open_recipient_commune IS NULL) OR (open_by = 'buyer'::text)) AND ((open_recipient_name IS NULL) = (open_recipient_commune IS NULL)) AND ((open_recipient_phone IS NULL) = (open_recipient_commune IS NULL)) AND ((open_recipient_street IS NULL) = (open_recipient_commune IS NULL)) AND ((open_recipient_kind IS NULL) = (open_recipient_commune IS NULL)) AND (open_recipient_kind = ANY (ARRAY['home'::text, 'work'::text, 'other'::text]))))"
             },
             {
               "name": "deals_open_status_check",
@@ -8640,7 +8759,7 @@
             },
             {
               "name": "deal_moves_kind_check",
-              "def": "CHECK ((kind = ANY (ARRAY['offer'::text, 'counter'::text, 'accept'::text, 'decline'::text, 'withdraw'::text, 'cancel'::text, 'price_changed'::text, 'offers_closed'::text, 'listing_closed'::text, 'cod_requested'::text, 'shipped'::text, 'shipment_updated'::text, 'completed'::text, 'failed'::text, 'order_cancelled'::text])))"
+              "def": "CHECK ((kind = ANY (ARRAY['offer'::text, 'counter'::text, 'accept'::text, 'decline'::text, 'withdraw'::text, 'cancel'::text, 'price_changed'::text, 'offers_closed'::text, 'listing_closed'::text, 'offer_expired'::text, 'cod_requested'::text, 'shipped'::text, 'shipment_updated'::text, 'completed'::text, 'failed'::text, 'order_cancelled'::text]))) NOT VALID"
             },
             {
               "name": "deal_moves_request_key",
@@ -11099,7 +11218,7 @@
             },
             {
               "name": "payments_gateway_check",
-              "def": "CHECK ((gateway = ANY (ARRAY['vnpay'::text, 'fake'::text])))"
+              "def": "CHECK ((gateway = ANY (ARRAY['sepay'::text, 'fake'::text])))"
             },
             {
               "name": "payments_pay_url_check",

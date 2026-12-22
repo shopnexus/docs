@@ -38,7 +38,7 @@ actors:
   moderator: { vi: Điều phối viên, en: Moderator }
   admin: { vi: Quản trị viên, en: Administrator }
   llm: { vi: Dịch vụ AI, en: AI service }
-  vnpay: { vi: Cổng thanh toán VNPay, en: VNPay payment gateway }
+  sepay: { vi: Cổng thanh toán SePay, en: SePay payment gateway }
   sub: { vi: Ca con, en: Sub use case }
 
 uc:
@@ -311,7 +311,7 @@ uc:
     status: done
     title: { vi: Đẩy tin, en: Boost a listing }
     actors: [seller]
-    secondary: [vnpay]
+    secondary: [sepay]
     fr: [FR-LST-03]
     br: [BR-LST-04, BR-LST-05, BR-LST-06, BR-LST-07, BR-ACC-03]
     nfr: [NFR-IDEM-01, NFR-IDEM-02, NFR-SEC-02, NFR-DUR-01]
@@ -324,21 +324,21 @@ uc:
       3: Hệ thống kiểm tài khoản không bị tạm khóa và có số điện thoại (BR-LST-05).
       4: Hệ thống kiểm tin là của người bán và đang bán.
       5: Hệ thống kiểm tin chưa có gói nào đang chạy hoặc chờ thanh toán (BR-LST-05).
-      6: "Hệ thống mở một lần thanh toán đúng giá gói, sống {payment.ExpireAfter}, rồi trả trang thanh toán của VNPay; trang mang hạn đó nên VNPay từ chối trả sau hạn."
-      7: Người bán trả tiền trên trang của VNPay.
-      8: "VNPay báo kết quả về máy chủ (IPN); hệ thống kiểm chữ ký, mã lần thanh toán và số tiền rồi ghi đã trả (NFR-SEC-02)."
-      9: VNPay đưa người bán về trang kết quả; trang mở lại ứng dụng ở tin vừa đẩy.
+      6: "Hệ thống mở một lần thanh toán đúng giá gói, sống {payment.ExpireAfter}, rồi trả trang thanh toán của chính hệ thống; trang gửi ngay biểu mẫu có chữ ký sang SePay, và quá hạn thì chỉ báo lần thanh toán đã đóng."
+      7: Người bán trả tiền trên trang của SePay.
+      8: "SePay báo kết quả về máy chủ (IPN); hệ thống kiểm khóa bí mật, mã lần thanh toán và số tiền rồi ghi đã trả (NFR-SEC-02)."
+      9: "SePay đưa người bán về trang kết quả; trang mở lại ứng dụng ở tin vừa đẩy, hoặc trang web nếu người bán trả từ trang web."
       10: "Hệ thống bắt đầu gói, số ngày tính từ lúc thanh toán: tin lên đầu danh sách tin mới và người bán nhận thông báo gói đã bắt đầu."
       11: "Cứ {boost.Every} hệ thống đẩy tin lên đầu một lần."
       12: Hết số ngày của gói thì gói kết thúc và người bán được báo.
     alt:
       A1: { at: 2, text: "Ứng dụng gửi lại cùng lần mua: trả đúng gói và lần thanh toán của lần đầu.", nfr: NFR-IDEM-01 }
       A2: { at: 5, text: "Tin đang có một gói cùng loại chờ thanh toán: trả lại gói đó để người bán trả tiếp." }
-      A3: { at: 7, text: "Quá {payment.ExpireAfter} mà VNPay chưa báo: hệ thống hỏi VNPay một lần; VNPay báo đã trả thì đi tiếp bước 10, nếu không lần thanh toán hết hạn và người bán được báo." }
-      A4: { at: 8, text: "Tiền về sau khi lần thanh toán đã hết hạn hoặc thất bại (VNPay từ chối trả sau hạn nên lẽ ra không xảy ra): hệ thống ghi lỗi rồi vẫn bắt đầu gói như bước 10; nếu tin đã có gói khác đang chạy hoặc chờ thanh toán thì gói này đứng yên và lỗi được ghi để nhân viên xem.", br: BR-LST-07 }
+      A3: { at: 7, text: "Quá {payment.ExpireAfter} mà SePay chưa báo: hệ thống yêu cầu SePay hủy đơn để không nhận tiền nữa, rồi hỏi SePay một lần; SePay báo đã trả thì đi tiếp bước 10, nếu không lần thanh toán hết hạn và người bán được báo." }
+      A4: { at: 8, text: "Tiền về sau khi lần thanh toán đã hết hạn hoặc thất bại (hết hạn thì đơn đã bị hủy ở SePay nên lẽ ra không xảy ra): hệ thống ghi lỗi rồi vẫn bắt đầu gói như bước 10; nếu tin đã có gói khác đang chạy hoặc chờ thanh toán thì gói này đứng yên và lỗi được ghi để nhân viên xem.", br: BR-LST-07 }
       A5: { at: 10, text: "Lúc tiền về tin không đang bán: gói vẫn bắt đầu nhưng tin chưa lên đầu; các lượt đẩy bỏ qua cho tới khi tin bán lại (như A6).", br: BR-LST-06 }
       A6: { at: 11, text: "Tới lượt đẩy mà tin đang ẩn, đang giữ chỗ hay chưa bán được: bỏ lượt đó, gói không được thêm ngày.", br: BR-LST-06 }
-      A7: { at: 9, text: "Trang kết quả báo đã trả trước khi IPN tới: hệ thống hỏi VNPay rồi mới ghi; trang kết quả một mình không bao giờ ghi đã trả.", nfr: NFR-SEC-02 }
+      A7: { at: 9, text: "Người bán về trang kết quả khi IPN chưa tới: hệ thống hỏi SePay; SePay báo đã trả thì ghi đã trả, còn chờ thì để IPN hoặc hạn quyết định; trang kết quả một mình không bao giờ ghi đã trả.", nfr: NFR-SEC-02 }
     exc:
       E1: { at: 2, text: Máy chủ không nhận thanh toán nên không bán gói nào, error: payment_unavailable }
       E2: { at: 2, text: Gói không có trong bảng giá, br: BR-LST-04, error: unknown_boost_package }
@@ -347,8 +347,8 @@ uc:
       E5: { at: 4, text: Tin không phải của người bán hoặc đã xóa, br: BR-ACC-02, error: listing_not_found }
       E6: { at: 4, text: "Tin không đang bán (đang xử lý, ẩn, giữ chỗ, đã bán hoặc bị từ chối)", br: BR-LST-05, error: listing_not_boostable }
       E7: { at: 5, text: Tin đang có một gói chạy, br: BR-LST-05, error: boost_active }
-      E8: { at: 7, text: "Người bán hủy trên trang VNPay hoặc ngân hàng từ chối: lần thanh toán thất bại, gói không bắt đầu và người bán được báo." }
-      E9: { at: 8, text: "IPN sai chữ ký, không khớp lần thanh toán nào hoặc sai số tiền: hệ thống không ghi gì và trả mã lỗi cho VNPay.", nfr: NFR-SEC-02 }
+      E8: { at: 7, text: "Người bán hủy trên trang SePay: về trang kết quả, hệ thống hỏi SePay thấy đơn đã hủy thì ghi lần thanh toán thất bại, gói không bắt đầu và người bán được báo." }
+      E9: { at: 8, text: "IPN sai khóa bí mật: hệ thống không ghi gì và trả 401 cho SePay. IPN không khớp lần thanh toán nào hoặc sai số tiền: hệ thống không ghi gì, ghi log lỗi và vẫn trả thành công để SePay không gửi lại.", nfr: NFR-SEC-02 }
       E10: { at: 5, text: "Tin đang có một gói khác loại chờ thanh toán: từ chối, báo gói đang chờ; gói đó trả xong hoặc hết hạn thì mới mua gói khác được", br: BR-LST-05, error: boost_pending }
     notes: "Chỉ các danh sách xếp theo tin mới đổi thứ tự: danh mục và tìm kiếm khi xếp mới nhất, các dải tin mới ở Trang chủ, phần tin mới của Dành cho bạn và tin trên hồ sơ người bán. Thẻ tin giữ thời gian đăng. Lượt đẩy không gửi thông báo tìm kiếm theo dõi hay người theo dõi. Trang điều hành chỉ xem các gói của một tin và lần thanh toán của chúng. Không có hoàn tiền: không cho giao dịch, không cho gói đẩy tin."
   - id: UC-LST-04
@@ -1232,7 +1232,7 @@ fr:
   - { id: FR-SHR-01, was: [REQ-06], module: Media, uc: [UC-SHR-01], text: { vi: "Tải ảnh lên, chuẩn hóa ảnh, xóa thông tin vị trí chụp" } }
   - { id: FR-LST-01, was: [REQ-07], module: Tin đăng, uc: [UC-LST-01], text: { vi: "Đăng tin từ ảnh hoặc video với AI điền giúp; gợi ý giá từ tin tương tự; nháp đồng bộ giữa các máy; đăng lại từ tin cũ" } }
   - { id: FR-LST-02, was: [REQ-08], module: Tin đăng, uc: [UC-LST-02], text: { vi: "Quản lý tin: sửa, đổi giá, ẩn/hiện, đánh dấu đã bán, xóa" } }
-  - { id: FR-LST-03, was: [REQ-09], module: "Đẩy tin, Thanh toán", uc: [UC-LST-03], text: { vi: "Mua gói đẩy tin, trả qua VNPay; tin lên đầu danh sách tin mới mỗi {boost.Every} trong thời gian của gói; không hoàn tiền" } }
+  - { id: FR-LST-03, was: [REQ-09], module: "Đẩy tin, Thanh toán", uc: [UC-LST-03], text: { vi: "Mua gói đẩy tin, trả qua SePay; tin lên đầu danh sách tin mới mỗi {boost.Every} trong thời gian của gói; không hoàn tiền" } }
   - { id: FR-LST-04, module: Tin đăng, uc: [UC-LST-04], text: { vi: "Liên kết trang cá nhân Chợ Tốt bằng mã trong phần giới thiệu; mang tin Chợ Tốt sang; đổi giá và ẩn theo Chợ Tốt; nhắc ẩn tin đã bán" } }
   - { id: FR-DSC-01, was: [REQ-10], module: Khám phá, uc: [UC-DSC-01], text: { vi: "Tìm kiếm bằng câu tự nhiên: AI đọc câu của người đã đăng nhập thành điều kiện và trả chip tắt được; khách tìm bằng từ của câu; tìm bằng ảnh; lịch sử tìm" } }
   - { id: FR-DSC-02, was: [REQ-11], module: Khám phá, uc: [UC-DSC-02], text: { vi: "Tìm theo bộ lọc, duyệt danh mục, xem tin tương tự, ẩn tin khỏi kết quả của mình" } }
@@ -1307,7 +1307,7 @@ nfr:
   - { id: NFR-MSG-01, was: [NFR-04], attr: Không mất thông báo giữa các module, text: { vi: "Thông báo cho các module khác được ghi cùng lúc với thay đổi dữ liệu; khi phần điều phối quy trình tạm ngừng, thông báo được giữ lại và gửi sau, người dùng vẫn xem được dữ liệu và giữ được phiên đăng nhập." } }
   - { id: NFR-PERF-01, was: [NFR-05], attr: Hiệu năng, text: { vi: "95% lượt xem dữ liệu trả về dưới 300 ms; 95% lượt tìm kiếm có câu đã đọc trả về dưới 800 ms; mô hình đọc câu quá {discovery.ModelTimeout} thì hệ thống tìm bằng câu gốc." } }
   - { id: NFR-SEC-01, was: [NFR-06], attr: An toàn xác thực, text: { vi: "Phiên đăng nhập ngắn hạn sống {account.AccessTTL} và được làm mới tự động; mã làm mới bị dùng lại thì phiên bị thu hồi; có hạn mức gửi OTP; không lộ việc một số điện thoại hay email đã có tài khoản." } }
-  - { id: NFR-SEC-02, attr: An toàn thanh toán, text: { vi: "Chỉ một IPN có chữ ký đúng hoặc câu trả lời của cổng khi máy chủ hỏi mới ghi một lần thanh toán là đã trả; trang kết quả trên trình duyệt không bao giờ tự ghi; khóa bí mật của cổng không ra nhật ký." } }
+  - { id: NFR-SEC-02, attr: An toàn thanh toán, text: { vi: "Chỉ một IPN mang đúng khóa bí mật hoặc câu trả lời của cổng khi máy chủ hỏi mới ghi một lần thanh toán là đã trả; trang kết quả trên trình duyệt không bao giờ tự ghi; khóa bí mật của cổng không ra nhật ký." } }
   - { id: NFR-PRIV-01, was: [NFR-07], attr: Quyền riêng tư, text: { vi: "Xóa thông tin vị trí chụp khỏi ảnh; vị trí tin theo phường/xã; che số điện thoại, email trong nhật ký; mã hóa khóa kết nối tài khoản hãng vận chuyển của người bán." } }
   - { id: NFR-OBS-01, was: [NFR-08], attr: Quan trắc, text: { vi: "Mọi yêu cầu được theo vết; thông báo lỗi mang mã tra cứu để đối chiếu nhật ký; có số liệu đăng nhập, gửi OTP và thông báo đã gửi giữa các module." } }
   - { id: NFR-PERF-02, attr: Hiệu năng, text: { vi: "Một lượt hỏi trợ lý AI của trang điều hành chạy tối đa {agent.TurnDeadline}; quá hạn thì lượt dừng, giữ phần đã làm, nhân viên bấm Tiếp tục để chạy tiếp. Đóng trang thì lượt vẫn chạy trên máy chủ." } }
@@ -1340,7 +1340,7 @@ adr:
   - id: ADR-0006
     status: accepted
     title: { vi: "Thu tiền qua cổng thanh toán có bản giả, trả theo từng lần mua, không ví", en: "Payments through a gateway provider with a fake, pay per purchase, no wallet" }
-    text: { vi: "Tiền người bán trả cho nền tảng (gói đẩy tin) đi qua một cổng thanh toán, hôm nay là VNPay, viết theo tài liệu công khai của cổng. Mỗi lần mua là một lần thanh toán riêng; hệ thống không giữ số dư, không có ví và không hoàn tiền: tiền đã về thì gói luôn chạy (BR-LST-07), nên không có luồng hoàn nào phải đối soát. Lần thanh toán mang hạn {payment.ExpireAfter} sang cổng để cổng từ chối trả muộn. Chỉ IPN có chữ ký hoặc câu trả lời của cổng khi máy chủ hỏi mới ghi đã trả (NFR-SEC-02). Một bản giả ký như VNPay chạy ở môi trường phát triển và kiểm thử, có trang Thanh toán/Hủy, nên mọi luồng được kiểm mà không cần hợp đồng với cổng; môi trường production từ chối bản giả." }
+    text: { vi: "Tiền người bán trả cho nền tảng (gói đẩy tin) đi qua một cổng thanh toán, hôm nay là cổng thanh toán của SePay, viết theo tài liệu công khai và SDK của cổng. Mỗi lần mua là một lần thanh toán riêng; hệ thống không giữ số dư, không có ví và không hoàn tiền: tiền đã về thì gói luôn chạy (BR-LST-07), nên không có luồng hoàn nào phải đối soát. Lần thanh toán sống {payment.ExpireAfter}: quá hạn thì trang thanh toán của hệ thống không gửi sang cổng nữa và hệ thống hủy đơn ở cổng để cổng từ chối trả muộn. Chỉ IPN mang đúng khóa bí mật hoặc câu trả lời của cổng khi máy chủ hỏi mới ghi đã trả (NFR-SEC-02). Một bản giả báo như SePay chạy ở môi trường phát triển và kiểm thử, có trang Thanh toán/Hủy, nên mọi luồng được kiểm mà không cần hợp đồng với cổng; môi trường production từ chối bản giả." }
   - id: ADR-0007
     status: accepted
     title: { vi: "Trợ lý AI tự viết truy vấn giám sát, máy chủ chạy trong giới hạn", en: "The agent writes its own monitoring queries; the server runs them within limits" }

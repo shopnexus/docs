@@ -180,7 +180,7 @@
 
 // ---- Lược đồ ca sử dụng (UML), sinh từ registry ----------------
 // Tác nhân là người đứng bên trái, hệ thống ngoài đứng bên phải.
-#let _external = ("carrier", "llm", "vnpay")
+#let _external = ("carrier", "llm", "sepay")
 
 // Hình người kèm tên. `w: auto` cho ô tên vừa chữ, để đường nối bắt sát hình.
 #let _stick(name, w: 24mm, size: 8pt) = stack(

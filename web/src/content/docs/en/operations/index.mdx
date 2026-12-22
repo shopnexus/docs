@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: overview
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-23
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/releases", "/en/operations/configuration", "/en/operations/local-stack"]
 ---
 
@@ -69,6 +69,6 @@ The server refuses to start with `APP_ENV=prod` when:
 - `EMAIL_SENDER=log`, so mail would only be logged;
 - `PNV_TEST_NUMBERS=true`, so PNV's test numbers would sign in;
 - `CARRIER_GHTK` or `CARRIER_GHN` is `fake`;
-- `PAYMENT_VNPAY` is `fake`.
+- `PAYMENT_SEPAY` is `fake`.
 
-It also refuses to start in any environment while migrations are pending, which is why the `migrate` Job runs before the server in each stack. The chart sets `APP_ENV` from `appEnv` in the values file and `LOG_FORMAT=json` in both stacks. Each stack's values file sets the test numbers, the mail sender, each carrier's mode and VNPay's: dev runs the fake carriers, the fake VNPay page, test numbers and mail to the log, and prod turns test numbers off, sends mail through Resend and turns both carriers and VNPay off. The other server variables are on the [Configuration](/en/operations/configuration) page.
+It also refuses to start in any environment while migrations are pending, which is why the `migrate` Job runs before the server in each stack. The chart sets `APP_ENV` from `appEnv` in the values file and `LOG_FORMAT=json` in both stacks. Each stack's values file sets the test numbers, the mail sender, each carrier's mode and SePay's: dev runs the fake carriers, the fake SePay page, test numbers and mail to the log, and prod turns test numbers off, sends mail through Resend and turns both carriers and SePay off. The other server variables are on the [Configuration](/en/operations/configuration) page.

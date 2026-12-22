@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: tutorial
 readingTime: 12
-updated: 2026-12-09
+updated: 2026-12-23
 related: ["/en/operations/cluster", "/en/operations/cluster/networking", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -187,7 +187,7 @@ Open `dev.env` and fill the values the script cannot make:
 | `FCM_CREDENTIALS` | optional; empty logs push notifications instead of sending them | required; `APP_ENV=prod` refuses it empty, and so does the seal command for prod |
 | `RESEND_API_KEY` | optional; dev logs the mailed sign-in codes | required, because prod mails through Resend |
 | `GHTK_*`, `GHN_*` | empty while the carrier is fake | only for a carrier the stack runs live |
-| `VNPAY_HASH_SECRET` | empty while VNPay is fake | only when the stack runs VNPay live |
+| `SEPAY_SECRET_KEY`, `SEPAY_IPN_SECRET` | empty while SePay is fake | only when the stack runs SePay live |
 
 `OPENROUTER_API_KEY` is the stack's OpenRouter key, which Bifrost sends for the provider `openrouter`; give it a daily credit limit on OpenRouter. `LLM_UPSTREAM_API_KEY` is the key of the upstream. `FCM_CREDENTIALS` is a Firebase service account's JSON, encoded in base64.
 
