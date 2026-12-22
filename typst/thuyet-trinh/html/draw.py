@@ -316,7 +316,7 @@ PHASES = [("01", "Khảo sát", "hệ thống tương tự"), ("02", "Phân tíc
 
 def agenda():
     # SDLC cycle: six phases clockwise on an ellipse, the last loops back to the first.
-    # Once drawn, a dot runs the whole cycle and each phase lights as it arrives.
+    # Once drawn, each phase lights in turn around the cycle.
     d = S("agenda", 1136, 470)
     cx, cy, rx, ry = 568, 235, 430, 168
     angles = [-120, -60, 0, 60, 120, 180]
@@ -350,9 +350,7 @@ def agenda():
     # the lap
     start, hop = 1.75, 0.42
     for i in range(6):
-        p1, p2, c = curve(i)
         t = start + hop * i
-        d.tok(f"M{p1[0]:.1f},{p1[1]:.1f} Q{c[0]:.1f},{c[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}", t, hop - 0.04)
         x, y = pos[(i + 1) % 6]
         d.ping(t + hop - 0.06, lambda x=x, y=y: d.box(x, y, w + 6, h + 6, stroke=TEAL, sw=3.2, r=16))
     return d.render()
