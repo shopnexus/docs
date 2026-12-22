@@ -1,0 +1,101 @@
+---
+title: Seller plans
+description: How a seller buys a 30-day term of Plus or Cửa hàng through the boost payment path, renews it by paying again, and spends its plan boosts on listings.
+group: Marketplace modules
+order: 14
+groupOrder: 4
+audience: [developers]
+type: concept
+readingTime: 5
+updated: 2026-12-23
+related: ["/en/architecture/boosts-and-payments", "/en/marketplace/seller-plans", "/en/marketplace/boosts"]
+---
+
+A <Term id="seller-plan">seller plan</Term> is the second thing a seller pays ShopNexus for (<Req id="UC-LST-05" />). It is a prepaid term of 30 days that carries a number of plan boosts. A plan boost buys a [boost](/en/architecture/boosts-and-payments) for nothing. Nothing renews by itself: the seller pays one term at a time, and buying the same plan again is the renewal.
+
+Module boost owns plans, their terms and the spending of plan boosts. Module payment takes the money exactly as it does for a boost: same checkout page, same SePay gateway or fake, same expiry. The payment's product is `plan` instead of `boost`, and that is all payment knows about it.
+
+## Plans
+
+`GET /v1/plans` lists the plans, cheapest first, with `available` (false when the server takes no payments) and `credit`, the package one plan boost buys (<Req id="BR-LST-08" />).
+
+| Plan | ID | Price per term | Plan boosts per term |
+|---|---|---|---|
+| Cơ bản | `basic` | free | none |
+| Plus | `plus` | 49.000 ₫ | 4 |
+| Cửa hàng | `shop` | 199.000 ₫ | 20 |
+
+Cơ bản is not listed and never bought: it is what a seller has without a paid term. `credit` is the shortest boost package, today 3 days. A term keeps the days, price and boosts it was bought at.
+
+## Buying a term
+
+`POST /v1/plan-terms` takes `plan` and an `Idempotency-Key`. It checks, in this order:
+
+| Check | Error |
+|---|---|
+| The caller is not a dev stack's quick account | 403 `quick_account` |
+| The server takes payments | 503 `payment_unavailable` |
+| The plan exists | 422 `unknown_plan` |
+| The account may write | 403 `account_suspended` |
+| The account has a phone | 403 `phone_required` |
+| No other plan is paid and not over | 409 `plan_active` |
+| No other plan awaits payment | 409 `plan_pending` |
+
+Then it opens a payment for the price and saves the term as `awaiting_payment`, answering 201 with `payment_url` and `payment_expires_at`. A repeated key answers 200 with the term the first call made. A term of the same plan already awaiting payment answers 200 with that term, so the seller picks the payment up again. A seller has at most one term awaiting payment, which a partial unique index holds, and the store checks the seller's terms again under that lock.
+
+Buying the plan the seller already has, while its paid term is not over, passes the checks: that is a renewal. Another plan waits until the paid one ends, so a seller never holds two plans at once.
+
+## Paying and starting
+
+Paying is the boost's flow, step for step: [Paying](/en/architecture/boosts-and-payments#paying). Only the return page differs. It opens the app at `shopnexus://plan/{term_id}`, or with `?to=web` the website's `/plan/{term_id}`. The client then reads `GET /v1/plan-terms/{id}` until the status leaves `awaiting_payment`. Another seller's term is 404 `plan_term_not_found`.
+
+On `payment.succeeded` for a `plan` payment, the term becomes `active` and gets `starts_at` and `ends_at`, 30 days apart:
+
+- a first purchase starts when the payment landed;
+- a renewal starts when the seller's last paid term of the same plan ends, so renewing early loses no day.
+
+```mermaid title="A plan term"
+stateDiagram-v2
+  [*] --> awaiting_payment: POST /v1/plan-terms
+  awaiting_payment --> active: payment.succeeded
+  awaiting_payment --> failed: cancelled on SePay's page
+  awaiting_payment --> expired: not paid in 15 minutes
+  failed --> active: the money lands late
+  expired --> active: the money lands late
+```
+
+Paid money always buys the term. A payment that lands after it failed or expired is logged at error level and starts the term as above, even if the seller has bought another plan since. A term stays `active` after `ends_at`; whether it runs is read from its dates. No notice is sent when a term starts or ends; the plan screen shows it.
+
+## Plan boosts
+
+`POST /v1/boosts` with `credit: true` and no `package` spends a plan boost instead of money. It runs the boost purchase's checks, the listing's included ([Buying](/en/architecture/boosts-and-payments#buying)). The package is `credit` from `GET /v1/plans`. Then, in one transaction with the boost's insert, it takes one boost from the running term that ends first and still has one left. When no running term has one, the answer is 409 `no_boost_credit` and nothing is written (<Req id="BR-LST-09" />).
+
+The boost answers 201 already `active`, with `credit: true`, `price` 0 and no `payment_url`. The listing moves up at once and its first tick is sent before the insert; from there it ticks and ends like any boost. A repeated key answers 200 with the same boost and spends nothing more. A plan boost has no payment, so the console's list of a listing's boosts shows it without one.
+
+## Reading the plan
+
+`GET /v1/plans/mine` answers the seller's plan now:
+
+| Field | Meaning |
+|---|---|
+| `plan` | The running term's plan, `basic` without one |
+| `boosts_left` | Plan boosts the running term has left |
+| `ends_at` | When the plan's last paid term ends, renewals included |
+| `terms` | The running term, paid renewals and one awaiting payment, earliest first |
+
+## Statuses
+
+| Term | Meaning |
+|---|---|
+| `awaiting_payment` | The seller has 15 minutes to pay at `payment_url` |
+| `active` | Paid; it runs from `starts_at` to `ends_at` |
+| `failed` | The payer cancelled on SePay's page |
+| `expired` | Not paid within 15 minutes |
+
+## Data
+
+`boost.plan_terms` holds one row per purchase: the seller, the request key, the plan with its days, price and boosts as bought, `boosts_used`, the status, the payment and the term's dates. `boost.boosts` points at what paid for each boost: `payment_id` for one bought with money, `plan_term_id` for one bought with a plan boost, and a check holds exactly one of the two.
+
+## No refunds
+
+ShopNexus refunds nothing (<Req id="BR-LST-08" />). A paid term runs its days whatever the seller does. Plan boosts left at `ends_at` lapse; they do not carry over to a renewal. A plan cannot raise a seller's limits or change what buyers see about them.

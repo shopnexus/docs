@@ -3160,10 +3160,11 @@
         "operationId": "createBoost",
         "x-quick-account": "refused",
         "x-uc": [
-          "UC-LST-03"
+          "UC-LST-03",
+          "UC-LST-05"
         ],
         "summary": "Buy a boost package for one of the caller's listings.",
-        "description": "Opens a payment of the package's price and returns the boost,\nawaiting payment, with the gateway's payment_url; the package starts\nwhen the gateway confirms the payment, at most 15 minutes later.\nChecks, in order: payment_unavailable; unknown_boost_package;\naccount_suspended; phone_required; listing_not_found (no such\nlisting, another seller's, or deleted); listing_not_boostable (not on\nsale: processing, hidden, held by a moderator, rejected, reserved or\nsold); boost_active (a package runs on the listing); boost_pending\n(another package awaits payment on the listing).\n\nA boost of the same package awaiting payment on the listing is\nanswered as it is (200), so the seller picks the payment up again. A\nboost of another package awaiting payment refuses the purchase until\nit is paid or lapses. Nothing is refunded: once paid, the package\nruns its days, and a day the listing is not on sale is not moved up.\n",
+        "description": "Opens a payment of the package's price and returns the boost,\nawaiting payment, with the gateway's payment_url; the package starts\nwhen the gateway confirms the payment, at most 15 minutes later.\nWith credit, one of the caller's plan boosts pays instead: the\ncredit package runs at once, active, with no payment_url (201), or\nno_boost_credit (409) when no running plan term has one left.\nChecks, in order: payment_unavailable; unknown_boost_package;\naccount_suspended; phone_required; listing_not_found (no such\nlisting, another seller's, or deleted); listing_not_boostable (not on\nsale: processing, hidden, held by a moderator, rejected, reserved or\nsold); boost_active (a package runs on the listing); boost_pending\n(another package awaits payment on the listing).\n\nA boost of the same package awaiting payment on the listing is\nanswered as it is (200), so the seller picks the payment up again. A\nboost of another package awaiting payment refuses the purchase until\nit is paid or lapses. Nothing is refunded: once paid, the package\nruns its days, and a day the listing is not on sale is not moved up.\n",
         "tags": [
           "boost"
         ],
@@ -3235,7 +3236,7 @@
             }
           },
           "409": {
-            "description": "The listing is not on sale (listing_not_boostable), a package runs on it (boost_active, with details.boost_id), or another package awaits payment on it (boost_pending, with details.boost_id).",
+            "description": "The listing is not on sale (listing_not_boostable), a package runs on it (boost_active, with details.boost_id), or another package awaits payment on it (boost_pending, with details.boost_id), or no plan boost is left (no_boost_credit).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3310,6 +3311,220 @@
           },
           "404": {
             "description": "No such boost of the caller's (boost_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plans": {
+      "get": {
+        "operationId": "listPlans",
+        "x-uc": [
+          "UC-LST-05"
+        ],
+        "summary": "The seller plans and their prices.",
+        "description": "A plan is a month of boosts paid at once, renewed by buying it\nagain; nothing renews on its own. Basic, the free plan, is not\nlisted. Each of a plan's boosts buys the credit package, run at once.\n",
+        "tags": [
+          "boost"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The plans, cheapest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plans/mine": {
+      "get": {
+        "operationId": "getMyPlan",
+        "x-uc": [
+          "UC-LST-05"
+        ],
+        "summary": "The caller's plan now.",
+        "tags": [
+          "boost"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The plan, basic without a paid one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/plan-terms": {
+      "post": {
+        "operationId": "createPlanTerm",
+        "x-quick-account": "refused",
+        "x-uc": [
+          "UC-LST-05"
+        ],
+        "summary": "Buy a month of a seller plan.",
+        "description": "Opens a payment of the plan's price and returns the term, awaiting\npayment, with the gateway's payment_url; the term starts when the\ngateway confirms the payment. Bought while the same plan is paid,\nit renews it: the new term starts when the paid one ends. Checks, in\norder: payment_unavailable; unknown_plan; account_suspended;\nphone_required; plan_active (another plan is paid and not over);\nplan_pending (another plan awaits payment). A term of the same plan\nawaiting payment is answered as it is (200). Nothing is refunded:\nonce paid, the term runs its days, and boosts left at its end lapse.\n",
+        "tags": [
+          "boost"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanTermInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The term a repeated key made, or the caller's term of the same plan still awaiting payment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanTerm"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A new term, awaiting payment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanTerm"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The account is suspended (account_suspended), has no phone to sign in with (phone_required), or is a quick account (quick_account).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another plan is paid and not over (plan_active), or awaits payment (plan_pending).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No plan has that id (unknown_plan).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This server takes no payments (payment_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plan-terms/{id}": {
+      "get": {
+        "operationId": "getPlanTerm",
+        "x-uc": [
+          "UC-LST-05"
+        ],
+        "summary": "One of the caller's plan terms.",
+        "description": "Read after the payment page closes, until the status leaves awaiting_payment.",
+        "tags": [
+          "boost"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The term.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanTerm"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "No such term of the caller's (plan_term_not_found).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3406,7 +3621,7 @@
           "UC-LST-03"
         ],
         "summary": "Where the gateway sends the payer's browser back.",
-        "description": "SePay's success_url, error_url and cancel_url alike. The redirect\nitself proves nothing: for a pending payment the server asks SePay\nfor the order, records it paid when SePay says CAPTURED and failed\nwhen it says CANCELLED, and otherwise leaves it to the IPN or the\nexpiry. The answer is a small page in the request's language that\ntells the result and opens the app at shopnexus://boost/{boost_id},\nor with to=web the website at /boost/{boost_id} (/en/boost/{boost_id}\nin English), with a button for a browser that does not follow it. An\nunknown payment gets a page that says so.\n",
+        "description": "SePay's success_url, error_url and cancel_url alike. The redirect\nitself proves nothing: for a pending payment the server asks SePay\nfor the order, records it paid when SePay says CAPTURED and failed\nwhen it says CANCELLED, and otherwise leaves it to the IPN or the\nexpiry. The answer is a small page in the request's language that\ntells the result and opens the app at shopnexus://boost/{boost_id},\nor with to=web the website at /boost/{boost_id} (/en/boost/{boost_id}\nin English), with a button for a browser that does not follow it. A\nplan's payment opens plan/{term_id} the same way. An unknown payment\ngets a page that says so.\n",
         "tags": [
           "payment",
           "internal"
@@ -21628,6 +21843,7 @@
           "days",
           "price",
           "status",
+          "credit",
           "bumps",
           "created_at"
         ],
@@ -21655,6 +21871,10 @@
           },
           "status": {
             "$ref": "#/components/schemas/BoostStatus"
+          },
+          "credit": {
+            "type": "boolean",
+            "description": "Paid with one of a plan's boosts; such a boost costs 0 and starts active."
           },
           "payment_url": {
             "type": "string",
@@ -21706,8 +21926,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "listing_id",
-          "package"
+          "listing_id"
         ],
         "properties": {
           "listing_id": {
@@ -21718,7 +21937,12 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 16,
-            "description": "The id of one of GET /v1/boost-packages's items."
+            "description": "The id of one of GET /v1/boost-packages's items; required unless credit."
+          },
+          "credit": {
+            "type": "boolean",
+            "default": false,
+            "description": "Pay with one of the caller's plan boosts; the package is then GET /v1/plans's credit."
           }
         }
       },
@@ -23147,10 +23371,9 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "boost",
-          "payment"
+          "boost"
         ],
-        "description": "A boost of a listing with its payment, as staff read them.",
+        "description": "A boost of a listing with its payment, as staff read them; no payment when a plan's boost paid for it.",
         "properties": {
           "boost": {
             "$ref": "#/components/schemas/Boost"
@@ -25804,6 +26027,7 @@
           "photos",
           "specs",
           "status",
+          "held",
           "created_at",
           "updated_at"
         ],
@@ -25878,6 +26102,10 @@
           },
           "price_drop": {
             "$ref": "#/components/schemas/PriceDrop"
+          },
+          "held": {
+            "type": "boolean",
+            "description": "A hidden listing ShopNexus hid: the seller cannot show it again\n(listing_held) and may ask support to.\n"
           }
         }
       },
@@ -27187,6 +27415,43 @@
           }
         }
       },
+      "MyPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan",
+          "boosts_left",
+          "terms"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "plus",
+              "shop"
+            ],
+            "description": "The running term's plan; basic without one."
+          },
+          "boosts_left": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Boosts the running term has left."
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the plan's last paid term ends, renewals included."
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanTerm"
+            },
+            "description": "The running term, paid renewals and one awaiting payment, earliest first."
+          }
+        }
+      },
       "Notification": {
         "type": "object",
         "additionalProperties": false,
@@ -27973,6 +28238,166 @@
             }
           }
         }
+      },
+      "Plan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "days",
+          "price",
+          "boosts"
+        ],
+        "description": "A seller plan, paid a term at a time.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "plus",
+              "shop"
+            ],
+            "description": "POST /v1/plan-terms names it."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How long one term runs."
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In đồng, for one term, paid through the payment gateway."
+          },
+          "boosts": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Boosts one term gives; those left at its end lapse."
+          }
+        }
+      },
+      "PlanList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "credit",
+          "available"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Plan"
+            },
+            "description": "Cheapest first."
+          },
+          "credit": {
+            "$ref": "#/components/schemas/BoostPackage"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "False when this server takes no payments; POST /v1/plan-terms then answers payment_unavailable."
+          }
+        }
+      },
+      "PlanTerm": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "plan",
+          "days",
+          "price",
+          "boosts",
+          "boosts_left",
+          "status",
+          "created_at"
+        ],
+        "description": "One paid term of a plan.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "plus",
+              "shop"
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "price": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In đồng, as charged."
+          },
+          "boosts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "boosts_left": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanTermStatus"
+          },
+          "payment_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "As a boost's: present while awaiting_payment; the return page opens\nshopnexus://plan/{id}, or the website's /plan/{id} with ?to=web.\n"
+          },
+          "payment_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it failed or expired."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlanTermInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16,
+            "description": "The id of one of GET /v1/plans's items."
+          }
+        }
+      },
+      "PlanTermStatus": {
+        "type": "string",
+        "enum": [
+          "awaiting_payment",
+          "active",
+          "failed",
+          "expired"
+        ],
+        "description": "awaiting_payment: 15 minutes to pay at payment_url. active: paid; it\nruns from starts_at, which is later for a renewal, to ends_at. failed:\nthe payment was refused or cancelled. expired: not paid in time.\n"
       },
       "Point": {
         "type": "object",

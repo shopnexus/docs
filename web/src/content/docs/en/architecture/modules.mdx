@@ -27,7 +27,7 @@ The server is one binary made of modules. <Req id="ADR-0005" /> The modules foll
 | discovery | Search with the nearby feed as one of its sorts, saved listings, search history and search watches |
 | assist | Reading a photo or video into a listing draft, drafting Chợ Tốt imports, and price guides |
 | chotot | A seller's linked Chợ Tốt profile and the listings brought over from it |
-| boost | Boost packages, a seller's purchases and the daily bumps they schedule |
+| boost | Boost packages, seller plans, a seller's purchases and plan terms, and the daily bumps they schedule |
 | payment | One payment per purchase through SePay's payment gateway or its fake: the checkout page, the gateway's reports and expiry; nothing is refunded |
 | notification | The in-app notice list, push and mail |
 | support | Support tickets, answered in a chat with ShopNexus |
@@ -40,7 +40,7 @@ The server is one binary made of modules. <Req id="ADR-0005" /> The modules foll
 | monitoring | An admin's questions about the system's health, answered from the stack's metrics and logs |
 | screen | One read per app or website view, built from the other modules |
 
-There is no identity-check module: a verified phone is enough, since the carrier checks a seller's identity when it opens their account. Reputation has no module or table either; screen reads the figures from the modules that hold them. Seller plans, if they come, would be another product of module payment.
+There is no identity-check module: a verified phone is enough, since the carrier checks a seller's identity when it opens their account. Reputation has no module or table either; screen reads the figures from the modules that hold them. Seller plans live in module boost and pay through module payment like a boost.
 
 Two shared areas sit beside the modules. The platform holds what every module uses: config, Postgres, the Restate helpers, the event bus, HTTP helpers, the live socket, errors, languages and telemetry. The providers wrap outside services: Firebase, Google, push, mail, the carriers, SePay, Chợ Tốt, Bifrost and the embedding models.
 

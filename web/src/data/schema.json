@@ -5511,7 +5511,7 @@
             {
               "name": "payment_id",
               "type": "uuid",
-              "nullable": false,
+              "nullable": true,
               "default": null,
               "pk": false,
               "unique": true,
@@ -5588,6 +5588,15 @@
               "pk": false,
               "unique": false,
               "comment": null
+            },
+            {
+              "name": "plan_term_id",
+              "type": "uuid",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
             }
           ],
           "foreignKeys": [
@@ -5608,6 +5617,17 @@
                 "payment_id"
               ],
               "ref": "payment.payments",
+              "refColumns": [
+                "id"
+              ],
+              "onDelete": "no action"
+            },
+            {
+              "name": "boosts_plan_term_fkey",
+              "columns": [
+                "plan_term_id"
+              ],
+              "ref": "boost.plan_terms",
               "refColumns": [
                 "id"
               ],
@@ -5643,8 +5663,12 @@
               "def": "CHECK ((package_code <> ''::text))"
             },
             {
+              "name": "boosts_paid_once",
+              "def": "CHECK (((payment_id IS NULL) <> (plan_term_id IS NULL)))"
+            },
+            {
               "name": "boosts_price_check",
-              "def": "CHECK ((price > 0))"
+              "def": "CHECK ((price >= 0))"
             },
             {
               "name": "boosts_run_days_check",
@@ -5667,6 +5691,220 @@
             {
               "name": "boosts_live",
               "def": "CREATE UNIQUE INDEX boosts_live ON boost.boosts USING btree (listing_id) WHERE (status = ANY (ARRAY['awaiting_payment'::text, 'active'::text]))"
+            }
+          ]
+        },
+        {
+          "name": "plan_terms",
+          "comment": null,
+          "partitioned": false,
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "nullable": false,
+              "default": null,
+              "pk": true,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "seller_id",
+              "type": "uuid",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "request_key",
+              "type": "uuid",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "plan_code",
+              "type": "text",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "run_days",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "price",
+              "type": "bigint",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "boosts",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "boosts_used",
+              "type": "integer",
+              "nullable": false,
+              "default": "0",
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "payment_id",
+              "type": "uuid",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": true,
+              "comment": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "starts_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "ends_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "closed_at",
+              "type": "timestamp with time zone",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "write_id",
+              "type": "uuid",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            }
+          ],
+          "foreignKeys": [
+            {
+              "name": "plan_terms_payment_id_fkey",
+              "columns": [
+                "payment_id"
+              ],
+              "ref": "payment.payments",
+              "refColumns": [
+                "id"
+              ],
+              "onDelete": "no action"
+            },
+            {
+              "name": "plan_terms_seller_id_fkey",
+              "columns": [
+                "seller_id"
+              ],
+              "ref": "account.accounts",
+              "refColumns": [
+                "id"
+              ],
+              "onDelete": "no action"
+            }
+          ],
+          "constraints": [
+            {
+              "name": "plan_terms_boosts_check",
+              "def": "CHECK ((boosts >= 0))"
+            },
+            {
+              "name": "plan_terms_check",
+              "def": "CHECK (((boosts_used >= 0) AND (boosts_used <= boosts)))"
+            },
+            {
+              "name": "plan_terms_check1",
+              "def": "CHECK (((status = 'active'::text) = (starts_at IS NOT NULL)))"
+            },
+            {
+              "name": "plan_terms_check2",
+              "def": "CHECK (((starts_at IS NULL) = (ends_at IS NULL)))"
+            },
+            {
+              "name": "plan_terms_plan_code_check",
+              "def": "CHECK ((plan_code <> ''::text))"
+            },
+            {
+              "name": "plan_terms_price_check",
+              "def": "CHECK ((price > 0))"
+            },
+            {
+              "name": "plan_terms_run_days_check",
+              "def": "CHECK ((run_days > 0))"
+            },
+            {
+              "name": "plan_terms_seller_id_request_key_key",
+              "def": "UNIQUE (seller_id, request_key)"
+            },
+            {
+              "name": "plan_terms_status_check",
+              "def": "CHECK ((status = ANY (ARRAY['awaiting_payment'::text, 'active'::text, 'failed'::text, 'expired'::text])))"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "plan_terms_awaiting",
+              "def": "CREATE UNIQUE INDEX plan_terms_awaiting ON boost.plan_terms USING btree (seller_id) WHERE (status = 'awaiting_payment'::text)"
+            },
+            {
+              "name": "plan_terms_seller",
+              "def": "CREATE INDEX plan_terms_seller ON boost.plan_terms USING btree (seller_id, ends_at)"
             }
           ]
         }
@@ -11226,7 +11464,7 @@
             },
             {
               "name": "payments_product_check",
-              "def": "CHECK ((product = 'boost'::text))"
+              "def": "CHECK ((product = ANY (ARRAY['boost'::text, 'plan'::text])))"
             },
             {
               "name": "payments_product_product_id_key",

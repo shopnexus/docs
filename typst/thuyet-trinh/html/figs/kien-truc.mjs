@@ -16,10 +16,17 @@ s.text(cx[1] + 14, 190, "một HTTP API", { size: 24, color: "#5f6b7a", anchor: 
 // Máy chủ
 s.step(0.6);
 s.zone(330, 240, 840, 170, tone.teal, "Máy chủ Go", { sub: "chia theo module" });
-const chipW = (800 - 3 * 16) / 4;
-["Tin đăng", "Tìm kiếm", "Trả giá, COD", "Vận chuyển"].forEach((t, i) =>
-  s.card(350 + i * (chipW + 16), 300, chipW, 80, t, null, { size: 29, fill: "#f6f9f8" }),
-);
+const chipW = (800 - 4 * 16) / 5;
+["Tài khoản", "Tin đăng", "Giao dịch", "Nhắn tin", "Tìm kiếm và khám phá"].forEach((t, i) => {
+  const x = 350 + i * (chipW + 16);
+  if (t === "Tìm kiếm và khám phá") {
+    s.card(x, 300, chipW, 80, "", null, { fill: "#f6f9f8" });
+    s.text(x + chipW / 2, 326, "Tìm kiếm", { size: 22, weight: 500 });
+    s.text(x + chipW / 2, 354, "và khám phá", { size: 22, weight: 500 });
+  } else {
+    s.card(x, 300, chipW, 80, t, null, { size: 26, fill: "#f6f9f8" });
+  }
+});
 
 // Lưu trữ
 s.step(1.2);
