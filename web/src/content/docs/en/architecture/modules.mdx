@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-23
 related: ["/en/architecture", "/en/architecture/events", "/en/architecture/data"]
 ---
 
@@ -28,7 +28,7 @@ The server is one binary made of modules. <Req id="ADR-0005" /> The modules foll
 | assist | Reading a photo or video into a listing draft, drafting Chợ Tốt imports, and price guides |
 | chotot | A seller's linked Chợ Tốt profile and the listings brought over from it |
 | boost | Boost packages, a seller's purchases and the daily bumps they schedule |
-| payment | One payment per purchase through VNPay or its fake: the payment page, the gateway's reports and expiry; nothing is refunded |
+| payment | One payment per purchase through SePay's payment gateway or its fake: the checkout page, the gateway's reports and expiry; nothing is refunded |
 | notification | The in-app notice list, push and mail |
 | support | Support tickets, answered in a chat with ShopNexus |
 | feedback | What people tell ShopNexus without asking for an answer |
@@ -42,7 +42,7 @@ The server is one binary made of modules. <Req id="ADR-0005" /> The modules foll
 
 There is no identity-check module: a verified phone is enough, since the carrier checks a seller's identity when it opens their account. Reputation has no module or table either; screen reads the figures from the modules that hold them. Seller plans, if they come, would be another product of module payment.
 
-Two shared areas sit beside the modules. The platform holds what every module uses: config, Postgres, the Restate helpers, the event bus, HTTP helpers, the live socket, errors, languages and telemetry. The providers wrap outside services: Firebase, Google, push, mail, the carriers, VNPay, Chợ Tốt, Bifrost and the embedding models.
+Two shared areas sit beside the modules. The platform holds what every module uses: config, Postgres, the Restate helpers, the event bus, HTTP helpers, the live socket, errors, languages and telemetry. The providers wrap outside services: Firebase, Google, push, mail, the carriers, SePay, Chợ Tốt, Bifrost and the embedding models.
 
 ## Inside a module
 

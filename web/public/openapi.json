@@ -3321,15 +3321,92 @@
         }
       }
     },
-    "/v1/payments/vnpay/return": {
+    "/v1/payments/{id}/checkout": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "description": "Where the payment was opened; web sends the payer back to the website instead of the app.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "app",
+              "web"
+            ],
+            "default": "app"
+          }
+        }
+      ],
       "get": {
-        "operationId": "vnpayReturn",
+        "operationId": "getPaymentCheckout",
         "x-uc": [
           "UC-LST-03"
         ],
-        "x-rate-limit": "exempt",
-        "summary": "Where VNPay sends the payer's browser back.",
-        "description": "VNPay's vnp_ReturnUrl, with the payment's vnp_ parameters and\nvnp_SecureHash. A valid signature on a pending payment that VNPay\ncalls paid makes the server ask VNPay itself (querydr); the redirect\nalone never marks a payment paid. The answer is a small page in the\nrequest's language that tells the result and opens the app at\nshopnexus://boost/{boost_id}, with a button for a browser that does\nnot follow it. A bad signature or an unknown payment gets a page that\nsays so.\n",
+        "summary": "The page payment_url opens, which goes on to the gateway's.",
+        "description": "SePay opens its payment page only from a form posted to it, which\nthe app's browser cannot send itself. This page carries that form,\nsigned, and posts it at once, with a button for a browser that does\nnot run the script; the gateway's page is in the request's language.\nA payment that is no longer pending, or past its expires_at, gets a\npage in the request's language that says it is closed and opens the\napp, so no money is taken for it. With to=web the gateway sends the\npayer back with to=web too.\n",
+        "tags": [
+          "payment",
+          "internal"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/v1/payments/{id}/return": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "description": "Where the payment was opened; web sends the payer back to the website instead of the app.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "app",
+              "web"
+            ],
+            "default": "app"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getPaymentReturn",
+        "x-uc": [
+          "UC-LST-03"
+        ],
+        "summary": "Where the gateway sends the payer's browser back.",
+        "description": "SePay's success_url, error_url and cancel_url alike. The redirect\nitself proves nothing: for a pending payment the server asks SePay\nfor the order, records it paid when SePay says CAPTURED and failed\nwhen it says CANCELLED, and otherwise leaves it to the IPN or the\nexpiry. The answer is a small page in the request's language that\ntells the result and opens the app at shopnexus://boost/{boost_id},\nor with to=web the website at /boost/{boost_id} (/en/boost/{boost_id}\nin English), with a button for a browser that does not follow it. An\nunknown payment gets a page that says so.\n",
         "tags": [
           "payment",
           "internal"
@@ -3345,27 +3422,60 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           }
         }
       }
     },
-    "/v1/payments/vnpay/ipn": {
-      "get": {
-        "operationId": "vnpayNotify",
+    "/v1/payments/sepay/ipn": {
+      "post": {
+        "operationId": "sepayNotify",
         "x-uc": [
           "UC-LST-03"
         ],
         "x-rate-limit": "exempt",
-        "summary": "VNPay's payment notification (IPN).",
-        "description": "VNPay calls it server to server with the payment's vnp_ parameters.\nThe server checks vnp_SecureHash, finds the payment by vnp_TxnRef,\nchecks vnp_Amount, then records the result once: vnp_ResponseCode and\nvnp_TransactionStatus 00 mark it paid, anything else failed. A\nsuccess after the payment failed or expired still marks it paid and\nstarts the package; VNPay's page refuses payment after vnp_ExpireDate,\nthe payment's expires_at, so it should not happen. The answer is\nalways 200 with VNPay's RspCode; VNPay sends again on 99 and on any\nanswer it cannot read.\n",
+        "summary": "SePay's payment notification (IPN).",
+        "description": "SePay calls it server to server with the IPN key in X-Secret-Key and\na JSON body. The operation declares no request body, so the request\nvalidator leaves the body to the handler. Only ORDER_PAID with the\norder CAPTURED moves a payment: the server finds it by\norder_invoice_number, checks order_amount, then records it paid\nonce. A success after the payment failed or expired still marks it\npaid and starts the package. Anything else, a report again, one of\nno payment or of another amount, or a body it cannot read, is 200\ntoo, so SePay does not send it again.\n",
         "tags": [
           "payment",
           "internal"
         ],
         "security": [],
+        "parameters": [
+          {
+            "name": "X-Secret-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "VNPay's answer.",
+            "description": "Taken.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentNotifyAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The X-Secret-Key is not the IPN key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentNotifyAnswer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A fault here; SePay sends the report again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3430,7 +3540,7 @@
           "UC-LST-03"
         ],
         "summary": "Pay or cancel a payment at the fake gateway.",
-        "description": "Does what VNPay does once the payer acts: calls the server's IPN with\nthe result signed as VNPay signs it (00 for pay, 24 for cancel), then\nsends the browser to the return page with the same parameters.\n",
+        "description": "Does what SePay does once the payer acts. Pay calls the server's IPN\nwith the report SePay sends for a paid order; Cancel records what the\nreturn page would once SePay answered CANCELLED. Either way the\nbrowser goes on to the return page.\n",
         "tags": [
           "payment",
           "internal"
@@ -3448,7 +3558,7 @@
         },
         "responses": {
           "303": {
-            "description": "To the return page. Location is /v1/payments/vnpay/return with the signed vnp_ parameters.",
+            "description": "To the return page, /v1/payments/{id}/return.",
             "headers": {
               "Location": {
                 "schema": {
@@ -21549,7 +21659,7 @@
           "payment_url": {
             "type": "string",
             "format": "uri",
-            "description": "The gateway's payment page; present while awaiting_payment. Open it\nin a browser tab. Once paid or cancelled the gateway sends the\nbrowser to the server's return page, which opens\nshopnexus://boost/{id}; the app then reads this boost again. Only\nthe server's own check with the gateway moves the status, never the\nredirect.\n"
+            "description": "The server's checkout page, which sends the browser on to the\ngateway's payment page; present while awaiting_payment. Open it in\na browser tab. Once paid or cancelled the gateway sends the\nbrowser to the server's return page, which opens\nshopnexus://boost/{id}; the app then reads this boost again. The\nwebsite opens it with ?to=web and gets its /boost/{id} back. Only\nthe server's own check with the gateway moves the status, never the\nredirect.\n"
           },
           "payment_expires_at": {
             "type": "string",
@@ -23741,12 +23851,12 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Also the order reference the gateway shows (vnp_TxnRef), without its hyphens."
+            "description": "Also the order reference the gateway shows (SePay's order_invoice_number), without its hyphens."
           },
           "gateway": {
             "type": "string",
             "enum": [
-              "vnpay",
+              "sepay",
               "fake"
             ]
           },
@@ -23765,15 +23875,15 @@
           },
           "gateway_ref": {
             "type": "string",
-            "description": "The gateway's transaction number, once it reported one."
+            "description": "The gateway's own ID of the payment (SePay's order_id), once it reported one."
           },
           "bank_code": {
             "type": "string",
-            "description": "The bank or method the payer used, as the gateway names it."
+            "description": "How the payer paid, as the gateway names it, such as BANK_TRANSFER."
           },
           "result_code": {
             "type": "string",
-            "description": "The gateway's response code of the payment result, such as 00 or 24."
+            "description": "The gateway's status of the order when it was recorded, such as CAPTURED or CANCELLED."
           },
           "created_at": {
             "type": "string",
@@ -27737,25 +27847,13 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "RspCode",
-          "Message"
+          "success"
         ],
-        "description": "The answer VNPay expects from an IPN.",
+        "description": "The IPN's answer to SePay.",
         "properties": {
-          "RspCode": {
-            "type": "string",
-            "enum": [
-              "00",
-              "01",
-              "02",
-              "04",
-              "97",
-              "99"
-            ],
-            "description": "00 recorded; 01 no such payment; 02 already recorded; 04 the amount\ndiffers; 97 the signature does not check; 99 another error, which\nVNPay sends again.\n"
-          },
-          "Message": {
-            "type": "string"
+          "success": {
+            "type": "boolean",
+            "description": "True when SePay need not send the report again."
           }
         }
       },

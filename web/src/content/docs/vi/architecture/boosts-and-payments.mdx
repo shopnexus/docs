@@ -1,12 +1,12 @@
 ---
 title: Đẩy tin và thanh toán
-description: Người bán mua gói đẩy tin thế nào, module payment nhận tiền qua VNPay hoặc bản giả của nó ra sao, và gói đang chạy đưa tin lên đầu danh sách tin mới mỗi ngày thế nào.
+description: Người bán mua gói đẩy tin thế nào, module payment nhận tiền qua cổng thanh toán của SePay hoặc bản giả của nó ra sao, và gói đang chạy đưa tin lên đầu danh sách tin mới mỗi ngày thế nào.
 group: Module của sàn
 order: 13
 groupOrder: 4
 audience: [developers]
 type: concept
-readingTime: 7
+readingTime: 8
 updated: 2026-11-27
 related: ["/vi/marketplace/boosts", "/vi/marketplace/revenue", "/vi/architecture/feeds", "/vi/architecture/durable-flows", "/vi/operations/configuration"]
 ---
@@ -15,7 +15,7 @@ related: ["/vi/marketplace/boosts", "/vi/marketplace/revenue", "/vi/architecture
 
 Hai module chia việc:
 
-- **payment** giữ một dòng cho mỗi lần mua và làm việc với cổng thanh toán: trang thanh toán, thông báo của cổng (IPN), trang kết quả và hết hạn. Nó chỉ biết sản phẩm của một lần thanh toán qua tên và ID, nên một sản phẩm sau này như gói người bán dùng lại được module này.
+- **payment** giữ một dòng cho mỗi lần mua và làm việc với cổng thanh toán: trang checkout, thông báo của cổng (IPN), trang kết quả và hết hạn. Nó chỉ biết sản phẩm của một lần thanh toán qua tên và ID, nên một sản phẩm sau này như gói người bán dùng lại được module này.
 - **boost** giữ các gói, các lần mua và bộ hẹn giờ của chúng, và nhờ catalog đưa tin lên. Nó mở lần thanh toán qua service của payment và nghe kết quả qua các event `payment.*`.
 
 ## Các gói
@@ -37,7 +37,7 @@ Hai module chia việc:
 | Tin chưa có gói đang chạy | 409 `boost_active`, kèm `details.boost_id` |
 | Tin không có gói khác đang chờ thanh toán | 409 `boost_pending`, kèm `details.boost_id` |
 
-Sau đó nó mở một lần thanh toán đúng giá và lưu lần mua ở `awaiting_payment`, trả 201 kèm `payment_url` và `payment_expires_at`. Ứng dụng mở `payment_url` trên trình duyệt.
+Sau đó nó mở một lần thanh toán đúng giá và lưu lần mua ở `awaiting_payment`, trả 201 kèm `payment_url` và `payment_expires_at`. Ứng dụng mở `payment_url` trên trình duyệt, còn trang web mở nó kèm `?to=web` (xem [Từ trang web](#từ-trang-web)). Khi trình duyệt quay về, ứng dụng đọc `GET /v1/boosts/{id}` cho tới khi trạng thái rời `awaiting_payment`, vì thông báo của SePay có thể tới sau trang kết quả vài giây.
 
 Gửi lại cùng key thì trả 200 với lần mua của lần đầu. Mỗi tin có tối đa một lần mua chờ thanh toán hoặc đang chạy, do một unique index một phần giữ. Mua lại cùng gói khi một lần đang chờ thanh toán thì trả 200 với lần đó, để người bán trả tiếp. Mua gói khác bị từ chối cho tới khi lần đang chờ được trả hoặc hết hạn, nên không lần mua đã trả nào bị bỏ mất gói.
 
@@ -45,38 +45,75 @@ Màn tin đăng của người bán và Tin của bạn có `boostable`: true kh
 
 ## Trả tiền
 
+Cổng là cổng thanh toán của SePay. Mã tham chiếu của một lần thanh toán ở đó, `order_invoice_number` của SePay, là ID của lần thanh toán bỏ dấu gạch.
+
 ```mermaid title="Một lần đẩy tin từ lúc mua tới lần lên đầu đầu tiên"
 sequenceDiagram
   participant A as Ứng dụng
   participant B as boost
   participant P as payment
-  participant V as VNPay
+  participant S as SePay
   A->>B: POST /v1/boosts
   B->>P: Open (15 phút)
   P-->>B: payment_url
   B-->>A: 201 awaiting_payment
-  A->>V: người bán trả trên trang
-  V->>P: GET /v1/payments/vnpay/ipn (có chữ ký)
-  P-->>V: {"RspCode":"00"}
+  A->>P: GET /v1/payments/{id}/checkout
+  P-->>A: biểu mẫu có chữ ký, gửi ngay
+  A->>S: POST /v1/checkout/init
+  Note over A,S: người bán trả trên trang của SePay
+  S->>P: POST /v1/payments/sepay/ipn (X-Secret-Key)
+  P-->>S: 200 {"success":true}
   P--)B: payment.succeeded
   B->>B: bắt đầu, đưa tin lên, thông báo
-  V->>A: GET /v1/payments/vnpay/return, mở ứng dụng
+  S-->>A: về /v1/payments/{id}/return
+  A->>P: GET /v1/payments/{id}/return
+  P-->>A: trang kết quả, mở shopnexus://boost/{id}
 ```
 
-Chỉ hai thứ ghi một lần thanh toán là đã trả: một IPN có chữ ký đúng, hoặc câu trả lời của chính cổng khi server hỏi (`querydr`). Trang kết quả một mình không bao giờ ghi (<Req id="NFR-SEC-02" />). IPN kiểm chữ ký HMAC-SHA512 và mã terminal, tìm lần thanh toán theo mã tham chiếu (ID của lần thanh toán bỏ dấu gạch), so số tiền rồi ghi kết quả một lần. IPN lặp lại không đổi gì (<Req id="NFR-IDEM-02" />). Nó trả lời VNPay bằng mã của VNPay:
+### Trang checkout
 
-| `RspCode` | Khi nào |
+`payment_url` là trang của chính server, `GET /v1/payments/{id}/checkout`. SePay chỉ mở trang thanh toán từ một biểu mẫu gửi tới nó, mà tab trình duyệt của ứng dụng không tự gửi được. Vì vậy trang này mang biểu mẫu checkout của SePay và gửi ngay tới `/v1/checkout/init` của SePay, kèm nút Tiếp tục cho trình duyệt không chạy script.
+
+Biểu mẫu mang merchant, số tiền theo đồng, mã tham chiếu, ngôn ngữ của trang và một URL quay về chung cho thành công, lỗi và hủy. Nó được ký HMAC-SHA256 bằng khóa bí mật của merchant. Lần thanh toán không còn đang chờ hoặc đã quá `expires_at` thì nhận trang báo lần thanh toán đã đóng, nên không biểu mẫu nào tới SePay khi đã hết giờ.
+
+### Điều gì ghi là đã trả
+
+Chỉ hai thứ ghi một lần thanh toán là đã trả: một IPN mang đúng khóa IPN, hoặc câu trả lời của chính SePay khi server hỏi về đơn (`GET /v1/order/detail/{mã tham chiếu}` trên API đơn hàng, xác thực Basic). Trang kết quả một mình không bao giờ ghi (<Req id="NFR-SEC-02" />).
+
+SePay gửi IPN từ máy chủ tới máy chủ vào `POST /v1/payments/sepay/ipn`, thân JSON và khóa IPN trong `X-Secret-Key`. Server kiểm khóa trước. Chỉ thông báo loại `ORDER_PAID` có đơn ở `CAPTURED` mới đổi một lần thanh toán: server tìm nó theo mã tham chiếu, so số tiền rồi ghi đã trả một lần, kèm mã đơn của SePay và cách trả. IPN lặp lại không đổi gì (<Req id="NFR-IDEM-02" />). Thông báo loại khác được nhận rồi bỏ qua.
+
+| Trả lời | Khi nào |
 |---|---|
-| `00` | Đã ghi |
-| `01` | Không có lần thanh toán nào mang mã đó |
-| `02` | Lần thanh toán đã có kết quả |
-| `04` | Số tiền khác của lần thanh toán |
-| `97` | Chữ ký sai |
-| `99` | Lỗi khác; VNPay gửi lại |
+| 200 `{"success":true}` | Đã ghi, hoặc không có gì để ghi: lặp lại, thông báo loại khác, mã tham chiếu lạ, số tiền khác (ghi log mức error) hoặc thân không đọc được |
+| 401 | Khóa không phải khóa IPN; không ghi gì |
+| 500 | Server không lưu được; SePay gửi lại |
 
-Trang kết quả hiện kết quả theo ngôn ngữ của người trả và mở ứng dụng ở `shopnexus://boost/{id}`. Khi trang báo đã trả mà lần thanh toán vẫn đang chờ, server hỏi VNPay trước và chỉ ghi điều VNPay trả lời.
+### Trang kết quả
 
-Một lần thanh toán sống 15 phút. URL thanh toán mang `vnp_ExpireDate` bằng `expires_at` của lần thanh toán, nên trang của VNPay cũng từ chối sau đó. Lúc mở, payment hẹn một lời gọi Restate trễ. Nếu tới lúc đó lần thanh toán vẫn đang chờ, server hỏi VNPay một lần: VNPay biết là đã trả thì ghi đã trả, nếu không lần thanh toán hết hạn. Người trả hủy hoặc ngân hàng từ chối thì lần thanh toán thất bại ngay. Cả hai trường hợp lần mua đóng ở `expired` hoặc `failed` và người bán nhận thông báo.
+`GET /v1/payments/{id}/return` là URL thành công, lỗi và hủy của SePay, nên bản thân lần chuyển hướng không nói gì. Với lần thanh toán còn đang chờ, server hỏi SePay về đơn. `CAPTURED` thì ghi đã trả. `CANCELLED` thì ghi thất bại, như khi người trả hủy trên trang của SePay. Trạng thái khác thì để đang chờ cho IPN hoặc hết hạn.
+
+Sau đó trang hiện kết quả theo ngôn ngữ của người trả (đã trả, chưa trả, hoặc đang chờ xác nhận) và mở ứng dụng ở `shopnexus://boost/{id}`, kèm nút cho trình duyệt không tự chuyển. Lần thanh toán không có thì nhận trang báo như vậy.
+
+### Từ trang web
+
+Trang web mở `payment_url` kèm `?to=web`. Trang checkout chuyển tiếp nó trong URL quay về, rồi trang kết quả mở `/boost/{id}` của trang web, hoặc `/en/boost/{id}` khi dùng tiếng Anh, ở origin đầu tiên của trang web thay cho ứng dụng. Trang báo lần thanh toán đã đóng cũng dẫn về trang web như vậy.
+
+### Hết hạn
+
+Một lần thanh toán sống 15 phút. Lúc mở, payment hẹn một lời gọi Restate trễ. Nếu tới lúc đó lần thanh toán vẫn đang chờ, server trước hết yêu cầu SePay hủy đơn (`POST /v1/order/cancel`), để từ đó SePay không nhận tiền cho nó nữa. Rồi server hỏi SePay về đơn, nên lần thanh toán mất IPN vẫn được ghi đã trả. Mọi câu trả lời khác làm nó hết hạn, kể cả đơn SePay chưa từng thấy vì người trả chưa mở trang. SePay từ chối hủy, như với đơn đã trả, thì vẫn đi tiếp tới câu hỏi đó.
+
+```mermaid title="Lần thanh toán còn chờ sau 15 phút"
+flowchart TD
+  T[15 phút sau khi mở] --> Q{Còn đang chờ?}
+  Q -- không --> N[Không làm gì]
+  Q -- có --> C[Hủy đơn ở SePay]
+  C --> D[Hỏi SePay về đơn]
+  D --> R{CAPTURED, đúng số tiền?}
+  R -- có --> Paid[Ghi đã trả: payment.succeeded]
+  R -- không --> E[Hết hạn: payment.expired]
+```
+
+Lần thanh toán thất bại hay hết hạn đóng lần mua của nó ở `failed` hoặc `expired`, và người bán nhận thông báo.
 
 ## Bắt đầu và đưa tin lên
 
@@ -98,7 +135,7 @@ ShopNexus không hoàn tiền trong mọi trường hợp (<Req id="BR-LST-07" /
 
 - mua gói khác khi một lần đang chờ thanh toán bị từ chối (`boost_pending`), nên không lần chờ nào bị thay;
 - tiền về khi tin không còn đang bán thì gói vẫn bắt đầu;
-- trang của VNPay và của bản giả từ chối lần thanh toán đã quá `expires_at`. Nếu IPN báo đã trả vẫn tới cho lần thanh toán đã hết hạn hay thất bại, server ghi log mức error và gói bắt đầu như thường. Nếu lúc đó tin đã có gói khác đang chạy hoặc đang chờ, lần muộn giữ trạng thái đóng và log error là thứ nhân viên dựa vào.
+- trang checkout và trang của bản giả từ chối lần thanh toán đã quá `expires_at`, và lúc hết hạn server hủy đơn ở SePay. Nếu IPN báo đã trả vẫn tới cho lần thanh toán đã hết hạn hay thất bại, server ghi log mức error và gói bắt đầu như thường. Nếu lúc đó tin đã có gói khác đang chạy hoặc đang chờ, lần muộn giữ trạng thái đóng và log error là thứ nhân viên dựa vào.
 
 ## Trạng thái
 
@@ -107,7 +144,7 @@ ShopNexus không hoàn tiền trong mọi trường hợp (<Req id="BR-LST-07" /
 | `awaiting_payment` | Người bán có 15 phút để trả ở `payment_url` |
 | `active` | Đã trả và đang chạy |
 | `ended` | Đã chạy hết số ngày |
-| `failed` | Người trả hủy hoặc ngân hàng từ chối |
+| `failed` | Người trả hủy trên trang của SePay |
 | `expired` | Không trả trong 15 phút |
 
 Một lần thanh toán ở `pending`, `paid`, `failed` hoặc `expired`. Lần thanh toán đã thất bại hay hết hạn vẫn có thể thành `paid` khi tiền về muộn; khi đó gói của nó bắt đầu.
@@ -118,20 +155,24 @@ Người bán nhận một thông báo cho mỗi lần mua, cập nhật tại c
 
 ## Cổng thanh toán giả
 
-Với `PAYMENT_VNPAY=fake`, trang thanh toán là `GET /v1/dev/payments/{id}` của chính server, có nút Thanh toán và Hủy. Bấm nút thì gửi tới cùng đường dẫn, nơi server dựng lời gọi VNPay sẽ gửi, ký như VNPay ký, và đưa thẳng vào phần xử lý IPN. Sau đó nó chuyển hướng tới trang kết quả với cùng query. Như trang của VNPay, trang này từ chối lần thanh toán đã quá `expires_at`. Bản giả không biết lần thanh toán nào khi được hỏi. `APP_ENV=prod` từ chối nó. Các stack dev và kiểm thử chạy bản giả, nên mọi luồng được kiểm mà không cần hợp đồng với cổng.
+Với `PAYMENT_SEPAY=fake`, trang checkout đưa trình duyệt tới trang dev của chính server, `GET /v1/dev/payments/{id}`, hiện số tiền cùng nút Thanh toán và Hủy. Thanh toán dựng IPN `ORDER_PAID` mà SePay sẽ gửi và đưa thẳng vào phần xử lý IPN, qua cùng bước kiểm khóa với khóa `dev`. Hủy ghi điều trang kết quả sẽ ghi khi SePay trả lời `CANCELLED`. Cả hai đều đưa trình duyệt tới trang kết quả, giữ `to=web`.
+
+Như trang checkout, trang dev từ chối lần thanh toán không còn đang chờ hoặc đã quá `expires_at`. Bản giả không biết đơn nào khi được hỏi và không hủy đơn nào, nên lần thanh toán giả chưa trả sẽ hết hạn. `APP_ENV=prod` từ chối nó. Các stack dev và kiểm thử chạy bản giả, nên mọi luồng được kiểm mà không cần tài khoản merchant.
 
 ## Trang điều hành
 
-`GET /v1/console/listings/{id}/boosts` liệt kê các lần mua của một tin kèm lần thanh toán, mới nhất trước, cho nhân viên có `listings.read`. Trang điều hành chỉ đọc.
+`GET /v1/console/listings/{id}/boosts` liệt kê các lần mua của một tin kèm lần thanh toán, mới nhất trước, cho nhân viên có `listings.read`. Mỗi lần thanh toán hiện cổng (`sepay` hoặc `fake`), mã đơn của SePay, cách người trả đã trả (như `BANK_TRANSFER`) và trạng thái đơn ở SePay lúc ghi (`CAPTURED` hoặc `CANCELLED`). Trang điều hành chỉ đọc.
 
 ## Thiết lập
 
 | Biến | Đặt gì |
 |---|---|
-| `PAYMENT_VNPAY` | `live`, `fake` hoặc `off`. Off thì không bán gói nào. |
-| `API_PUBLIC_URL` | Origin công khai của server, cho trang kết quả của VNPay và trang của bản giả |
-| `VNPAY_TMN_CODE`, `VNPAY_PAY_URL`, `VNPAY_API_URL`, `VNPAY_SERVER_IP` | Terminal, trang thanh toán, API merchant và địa chỉ server gọi từ đó; chỉ khi live |
-| `VNPAY_HASH_SECRET` | Khóa ký của terminal, chỉ khi live, niêm phong trong `server-secrets` và không bao giờ ghi log |
+| `PAYMENT_SEPAY` | `live`, `fake` hoặc `off`. Off thì không bán gói nào. |
+| `API_PUBLIC_URL` | Origin công khai của server, nơi có trang checkout, trang kết quả và trang của bản giả |
+| `SEPAY_MERCHANT_ID` | Mã merchant SePay cấp cho ShopNexus; chỉ khi live |
+| `SEPAY_PAY_URL`, `SEPAY_API_URL` | Origin của trang checkout (`https://pay.sepay.vn`, sandbox `https://pay-sandbox.sepay.vn`) và của API đơn hàng (`https://pgapi.sepay.vn`, sandbox `https://pgapi-sandbox.sepay.vn`); chỉ khi live |
+| `SEPAY_SECRET_KEY` | Khóa bí mật của merchant, ký biểu mẫu checkout và xác thực lời gọi API đơn hàng; chỉ khi live, niêm phong trong `server-secrets` và không bao giờ ghi log |
+| `SEPAY_IPN_SECRET` | Khóa SePay gửi trong `X-Secret-Key` với mỗi IPN; chỉ khi live, niêm phong trong `server-secrets` và không bao giờ ghi log |
 | `BOOST_PACKAGES` | Các gói dạng cặp `ngày:giá`, ngắn nhất trước |
 
-URL IPN được đặt trên terminal ở VNPay là `https://api.<domain>/v1/payments/vnpay/ipn`.
+Trong cụm, chế độ, mã merchant và hai origin lấy từ values của stack (`server.payment`), còn hai khóa lấy từ `server-secrets`. Ở SePay, IPN được đặt trong Cổng thanh toán, Cấu hình, IPN là `https://api.<domain>/v1/payments/sepay/ipn`, kiểu xác thực `SECRET_KEY` và cùng khóa với `SEPAY_IPN_SECRET`.
