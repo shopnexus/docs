@@ -86,10 +86,13 @@ html,body{background:var(--paper)}
 @keyframes vflash{0%{opacity:0;transform:translate(-50%,-50%) scale(.85)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.08)}}
 .vid video{height:calc(100% - 28px);max-width:100%;aspect-ratio:16/9;border-radius:14px;background:#0F4A41;box-shadow:0 24px 48px -18px rgba(0,0,0,.45);display:block;cursor:pointer}
 /* F: the video fills the whole slide; the seek bar floats at the bottom, shown on hover */
+.s.vfull .vid{position:static}
 .s.vfull .vbox{position:absolute;inset:0;z-index:5;background:#000}
 .s.vfull .vid video{width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:contain;border-radius:0;box-shadow:none}
-.reveal .slides section .s.vfull .vid .vbar{animation:none;position:absolute;left:0;right:0;bottom:0;height:auto;margin:0;padding:28px 24px 12px;background:linear-gradient(transparent,rgba(0,0,0,.65));opacity:0;transition:opacity .2s}
-.reveal .slides section .s.vfull .vid .vbar:hover{opacity:1}
+.reveal .slides section .s.vfull .vid .vbar{position:absolute;left:0;right:0;bottom:0;height:auto;margin:0;padding:28px 24px 12px;background:linear-gradient(transparent,rgba(0,0,0,.65));opacity:0!important;transition:opacity .2s}
+.reveal .slides section .s.vfull .vid .vbar:hover{opacity:1!important}
+/* a full-screen video covers the phone too */
+body:has(section.present .s.vfull) #phone{opacity:0;pointer-events:none}
 
 /* hand-drawn layer: text keeps its font, shapes are redrawn by rough.js */
 svg.sketch{display:block;overflow:visible}
@@ -380,6 +383,46 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 .bd-t p{font-weight:700;line-height:1.16;white-space:nowrap}
 .bd-t.gold{color:#EBBE52}
 @keyframes bdtitle{from{opacity:0;scale:.92;letter-spacing:.06em;filter:blur(6px)}to{opacity:1;scale:1;letter-spacing:0;filter:none}}
+/* G: the go-to-slide box, with a peek at the slide typed so far */
+#goto{position:fixed;left:50%;top:50%;z-index:60;transform:translate(-50%,-50%) scale(.92);display:flex;flex-direction:column;align-items:center;gap:.4em;padding:.45em;border-radius:.55em;
+  background:#fff;color:#6B7773;font:500 clamp(28px,4.4vh,60px) 'Be Vietnam Pro',sans-serif;box-shadow:0 0 0 2px #0B6B5D,0 .5em 1.6em rgba(0,0,0,.35);
+  opacity:0;visibility:hidden;transition:opacity .16s ease,transform .22s cubic-bezier(.2,0,0,1),visibility 0s .16s}
+#goto.on{opacity:1;visibility:visible;transform:translate(-50%,-50%);transition-delay:0s}
+#goto .peek{position:relative;flex:none;width:min(44vw,75vh);aspect-ratio:16/9;overflow:hidden;border-radius:.35em;outline:1px solid #D9DAD3;
+  color:var(--ink);font-size:18px;text-align:left;pointer-events:none;animation:peek .22s ease-out}
+#goto .peek>.s{position:absolute;left:0;top:0;transform-origin:0 0}
+#goto .peek :is(p,h1,h2,h3,ul,ol){margin:0}
+#goto .peek *{animation:none!important}
+@keyframes peek{from{opacity:0;transform:scale(.97)}}
+#goto label{display:flex;align-items:baseline;gap:.35em}
+#goto input{width:1.5em;padding:0;border:0;outline:0;background:none;color:#0A3B34;font:inherit;font-weight:600;font-size:1.5em;text-align:right}
+/* overview (Esc): each slide's page number above it, the current one filled */
+.reveal.overview .slides>section[data-n]{overflow:visible!important}
+.reveal.overview .slides>section[data-n]::after{display:block!important;content:attr(data-n);position:absolute;left:50%;top:-128px;transform:translateX(-50%);min-width:96px;height:92px;padding:0 20px;box-sizing:border-box;
+  border-radius:46px;background:#DDF0EA;color:#0B6B5D;font:600 60px/92px 'Be Vietnam Pro',sans-serif;text-align:center}
+.reveal.overview .slides>section.present[data-n]::after{background:#0B6B5D;color:#fff}
+/* The handset: sized by its font-size (1em = 1% of its height), so the overlay and a slot's still match. */
+.handset{box-sizing:border-box;height:100em;aspect-ratio:1080/2424;padding:1.25em;border-radius:6.2em;background:#121614;
+  box-shadow:0 0 0 .3em #3A4440,0 3.5em 9em rgba(0,0,0,.45)}
+.handset>img,.handset>video{display:block;width:100%;height:100%;border-radius:5em;object-fit:cover;background:#000}
+/* M: the phone, live through scrcpy's virtual camera (phone-live.py), over any slide */
+#phone{position:fixed;left:0;top:0;z-index:50;opacity:0;pointer-events:none;
+  transform:translate(calc(var(--dx,0px) + 4vw),var(--dy,0px)) scale(.96);transition:opacity .25s ease,transform .35s cubic-bezier(.2,0,0,1)}
+#phone.on{opacity:1;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--s,1));pointer-events:auto}
+#phone>img{position:absolute;inset:1.25em;width:auto;height:auto}
+#phone:not(.still)>img,#phone.still>video{visibility:hidden}
+#phone .live{position:absolute;left:50%;top:-2.6em;transform:translateX(-50%);display:flex;align-items:center;gap:.5em;padding:.3em .9em;border-radius:99px;
+  font:600 1.9em 'Be Vietnam Pro',sans-serif;background:#fff;color:var(--deep);white-space:nowrap;box-shadow:0 .4em 1.2em rgba(0,0,0,.25)}
+#phone .live u{width:.55em;height:.55em;border-radius:50%;background:#2FB06B;animation:pulse 1.6s ease-out infinite}
+#phone.still .live u{background:#9AA5A1;animation:none}
+/* fingers on the phone, from phone-live.py's touch stream */
+#phone .taps{position:absolute;inset:1.25em;overflow:hidden;border-radius:5em;pointer-events:none}
+#phone.still .taps{display:none}
+#phone .tap{position:absolute;width:7em;height:7em;margin:-3.5em 0 0 -3.5em;border-radius:50%;background:rgba(11,107,93,.32);
+  border:.45em solid #fff;box-shadow:0 0 0 .3em rgba(11,107,93,.55),0 .4em 1.2em rgba(0,0,0,.3);transition:opacity .25s ease}
+#phone .tap::after{content:'';position:absolute;inset:-.45em;border-radius:50%;border:.4em solid #fff;animation:tapring .5s ease-out both}
+#phone .tap.up{opacity:0}
+@keyframes tapring{from{transform:scale(1);opacity:.9}to{transform:scale(2.2);opacity:0}}
 </style>
 </head>
 <body>
@@ -597,17 +640,38 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 16 · Demo 2 -->
+<!-- 16 · Demo 2: the web clip (photo) fills the wait while the phone's AI reads the video; F fills the screen with it -->
 <section>
-<div class="s dark">
+<style>
+.s16 .way{position:absolute;top:142px;display:flex;align-items:center;gap:12px;font-size:21px;font-weight:600;color:#fff;white-space:nowrap}
+.s16 .way svg{width:24px;height:24px;stroke:#9BE3CF;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.s16 .way em{font-style:normal;font-weight:400;color:var(--on-deep-2)}
+.s16 .vid{position:absolute;left:72px;top:186px;width:808px;height:482px;margin:0}
+.s16 .slot{position:absolute;right:72px;top:62px;font-size:6px}
+.s16 .slot.covered{visibility:hidden}
+</style>
+<div class="s dark s16">
   {{phase:6}}
-  <h2 class="t" style="color:#fff">Demo 2 · Các chức năng AI</h2>
+  <h2 class="t" style="color:#fff">Demo 2 · Đăng tin với AI</h2>
+  <div class="way in" style="--d:.3s;left:72px"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Trên web <em>từ một tấm ảnh</em></div>
+  <div class="way in" style="--d:.5s;right:400px"><em>từ một đoạn video</em> Trên điện thoại<svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div>
   <div class="vid">{{video:demo-2}}</div>
+  <div class="slot handset" data-phone-slot><img src="{{img:../../thuyet-trinh/html/evidence/s18-app.png|712}}" alt="Ứng dụng ShopNexus trên điện thoại"></div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
 </section>
 
-<!-- 17 · Kết luận -->
+<!-- 17 · Demo 3 -->
+<section>
+<div class="s dark">
+  {{phase:6}}
+  <h2 class="t" style="color:#fff">Demo 3 · Tìm kiếm và trợ lý điều hành</h2>
+  <div class="vid">{{video:demo-3}}</div>
+  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
+</div>
+</section>
+
+<!-- 18 · Kết luận -->
 <section>
 <div class="s">
   {{phase:7}}
@@ -617,66 +681,70 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 18 · Cảm ơn -->
+<!-- 19 · Cảm ơn -->
 <section>
 <style>
-.s18 .hd{position:absolute;left:72px;right:72px;top:70px}
-.s18 .cards{position:absolute;left:72px;right:72px;top:252px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
-.s18 .card{background:#fff;border-radius:22px;padding:22px 24px 20px;color:var(--deep)}
-.s18 .who{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
-.s18 .who svg,.s18 .url svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.s18 .url{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:33px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
-.s18 .url svg{width:24px;height:24px;color:var(--teal)}
-.s18 .url u{width:11px;height:11px;border-radius:50%;background:#2FB06B}
+.s18 .hd{position:absolute;left:72px;width:808px;top:64px}
+.s18 .cards{position:absolute;left:72px;width:808px;top:250px;display:flex;flex-direction:column;gap:20px}
+.s18 .card{box-sizing:border-box;height:196px;display:flex;align-items:center;gap:20px;background:#fff;border-radius:22px;padding:18px 22px;color:var(--deep)}
+.s18 .txt{flex:1;min-width:0}
+.s18 .who{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.s18 .who svg,.s18 .url svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.s18 .url{display:flex;align-items:center;gap:9px;margin-top:6px;font-size:29px;font-weight:600;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+.s18 .url svg{width:22px;height:22px;color:var(--teal)}
+.s18 .url u{flex:none;width:10px;height:10px;border-radius:50%;background:#2FB06B}
 .reveal .slides section.present .s18 .url u{animation:pulse 1.6s ease-out 2.4s infinite}
-.s18 .row{display:flex;gap:18px;align-items:center;margin-top:14px;height:196px}
 .s18 .qr{flex:none;width:150px;height:150px}
 .s18 .qr svg{display:block;width:100%;height:100%}
-.s18 .pic{position:relative;flex:1;min-width:0;height:196px;border-radius:12px;overflow:hidden;border:1.5px solid #D9DAD3;background:#F7F6F2}
+.s18 .pic{position:relative;flex:none;height:156px;aspect-ratio:412/240;border-radius:12px;overflow:hidden;border:1.5px solid #D9DAD3;background:#F7F6F2}
 .s18 .pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
-.s18 .pic.ph{flex:none;aspect-ratio:412/240}
-.s18 .cred{flex:none;width:226px;display:flex;flex-direction:column;gap:12px}
-.s18 .cred span{display:block;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B7773}
+.s18 .cred{flex:none;width:250px;display:flex;flex-direction:column;gap:12px}
+.s18 .cred span{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B7773}
 .s18 .cred code{display:block;margin-top:3px;padding:7px 12px;border-radius:10px;background:var(--teal-tint);font-family:'Be Vietnam Pro',sans-serif;font-size:19px;font-weight:600;color:var(--deep)}
-.s18 ol{list-style:none;margin:14px 0 0;padding:0;display:flex;gap:18px;font-size:16px;line-height:1.3}
+.s18 ol{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:16px;line-height:1.3}
 .s18 li{display:flex;gap:8px;align-items:center}
 .s18 b.n,.s18 .ring b{flex:none;width:24px;height:24px;border-radius:50%;background:#FFD45C;color:var(--deep);font-size:13px;font-weight:700;display:grid;place-items:center}
 .s18 .ring{position:absolute;border:3px solid #FFC23D;border-radius:12px}
-.s18 .ring b{position:absolute;left:-13px;top:-13px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.s18 .ring b{position:absolute;right:-13px;top:-13px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .reveal .slides section.present .s18 .ring{animation:ring18 1.8s ease-out 2.6s infinite}
 @keyframes ring18{0%{box-shadow:0 0 0 0 rgba(255,194,61,.7)}100%{box-shadow:0 0 0 14px rgba(255,194,61,0)}}
+/* the phone's still; the live overlay settles on it (data-phone-slot) */
+.s18 .slot{position:absolute;right:72px;top:62px;font-size:6px}
+.s18 .slot.covered{visibility:hidden}
 </style>
 <div class="s dark s18">
   <div class="hd">
     <div class="kicker in" style="--d:.1s">Nhóm C27 · Đồ án tốt nghiệp 2026</div>
-    <h2 style="font-size:50px;font-weight:600;letter-spacing:-.025em;line-height:1.12;color:#fff;margin-top:14px"><span class="w" style="--i:0">Cảm</span> <span class="w" style="--i:1">ơn</span> <span class="w" style="--i:2">quý</span> <span class="w" style="--i:3">thầy</span> <span class="w" style="--i:4">cô</span> <span class="w" style="--i:5">đã</span> <span class="w" style="--i:6">lắng</span> <span class="w" style="--i:7">nghe</span></h2>
-    <p class="wipe" style="--d:1.05s;margin-top:10px;font-size:28px;color:var(--on-deep-2);font-family:'Patrick Hand',cursive">Nhóm xin sẵn sàng nhận câu hỏi, mời thầy cô dùng thử hệ thống.</p>
+    <h2 style="font-size:46px;font-weight:600;letter-spacing:-.025em;line-height:1.12;color:#fff;margin-top:14px"><span class="w" style="--i:0">Cảm</span> <span class="w" style="--i:1">ơn</span> <span class="w" style="--i:2">quý</span> <span class="w" style="--i:3">thầy</span> <span class="w" style="--i:4">cô</span> <span class="w" style="--i:5">đã</span> <span class="w" style="--i:6">lắng</span> <span class="w" style="--i:7">nghe</span></h2>
+    <p class="wipe" style="--d:1.05s;margin-top:10px;font-size:26px;color:var(--on-deep-2);font-family:'Patrick Hand',cursive">Nhóm xin sẵn sàng nhận câu hỏi, mời thầy cô dùng thử hệ thống.</p>
   </div>
   <div class="cards">
     <div class="card in" style="--d:1.4s">
-      <div class="who"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>Người dùng · điện thoại, máy tính</div>
-      <div class="url"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>shopnexus.id.vn<u></u></div>
-      <div class="row">
-        <div class="qr"><svg viewBox="-1 -1 27 27" shape-rendering="crispEdges" role="img" aria-label="Mã QR mở shopnexus.id.vn"><path fill="#0A3B34" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM13 8h1v1h-1zM20 8h1v1h-1zM23 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM24 9h1v1h-1zM0 10h1v1h-1zM3 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM23 11h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM1 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM13 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z"/></svg></div>
-        <div class="pic ph"><img src="{{img:../../thuyet-trinh/html/evidence/s18-phone.png|700}}" alt="Trang chủ trên điện thoại"><i class="ring" style="left:6.17%;top:64.67%;width:87.67%;height:27.33%"><b>2</b></i></div>
+      <div class="qr"><svg viewBox="-1 -1 27 27" shape-rendering="crispEdges" role="img" aria-label="Mã QR mở shopnexus.id.vn"><path fill="#0A3B34" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM13 8h1v1h-1zM20 8h1v1h-1zM23 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM24 9h1v1h-1zM0 10h1v1h-1zM3 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM23 11h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM1 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM13 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z"/></svg></div>
+      <div class="txt">
+        <div class="who"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>Người dùng · điện thoại, máy tính</div>
+        <div class="url"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>shopnexus.id.vn<u></u></div>
+        <ol><li><b class="n">1</b>Quét mã hoặc gõ địa chỉ</li><li><b class="n">2</b>Bấm “Tạo tài khoản test”</li></ol>
       </div>
-      <ol><li><b class="n">1</b>Quét mã hoặc gõ địa chỉ</li><li><b class="n">2</b>Bấm “Tạo tài khoản test”</li></ol>
+      <div class="pic"><img src="{{img:../../thuyet-trinh/html/evidence/s18-phone.png|700}}" alt="Trang chủ trên điện thoại"><i class="ring" style="left:6.17%;top:64.67%;width:87.67%;height:27.33%"><b>2</b></i></div>
     </div>
     <div class="card in" style="--d:1.6s">
-      <div class="who"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Nhân viên điều hành · máy tính</div>
-      <div class="url"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>console.shopnexus.id.vn<u></u></div>
-      <div class="row">
-        <div class="cred"><div><span>Email</span><code>admin@gmail.com</code></div><div><span>Mật khẩu</span><code>admin</code></div></div>
-        <div class="pic"><img src="{{img:../../thuyet-trinh/html/evidence/s18-console.png|900}}" alt="Trang chủ trang điều hành"></div>
+      <div class="txt">
+        <div class="who"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Nhân viên điều hành · máy tính</div>
+        <div class="url"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>console.shopnexus.id.vn<u></u></div>
+        <ol><li><b class="n">1</b>Gõ địa chỉ</li><li><b class="n">2</b>Đăng nhập bằng tài khoản bên phải</li></ol>
       </div>
-      <ol><li><b class="n">1</b>Gõ địa chỉ</li><li><b class="n">2</b>Đăng nhập bằng tài khoản bên trái</li></ol>
+      <div class="cred"><div><span>Email</span><code>admin@gmail.com</code></div><div><span>Mật khẩu</span><code>admin</code></div></div>
     </div>
   </div>
+  <div class="slot handset" data-phone-slot><img src="{{img:../../thuyet-trinh/html/evidence/s18-app.png|712}}" alt="Ứng dụng ShopNexus trên điện thoại"></div>
   <div class="foot"><span>Đậu Văn Đăng Khoa · Hồ Công Toản · Nguyễn Tấn Khoa</span><span>{{pg}}</span></div>
 </div>
 </section>
 
 </div></div>
+<div id="goto"><label><input type="text" inputmode="numeric" autocomplete="off" aria-label="Số slide"><span></span></label></div>
+<div id="phone" class="handset still" aria-hidden="true"><span class="live"><u></u><span>Trực tiếp từ điện thoại</span></span><video muted playsinline></video><img src="{{img:../../thuyet-trinh/html/evidence/s18-app.png|712}}" alt=""><div class="taps"></div></div>
 <script>
 //{{reveal-js}}
 </script>
@@ -770,11 +838,29 @@ function skip(dt) {
   return true;
 }
 // Video full screen is the slide itself (already F11), so no Fullscreen API and Esc stays Reveal's.
+// The picture grows from its frame to the whole slide and back; pressed mid-way it turns around from there.
+var GROW = { duration: 480, easing: 'cubic-bezier(.3,0,.1,1)' };
 function fullVideo() {
-  if (curVideo()) Reveal.getCurrentSlide().querySelector('.s').classList.toggle('vfull');
-  else if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen();
+  var v = curVideo();
+  if (!v) return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  var box = v.parentNode, from = v.getBoundingClientRect();
+  v.getAnimations().concat(box.getAnimations()).forEach(function (a) { a.finish(); });
+  var full = Reveal.getCurrentSlide().querySelector('.s').classList.toggle('vfull');
+  var to = v.getBoundingClientRect(), k = v.offsetWidth / to.width; // screen px to slide px
+  box.style.zIndex = 5; // over the title and the footer while it shrinks
+  if (full) box.animate({ backgroundColor: ['transparent', '#000'] }, GROW);
+  // the seek bar and the play sign wait until the picture is back in its frame
+  else box.querySelectorAll('.vbar,.vstate').forEach(function (e) { e.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, {}], GROW); });
+  v.animate({
+    transformOrigin: ['0 0', '0 0'],
+    transform: ['translate(' + (from.left - to.left) * k + 'px,' + (from.top - to.top) * k + 'px) scale(' + from.width / to.width + ',' + from.height / to.height + ')', 'none'],
+    borderRadius: full ? ['14px', '0px'] : ['0px', '14px']
+  }, GROW).onfinish = function () { if (!full) box.style.zIndex = ''; };
 }
+// Slides without a video use the browser's full screen: the deck settles into its new size.
+document.addEventListener('fullscreenchange', function () {
+  document.querySelector('.reveal').animate({ opacity: [0, 1], scale: ['.94', '1'] }, GROW);
+});
 function jumpStep(n) {
   var v = curVideo(); if (!v) return;
   var ch = JSON.parse(v.dataset.chapters || '[]')[n - 1]; if (!ch) return;
@@ -821,16 +907,205 @@ document.querySelectorAll('video[data-b64]').forEach(function (v) {
   track.addEventListener('pointermove', function (e) { if (track.hasPointerCapture(e.pointerId)) seek(e); else showTip(at(e)); });
   track.addEventListener('pointerup', function () { track.classList.remove('drag'); });
 });
+// The phone, live. phone-live.py mirrors it into a v4l2 camera; the deck picks that camera by its label.
+// M shows or hides it on any slide; a slide with [data-phone-slot] shows it in that slot on its own.
+// Nothing here ever shows an error: without a picture the slot keeps its still and the overlay a screenshot.
+var phone = (function () {
+  var box = document.getElementById('phone'), v = box.querySelector('video'), label = box.querySelector('.live span');
+  var AR = 1080 / 2424, stream = null, denied = false, shown = false, grabbed = false, slot = null;
+  var http = location.protocol.indexOf('http') === 0;
+  var live = function () { return !!(stream && stream.active); };
+  function find() {
+    return navigator.mediaDevices.enumerateDevices().then(function (ds) {
+      return ds.find(function (d) { return d.kind === 'videoinput' && /pixel|scrcpy|loopback|dummy/i.test(d.label); });
+    });
+  }
+  // phone-live.py restarts the mirror when asked; one request per lost picture is enough
+  function kick() { if (http) fetch('/phone/restart', { method: 'POST' }).catch(function () {}); }
+  function why() {
+    label.textContent = 'Ảnh chụp · ' + (denied ? 'chưa cho phép camera' : http ? 'đang nối lại' : 'mở deck qua phone-live.py');
+    if (http && !denied) fetch('/phone/status').then(function (r) { return r.json(); }).then(function (st) {
+      if (!st.phone && !live()) label.textContent = 'Ảnh chụp · máy tính chưa thấy điện thoại';
+    }).catch(function () {});
+  }
+  function render() {
+    box.classList.toggle('still', !live());
+    if (live()) label.textContent = 'Trực tiếp từ điện thoại'; else why();
+    box.classList.toggle('on', shown && (live() || !slot));
+    if (slot) slot.classList.toggle('covered', box.classList.contains('on'));
+    if (shown && live()) v.play().catch(function () {}); else v.pause();
+  }
+  function open(ask) {
+    if (live() || !navigator.mediaDevices) return Promise.resolve(render());
+    return find().then(function (d) {
+      if (d || !ask || denied) return d;
+      // camera labels stay empty until one camera is allowed: ask once, then look again. The ask keeps
+      // the camera's own format, so it never makes Chrome reopen the phone under another tab's stream.
+      return navigator.mediaDevices.getUserMedia({ video: { resizeMode: 'none' } }).then(function (s) {
+        s.getTracks().forEach(function (t) { t.stop(); }); return find();
+      });
+    }).then(function (d) {
+      if (!d) throw { name: 'NotFound' };
+      return navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId }, resizeMode: 'none' } });
+    }).then(function (s) {
+      stream = s; v.srcObject = s; denied = false; lastFrame = Date.now();
+      s.getVideoTracks()[0].addEventListener('ended', function () { stream = null; kick(); render(); });
+    }).catch(function (e) {
+      var n = e && e.name;
+      if (n === 'NotAllowedError') denied = true;
+      else if (n !== 'NotFound') kick(); // listed but will not open: the mirror is stuck
+    }).then(render);
+  }
+  // A picture that stops moving is lost too (a black screen still says "live"): phone-live.py makes the
+  // camera repeat its last frame, so 4 s without one means the mirror is stuck.
+  var lastFrame = 0;
+  function tick() { lastFrame = Date.now(); v.requestVideoFrameCallback(tick); }
+  v.requestVideoFrameCallback(tick);
+  function drop() { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; kick(); render(); }
+  // The camera repeats its last frame, so a stuck mirror can also mean black frames that keep coming.
+  var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }), dark = 0;
+  cv.width = 18; cv.height = 40;
+  function black() {
+    var max = 0;
+    if (v.readyState >= 2) {
+      cx.drawImage(v, 0, 0, 18, 40);
+      var d = cx.getImageData(0, 0, 18, 40).data;
+      for (var i = 0; i < d.length; i += 4) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
+    }
+    dark = max < 16 ? dark + 1 : 0;
+    return dark >= 3;
+  }
+  // what the picture looks like here, for phone-live.py's log
+  function report(why) {
+    if (!http) return;
+    var t = stream && stream.getVideoTracks()[0], st = t ? t.getSettings() : {};
+    fetch('/phone/report', { method: 'POST', body: JSON.stringify({ why: why, slide: Reveal.getIndices().h, track: t ? t.readyState : null,
+      muted: t ? t.muted : null, size: (st.width || 0) + 'x' + (st.height || 0), video: v.videoWidth + 'x' + v.videoHeight,
+      ready: v.readyState, paused: v.paused, frameAge: Date.now() - lastFrame, dark: dark }) }).catch(function () {});
+  }
+  // a lost picture comes back on its own; a retry never asks for permission
+  setInterval(function () {
+    if (!shown) return;
+    move(0, 0); // the slot may have moved: full screen, resize
+    if (!live()) open(false);
+    else if (!v.paused) {
+      var stale = Date.now() - lastFrame > 4000, dim = black();
+      if (stale || dim) { report(stale ? 'no frames' : 'black'); dark = 0; drop(); }
+    } else report('paused');
+  }, 2000);
+
+  // Fingers: drawn ~0.1 s late, since the picture takes longer to arrive than the touch.
+  if (http && window.EventSource) (function () {
+    var taps = box.querySelector('.taps'), dots = {}, LAG = 100;
+    new EventSource('/phone/touches').onmessage = function (e) {
+      var now = JSON.parse(e.data);
+      setTimeout(function () {
+        Object.keys(now).forEach(function (k) {
+          var d = dots[k];
+          if (!d) { d = dots[k] = document.createElement('i'); d.className = 'tap'; taps.appendChild(d); }
+          d.style.left = now[k][0] * 100 + '%'; d.style.top = now[k][1] * 100 + '%';
+        });
+        Object.keys(dots).forEach(function (k) {
+          if (k in now) return;
+          var d = dots[k]; delete dots[k];
+          d.classList.add('up'); setTimeout(function () { d.remove(); }, 300);
+        });
+      }, LAG);
+    };
+  })();
+
+  // Placement: centred in the slot, or at the right edge; the arrows and Z move and zoom it from there.
+  var dx = 0, dy = 0, sc = 1, ZOOM = 1.8;
+  function base() {
+    if (slot) { var r = slot.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, h: r.height }; }
+    var W = innerWidth, H = innerHeight, h = .84 * H;
+    return { cx: W - .04 * W - h * AR / 2, cy: .53 * H, h: h };
+  }
+  // keep the centre where the phone stays on screen, or, when zoomed past it, still covers the edge
+  function clampC(c, half, size) { var a = half, b = size - half; return Math.min(Math.max(c, Math.min(a, b)), Math.max(a, b)); }
+  function move(kx, ky) {
+    var b = base(), W = innerWidth, H = innerHeight;
+    box.style.fontSize = b.h / 100 + 'px';
+    box.style.left = b.cx - b.h * AR / 2 + 'px'; box.style.top = b.cy - b.h / 2 + 'px';
+    dx = clampC(b.cx + dx + kx * .04 * W, sc * b.h * AR / 2, W) - b.cx;
+    dy = clampC(b.cy + dy + ky * .04 * H, sc * b.h / 2, H) - b.cy;
+    box.style.setProperty('--dx', dx + 'px'); box.style.setProperty('--dy', dy + 'px');
+  }
+  function zoom(to) { sc = to; box.style.setProperty('--s', sc); move(0, 0); }
+  function reset() { dx = dy = 0; zoom(1); }
+  addEventListener('resize', function () { move(0, 0); });
+
+  // Arrows move it only after M, so a slot's own phone leaves them to the slides; Z works whenever it shows.
+  var ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  addEventListener('keydown', function (e) {
+    var a = ARROWS[e.key], z = e.key === 'z' || e.key === 'Z';
+    if (!box.classList.contains('on') || !(z || (a && grabbed))) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (z) zoom(sc === 1 ? ZOOM : 1);
+    else move(e.shiftKey ? a[0] * 3 : a[0], e.shiftKey ? a[1] * 3 : a[1]);
+  }, true);
+
+  return {
+    toggle: function () {
+      shown = grabbed = !shown;
+      if (!shown) reset();
+      render(); if (shown) open(true);
+    },
+    dock: function () {
+      var next = Reveal.getCurrentSlide().querySelector('[data-phone-slot]');
+      if (next === slot) return;
+      if (slot) slot.classList.remove('covered');
+      slot = next; shown = !!slot; grabbed = false; reset();
+      render(); if (shown) open(true);
+    }
+  };
+})();
 var keys = { 80: toggleVideo, 74: function () { skip(-3) || Reveal.down(); }, 75: function () { toggleVideo() || Reveal.up(); }, 76: function () { skip(3) || Reveal.right(); } };
 for (var k = 1; k <= 9; k++) keys[48 + k] = jumpStep.bind(null, k);
 keys[70] = fullVideo;
+keys[77] = phone.toggle;
+// G: type a slide's page number, Enter goes there, Esc closes.
+var goTo = (function () {
+  var box = document.getElementById('goto'), inp = box.querySelector('input');
+  var slides = document.querySelectorAll('.reveal .slides>section'), last = slides.length - 1;
+  box.querySelector('span').textContent = '/ ' + last;
+  // a still copy of the slide; a video shows its poster
+  function peek() {
+    var old = box.querySelector('.peek'), n = +inp.value;
+    if (old) old.remove();
+    if (!(n >= 1 && n <= last)) return;
+    var p = document.createElement('div'), c = slides[n].querySelector('.s').cloneNode(true);
+    p.className = 'peek'; c.classList.remove('vfull');
+    c.querySelectorAll('video').forEach(function (v) { v.removeAttribute('src'); });
+    p.appendChild(c); box.prepend(p);
+    c.style.transform = 'scale(' + p.clientWidth / 1280 + ')';
+  }
+  function close() { box.classList.remove('on'); inp.blur(); }
+  inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 2); peek(); });
+  inp.addEventListener('blur', close);
+  inp.addEventListener('keydown', function (e) {
+    e.stopPropagation(); // the deck's own keys stay quiet while typing
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var n = +inp.value;
+    if (n >= 1 && n <= last) { close(); Reveal.toggleOverview(false); Reveal.slide(n); }
+    else { box.animate({ translate: ['0', '-8px', '8px', '-5px', '0'] }, 260); inp.select(); }
+  });
+  return function () { inp.value = ''; peek(); box.classList.add('on'); inp.focus(); };
+})();
+keys[71] = goTo;
+// the backdrop before the cover has no page number
+document.querySelectorAll('.reveal .slides>section').forEach(function (s, i) { if (i) s.dataset.n = i; });
 Reveal.initialize({
   width: 1280, height: 720, margin: 0, minScale: 0.2, maxScale: 3,
   center: false, hash: true, controls: false,
   progress: true, slideNumber: false, transition: 'fade', transitionSpeed: 'fast',
   backgroundTransition: 'none', pdfSeparateFragments: false,
-  keyboard: keys
+  keyboard: keys, jumpToSlide: false
 });
+if (Reveal.isReady()) phone.dock(); else Reveal.on('ready', phone.dock);
+Reveal.on('slidechanged', phone.dock);
 // Place each .mega headline: start centred on the slide, end on its target (measured while
 // the target still sits in its opening pose), so the keyframes fly it there.
 function placeMega(slide) {
@@ -939,7 +1214,7 @@ function flowShow(slide) {
     flowStop(svg);
     var base = flowStep(svg, null);
     if (!svg.querySelector('.stp')) return flowLoop(svg, base.t0);
-    if (flowDone(svg)) return flowLoop(svg, .3);
+    if (flowDone(svg)) return flowLoop(svg, .8); // the arrows draw again first
     flowRun(base.its, base.t0, 0);
   });
 }

@@ -9,16 +9,20 @@ import { chromium, CHROME } from './pw.mjs';
 const cfg = JSON.parse(fs.readFileSync(process.argv[2]));
 const tl = JSON.parse(fs.readFileSync(path.join(cfg.raw, 'timeline.json')));
 // Fast-forward: 'ff' events (on/off) mark waits, such as an agent thinking; they play at SPEED x
-// with a badge, and everything after them moves earlier.
+// with a badge, and everything after them moves earlier. 'cut' events (on/off) drop their span.
 const SPEED = cfg.ffSpeed || 4; const ffWin = [];
 {
-  const segs = []; let on = null;
-  for (const e of tl.events.filter((x) => x.type === 'ff')) {
-    if (e.on && on === null) on = e.t; else if (!e.on && on !== null) { segs.push([on, e.t]); on = null; }
-  }
-  if (on !== null) segs.push([on, tl.end]);
-  const remap = (t) => segs.reduce((o, [a, b]) => (t > a ? o - (Math.min(t, b) - a) * (1 - 1 / SPEED) : o), t);
-  for (const [a, b] of segs) ffWin.push([remap(a) / 1000, remap(b) / 1000]);
+  const spans = (type) => {
+    const segs = []; let on = null;
+    for (const e of tl.events.filter((x) => x.type === type)) {
+      if (e.on && on === null) on = e.t; else if (!e.on && on !== null) { segs.push([on, e.t]); on = null; }
+    }
+    if (on !== null) segs.push([on, tl.end]);
+    return segs;
+  };
+  const fast = spans('ff'), lost = [...fast.map((s) => [...s, 1 - 1 / SPEED]), ...spans('cut').map((s) => [...s, 1])];
+  const remap = (t) => lost.reduce((o, [a, b, k]) => (t > a ? o - (Math.min(t, b) - a) * k : o), t);
+  for (const [a, b] of fast) ffWin.push([remap(a) / 1000, remap(b) / 1000]);
   tl.events.forEach((e) => { e.t = remap(e.t); });
   for (const p of Object.values(tl.panes)) p.frames.forEach((f) => { f.t = remap(f.t); });
   tl.end = remap(tl.end);
@@ -89,11 +93,11 @@ for (const [i, c] of caps.entries()) {
   const prog = Array.from({ length: total }, (_, k) => `<span style="width:46px;height:8px;border-radius:4px;background:${k < n ? 'var(--teal)' : '#cfe3dc'}"></span>`).join('');
   const html = `<div style="position:absolute;left:0;top:${BAND_Y}px;width:1920px;height:${BAND_H}px;background:var(--paper);padding:20px 28px 0 24px">
     <div style="display:flex;align-items:center;gap:16px">
-      <span style="display:inline-flex;align-items:center;gap:10px;background:var(--mint);color:var(--teal);font-weight:600;font-size:22px;padding:6px 18px 6px 8px;border-radius:999px">
-        <span style="width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:19px">${n}</span>Bước ${n}/${total}</span>
+      ${total > 1 ? `<span style="display:inline-flex;align-items:center;gap:10px;background:var(--mint);color:var(--teal);font-weight:600;font-size:22px;padding:6px 18px 6px 8px;border-radius:999px">
+        <span style="width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:19px">${n}</span>Bước ${n}/${total}</span>` : ''}
       <span style="font-size:24px;font-weight:600;color:var(--teal)">${esc(c.step?.title || '')}</span>
       <span style="flex:1"></span>
-      <span style="display:flex;gap:8px;align-items:center">${prog}</span>
+      ${total > 1 ? `<span style="display:flex;gap:8px;align-items:center">${prog}</span>` : ''}
       <span style="font-size:20px;color:var(--muted);margin-left:18px">${esc(cfg.demo)}</span>
     </div>
     <div style="margin-top:16px;font-size:36px;font-weight:500;line-height:1.3;color:var(--ink)">${esc(c.text)}</div></div>`;

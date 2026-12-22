@@ -282,7 +282,8 @@ class S:
 
     def tok(self, d, t, dur, kind="dot", rep=1, pause=0.0):
         """A token that travels path d from t for dur seconds (crisp, not redrawn by rough.js).
-        pause: share of each cycle spent waiting at the end before the next lap."""
+        pause: share of each cycle spent waiting at the end before the next lap.
+        Start it once its arrow is drawn: the arrow's group start + 0.7 s."""
         shapes = {
             "dot": f'<circle r="15" fill="{TEAL}" opacity=".18"/><circle r="8.5" fill="{TEAL}" stroke="#fff" stroke-width="3"/>',
             "small": f'<circle r="6" fill="{TEAL}" stroke="#fff" stroke-width="2"/>',
@@ -427,32 +428,32 @@ def cod():
     d.click(0)
     d.arrow([(925, 215), (616, 72)], curve=(800, 90))
     d.text(836, 175, "① mua hàng\n(yêu cầu COD)", 24, anchor="end")
-    d.tok("M925,215 Q800,90 616,72", 0.05, 0.6)
-    d.ping(0.65, sysring)
+    d.tok("M925,215 Q800,90 616,72", 0.75, 0.6)
+    d.ping(1.35, sysring)
     # 2 · the seller accepts; the waybill opens on the seller's own carrier account
     d.click(1)
     d.arrow([(205, 215), (520, 72)], curve=(330, 90))
     d.text(300, 175, "② chấp nhận đơn\n(tạo vận đơn)", 24, anchor="start")
-    d.tok("M205,215 Q330,90 520,72", 0.05, 0.6)
-    d.ping(0.65, sysring)
-    d.grp("sub", 0.75)
+    d.tok("M205,215 Q330,90 520,72", 0.75, 0.6)
+    d.ping(1.35, sysring)
+    d.grp("sub", 2.0)
     d.arrow([(568, 170), (568, 380)], color=MUTED)
     d.text(584, 270, "vận đơn trên tài khoản\nhãng của người bán", 20, MUTED, anchor="start")
     d.end()
-    d.tok("M568,170 L568,380", 0.8, 0.55, "small")
+    d.tok("M568,170 L568,380", 1.75, 0.55, "small")
     # 3 · the carrier picks the parcel up
     d.click(2)
     d.arrow([(290, 350), (480, 412)], curve=(370, 400))
     d.text(330, 440, "③ lấy hàng", 24, anchor="end")
-    d.tok("M250,330 L290,350 Q370,400 480,412", 0.1, 0.75, "parcel")
-    d.ping(0.85, lambda: d.box(568, 430, 180, 92, stroke=TEAL, sw=3.2, r=14))
+    d.tok("M250,330 L290,350 Q370,400 480,412", 0.75, 0.75, "parcel")
+    d.ping(1.5, lambda: d.box(568, 430, 180, 92, stroke=TEAL, sw=3.2, r=14))
     # 4 · delivery, the buyer checks and pays the driver
     d.click(3)
     d.arrow([(660, 412), (915, 300)], color=TEAL, sw=3, curve=(820, 410))
     d.text(790, 470, "④ giao hàng,\nthu tiền COD", 24, TEAL, anchor="start")
-    d.tok("M660,412 Q820,410 915,300", 0.1, 0.8, "parcel")
-    d.ping(0.9, lambda: d.box(990, 290, 120, 170, stroke=TEAL, sw=3.2, r=18))
-    d.tok("M915,300 Q820,410 660,412", 1.1, 0.75, "coin")
+    d.tok("M660,412 Q820,410 915,300", 0.75, 0.8, "parcel")
+    d.ping(1.55, lambda: d.box(990, 290, 120, 170, stroke=TEAL, sw=3.2, r=18))
+    d.tok("M915,300 Q820,410 660,412", 1.75, 0.75, "coin")
     return d.render()
 
 
@@ -465,8 +466,8 @@ def orders():
     d.circle(40, 190, 9, fill=INK, fs="solid")
     d.arrow([(50, 190), (95, 190)])
     d.node(200, 190, 210, 64, "Chờ tạo đơn", r=32)
-    d.tok("M40,190 L95,190", 0.15, 0.35)
-    d.ping(0.5, lambda: d.box(200, 190, 222, 76, stroke=TEAL, sw=3.2, r=38))
+    d.tok("M40,190 L95,190", 0.85, 0.35)
+    d.ping(1.2, lambda: d.box(200, 190, 222, 76, stroke=TEAL, sw=3.2, r=38))
     # level 2 · out of "Chờ tạo đơn": shipped within 3 days, or cancelled
     d.click(0)
     d.arrow([(305, 190), (445, 190)])
@@ -483,10 +484,10 @@ def orders():
     d.node(540, 190, 190, 64, "Đang giao", fill=MINT, fs="hachure", r=32)
     d.node(540, 410, 170, 58, "Đã hủy", fill=GREY2, r=29, dash="6 6")
     d.end()
-    d.tok("M305,190 L445,190", 0.05, 0.6)
-    d.tok("M200,222 L200,410 L455,410", 0.05, 0.6)
-    d.ping(0.65, lambda: d.box(540, 190, 202, 76, stroke=TEAL, sw=3.2, r=38))
-    d.ping(0.65, lambda: d.box(540, 410, 182, 70, stroke=TEAL, sw=3.2, r=35))
+    d.tok("M305,190 L445,190", 0.8, 0.6)
+    d.tok("M200,222 L200,410 L455,410", 0.8, 0.6)
+    d.ping(1.4, lambda: d.box(540, 190, 202, 76, stroke=TEAL, sw=3.2, r=38))
+    d.ping(1.4, lambda: d.box(540, 410, 182, 70, stroke=TEAL, sw=3.2, r=35))
     # level 3 · out of "Đang giao": delivered, or not
     d.click(1)
     d.arrow([(630, 172), (805, 92)])
@@ -498,10 +499,10 @@ def orders():
     d.node(910, 80, 210, 64, "Hoàn tất", fill=TEAL, color=WHITE, r=32)
     d.node(910, 300, 230, 64, "Giao không thành", r=32)
     d.end()
-    d.tok("M630,172 L805,92", 0.05, 0.55)
-    d.tok("M630,208 L795,290", 0.05, 0.55)
-    d.ping(0.6, lambda: d.box(910, 80, 226, 80, stroke=TEAL, sw=3.4, r=40))
-    d.ping(0.6, lambda: d.box(910, 300, 246, 80, stroke=TEAL, sw=3.2, r=40))
+    d.tok("M630,172 L805,92", 0.8, 0.55)
+    d.tok("M630,208 L795,290", 0.8, 0.55)
+    d.ping(1.35, lambda: d.box(910, 80, 226, 80, stroke=TEAL, sw=3.4, r=40))
+    d.ping(1.35, lambda: d.box(910, 300, 246, 80, stroke=TEAL, sw=3.2, r=40))
     return d.render()
 
 
@@ -694,8 +695,8 @@ def agent():
     d.chip(650, 455, "Từ chối", fill=WHITE, size=20)
     d.at(8.4)
     d.arrow([(366, 455), (170, 380)], curve=(220, 460))
-    d.tok("M366,455 Q220,460 170,380", 9.0, 0.9)
-    d.ping(9.9, lambda: d.circle(110, 230, 30, stroke=TEAL, sw=3))
+    d.tok("M366,455 Q220,460 170,380", 9.15, 0.9)
+    d.ping(10.05, lambda: d.circle(110, 230, 30, stroke=TEAL, sw=3))
     d.ping(10.4, lambda: d.box(565, 455, 96, 48, stroke=TEAL, sw=3, r=24))
     # 5 · once approved, the write goes through
     d.tok("M705,440 Q770,430 790,345", 11.0, 0.8, "sun")
@@ -774,7 +775,7 @@ def harness():
             "left": lambda: d.box(*left, 242, 100, stroke=TEAL, sw=3.2, r=14),
             "right": lambda: d.box(*right, 242, 100, stroke=TEAL, sw=3.2, r=14),
             "you": lambda: d.circle(130, 191, 26, stroke=TEAL, sw=3.2)}
-    T = 2.2
+    T = 2.4
     d.tok("M175,225 Q420,120 632,128", T, 0.6)
     d.ping(T + 0.6, ring["top"])
     for k in range(2):
