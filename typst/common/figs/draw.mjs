@@ -20,6 +20,7 @@ export const textWidth = (s, size, weight = 400) => s.length * size * (weight >=
 
 export function sheet(width, height) {
   const out = [];
+  let open = false;
   const defs =
     `<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">` +
     `<path d="M0,1 L9,5 L0,9 z" fill="${line}"/></marker></defs>`;
@@ -60,7 +61,18 @@ export function sheet(width, height) {
         api.text(lx + dx, ly + dy, label, { size, color: soft, anchor, halo: true });
       }
     },
+    // Raw markup, for slide-only extras such as moving tokens.
+    raw(s) {
+      out.push(s);
+    },
+    // A build step for slides: what follows shows t seconds after the slide opens.
+    step(t) {
+      if (open) out.push("</g>");
+      out.push(`<g class="in" style="--d:${t}s">`);
+      open = true;
+    },
     svg() {
+      if (open) out.push("</g>"), (open = false);
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">\n${defs}\n${out.join("\n")}\n</svg>\n`;
     },
     async save(name) {

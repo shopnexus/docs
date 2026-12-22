@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Build the defense deck into one offline HTML file.
 
-deck.html holds the slides, draw.py the drawings and ../key-notes.md the speaker
-notes; this script embeds fonts, images, the demo videos, reveal.js and rough.js,
-draws the SDLC phase rail and numbers the pages.
+deck.html holds the slides and draw.py the drawings; this script embeds fonts,
+images, the demo videos, reveal.js and rough.js, draws the SDLC phase rail and numbers the pages.
 Output: typst/out/thuyet-trinh.html
 """
 import base64
@@ -109,43 +108,14 @@ def rail(now: int) -> str:
     return f'<div class="rail">{"".join(parts)}</div>'
 
 
-def inline(text: str) -> str:
-    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(text, quote=False))
-
-
-def speaker_notes() -> list[str]:
-    # One "### Slide" section of key-notes.md per slide, in order, for the speaker view.
-    md = (HERE.parent / "key-notes.md").read_text()
-    notes = []
-    for sec in re.split(r"^### ", md, flags=re.M)[1:]:
-        lines = sec.split("\n")
-        out, depth = [f"<p><b>{inline(lines[0])}</b></p>"], 0
-        for line in lines[1:]:
-            if line.startswith(("## ", "---")):
-                break
-            m = re.match(r"( *)- (.*)", line)
-            want = len(m.group(1)) // 2 + 1 if m else 0
-            if m or line.strip():
-                out += ["<ul>"] * (want - depth) + ["</ul>"] * (depth - want)
-                depth = want
-                out.append(f"<li>{inline(m.group(2))}</li>" if m else f"<p>{inline(line.strip())}</p>")
-        notes.append("".join(out + ["</ul>"] * depth))
-    return notes
-
-
 def main():
     src = (HERE / "deck.html").read_text()
-
-    notes = speaker_notes()
-    assert len(notes) == src.count("{{notes}}"), "key-notes.md needs one ### section per slide"
-    for note in notes:
-        src = src.replace("{{notes}}", note, 1)
 
     fonts = "".join(sans_face(n, w) for n, w in (("Regular", 400), ("Medium", 500), ("SemiBold", 600)))
     src = src.replace("/*{{fonts}}*/", fonts + hand_faces())
     src = src.replace("/*{{reveal-css}}*/",
                       (VENDOR / "reset.min.css").read_text() + (VENDOR / "reveal.min.css").read_text())
-    for token, name in (("reveal-js", "reveal.min.js"), ("notes-js", "notes.min.js"), ("rough-js", "rough.js")):
+    for token, name in (("reveal-js", "reveal.min.js"), ("rough-js", "rough.js")):
         src = src.replace(f"//{{{{{token}}}}}", (VENDOR / name).read_text())
 
     src = re.sub(r"\{\{phase:(\d)\}\}", lambda m: rail(int(m.group(1))), src)

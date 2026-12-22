@@ -123,10 +123,279 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 .trio figcaption{text-align:center}
 .trio figcaption b{display:block;font-size:22px;font-weight:600}
 .trio figcaption span{display:block;margin-top:6px;font-size:16px;line-height:1.45;color:var(--ink-3)}
+/* deployed system: browser frames of live pages, chips of public addresses */
+.live{flex:1;min-height:0;margin-top:22px;display:grid;grid-template-columns:600px 1fr;grid-template-rows:1fr auto;gap:22px 34px}
+.win{background:#fff;border:1.5px solid #D9DAD3;border-radius:12px;overflow:hidden;box-shadow:0 18px 36px -20px rgba(10,40,35,.35)}
+.win .bar{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#EEEDE8;border-bottom:1px solid #DDDDD6}
+.win .bar i{width:9px;height:9px;border-radius:50%;background:#CFD1C9}
+.win .bar span{margin-left:10px;flex:1;display:flex;align-items:center;gap:6px;height:20px;padding:0 10px;border-radius:6px;background:#fff;font-size:12.5px;color:var(--ink-2)}
+.win .bar svg{width:11px;height:11px;stroke:var(--teal);fill:none;stroke-width:2.4}
+.win img{display:block;width:100%}
+.live .main{position:relative;align-self:start}
+.live .main .phone{position:absolute;right:-26px;bottom:-34px;--w:132px;border-width:6px;border-radius:22px}
+.live .side{display:flex;flex-direction:column;gap:16px;align-self:start}
+.live .cap{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:17px;font-weight:600}
+.live .cap .ico{width:28px;height:28px;border-radius:8px}
+.live .cap .ico svg{width:16px;height:16px}
+.ico{flex:none;width:34px;height:34px;border-radius:10px;background:var(--teal-tint);display:flex;align-items:center;justify-content:center}
+.ico svg{width:19px;height:19px;stroke:var(--teal);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chips{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.chips div{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1.5px solid #D9DAD3;border-radius:14px;background:#fff}
+.chips b{display:block;font-size:16px;font-weight:600}
+.chips small{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+/* entrance motion: runs each time a slide becomes current (Material emphasized easing) */
+.reveal .slides section.present .in{animation:rise .65s cubic-bezier(.05,.7,.1,1) var(--d,0s) both}
+.reveal .slides section.present .fade{animation:appear .5s ease-out var(--d,0s) both}
+@keyframes rise{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
+.reveal .slides section.present .popin{transform-box:fill-box;transform-origin:center;animation:popin .45s cubic-bezier(.34,1.56,.64,1) var(--d,0s) both}
+@keyframes popin{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
+.reveal .slides section.present .wipe{animation:wipe 1.1s cubic-bezier(.4,0,.2,1) var(--d,0s) both}
+@keyframes wipe{from{clip-path:inset(-20px 100% -20px -20px)}to{clip-path:inset(-20px -20px -20px -20px)}}
+/* survey: the project's column slides in last, then a sheen runs down it */
+.cmp td.us{background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.8) 50%,transparent 60%) 100% 0/300% 100% no-repeat,var(--teal-tint)}
+.cmp tbody tr:nth-child(2) .us{--r:1} .cmp tbody tr:nth-child(3) .us{--r:2}
+.reveal .slides section.present .cmp thead .us{animation:colin .6s cubic-bezier(.05,.7,.1,1) 1.15s both}
+.reveal .slides section.present .cmp td.us{animation:colin .6s cubic-bezier(.05,.7,.1,1) calc(1.3s + var(--r,0)*.12s) both,sheen 1s ease-in-out calc(2.05s + var(--r,0)*.12s) both}
+@keyframes colin{from{opacity:0;translate:46px 0}to{opacity:1;translate:0 0}}
+@keyframes sheen{from{background-position:100% 0,0 0}to{background-position:0 0,0 0}}
+.reveal .slides section.present .pop{animation:pop .7s cubic-bezier(.34,1.4,.64,1) var(--d,0s) both}
+@keyframes pop{from{opacity:0;transform:translate(30px,60px) rotate(8deg)}to{opacity:1;transform:none}}
+.reveal .slides section.present .shot{animation:shot .6s ease-out var(--d,0s) both}
+@keyframes shot{from{opacity:0;filter:blur(8px);transform:scale(1.03)}to{opacity:1;filter:none;transform:none}}
+.type{font-style:normal}
+.reveal .slides section.present .type{animation:appear .01s linear var(--d,0s) both}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+/* a word that opens as the slide's headline, then flies into its place (vars set by the script) */
+.mega{position:absolute;left:0;top:0;z-index:5;transform-origin:0 0;white-space:nowrap;font-size:104px;font-weight:600;letter-spacing:-.025em;line-height:1.1;color:var(--teal);opacity:0;pointer-events:none}
+/* typed in one letter at a time */
+.reveal .slides section.present .mega{animation:megain 1s steps(15,end) .45s both}
+@keyframes megain{
+  from{opacity:1;transform:translate(var(--sx),var(--sy));clip-path:inset(-20% 100% -20% -5%)}
+  to{opacity:1;transform:translate(var(--sx),var(--sy));clip-path:inset(-20% -5% -20% -5%)}}
+.reveal .slides section.present .s.go .mega{animation:megafly .9s cubic-bezier(.3,0,0,1) both}
+@keyframes megafly{
+  0%{opacity:1;transform:translate(var(--sx),var(--sy)) scale(1)}
+  96%{opacity:1;color:var(--ink-2);transform:translate(var(--ex),var(--ey)) scale(var(--k))}
+  100%{opacity:0;color:var(--ink-2);transform:translate(var(--ex),var(--ey)) scale(var(--k))}}
+/* the bar around the waiting address: lock, live dot, a soft glow and rings going out */
+.mega-deco{position:absolute;z-index:4;pointer-events:none;opacity:0}
+.mega-deco::before{content:"";position:absolute;inset:-150px -80px;background:radial-gradient(closest-side,rgba(125,191,177,.32),rgba(125,191,177,0))}
+.mega-deco .pill{position:absolute;inset:0;border-radius:999px;background:#fff;border:2px solid #D9DAD3;
+  box-shadow:0 0 0 12px rgba(221,240,234,.75),0 44px 80px -30px rgba(10,59,52,.4)}
+.mega-deco svg{position:absolute;left:46px;top:50%;width:62px;height:62px;margin-top:-31px;stroke:var(--teal);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mega-deco .live{position:absolute;right:48px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:#2FB06B;text-decoration:none}
+.mega-deco .ring{position:absolute;inset:0;border-radius:999px;border:2px solid var(--teal-mid);opacity:0}
+.reveal .slides section.present .mega-deco{animation:decoin .8s cubic-bezier(.05,.7,.1,1) .1s both}
+.reveal .slides section.present .mega-deco .ring{animation:ring 2.8s ease-out 1.2s infinite}
+.reveal .slides section.present .mega-deco .r2{animation-delay:2.6s}
+.reveal .slides section.present .mega-deco .live{animation:pulse 1.6s ease-out 1.4s infinite}
+@keyframes decoin{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+@keyframes ring{0%{opacity:.8;scale:1}100%{opacity:0;scale:1.07 1.55}}
+.reveal .slides section.present .s.go .mega-deco{animation:decoout .45s cubic-bezier(.3,0,.8,.15) both}
+@keyframes decoout{from{opacity:1;scale:1}to{opacity:0;scale:1.12}}
+/* a slide on hold keeps its build paused until its click step */
+.s.hold:not(.go) :is(.in,.fade,.shot,.type,.load,.hero,.pop,.pulse,.spin svg,.lift,.lift *,.lift-scrim){animation-play-state:paused!important}
+.win .bar{position:relative}
+.win .bar .load{position:absolute;left:0;bottom:-1px;height:3px;width:100%;background:var(--teal);transform-origin:left;transform:scaleX(0);opacity:0}
+.reveal .slides section.present .load{animation:load .5s ease-in-out var(--d,0s) both}
+@keyframes load{0%{opacity:1;transform:scaleX(0)}80%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
+.reveal .slides section.present .spin svg{animation:spin .8s cubic-bezier(.2,.8,.2,1) var(--d,0s) both}
+@keyframes spin{from{transform:rotate(-360deg)}to{transform:none}}
+.pulse{margin-left:auto;width:8px;height:8px;border-radius:50%;background:#2FB06B;text-decoration:none}
+.reveal .slides section.present .pulse{animation:pulse 1.8s ease-out 9.5s infinite}
+/* the hero opens large in the middle, then settles into its place in the grid */
+.hero{z-index:2;transform-origin:center}
+.reveal .slides section.present .hero{animation:settle .8s cubic-bezier(.2,0,0,1) var(--d,0s) both}
+@keyframes settle{from{transform:translate(268px,60px) scale(1.297)}to{transform:none}}
+.hero .win{transition:box-shadow .3s}
+/* the app phone comes up large, unlocks, opens the app from its icon, holds, then settles in its corner.
+   Sizes are in cqw of the screen; times count from the phone's --d. */
+.live .main .lift-scrim{position:absolute;left:-72px;top:-138px;width:1280px;height:720px;background:rgba(247,246,242,.9);opacity:0;pointer-events:none}
+.lift{container-type:inline-size}
+.lift .scr{position:absolute;inset:0}
+.lift .wall{background:radial-gradient(120% 55% at 85% 5%,#2E8C7B,transparent 65%),linear-gradient(165deg,#0F5E52,#13302B)}
+.lift .lock svg{position:absolute;left:45cqw;top:28cqw;width:10cqw;height:10cqw;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.lift .clock{position:absolute;left:0;right:0;top:44cqw;text-align:center;color:#fff;font-size:26cqw;font-weight:500;letter-spacing:-.03em;line-height:1}
+.lift .hint{position:absolute;left:0;right:0;bottom:13cqw;text-align:center;color:rgba(255,255,255,.78);font-size:4.8cqw}
+.lift .handle{position:absolute;left:36cqw;right:36cqw;bottom:6cqw;height:1.4cqw;border-radius:1cqw;background:#fff}
+.lift .sb{position:absolute;left:7cqw;right:7cqw;top:4cqw;display:flex;align-items:center;gap:2cqw;color:#fff;font-size:4.6cqw;font-weight:500}
+.lift .sb i{width:5cqw;height:2.6cqw;border-radius:.8cqw;background:rgba(255,255,255,.85)}
+.lift .sb i:first-of-type{margin-left:auto;width:3.2cqw;border-radius:50% 50% .4cqw .4cqw}
+.lift .ic{position:absolute;left:calc(var(--x)*1cqw - 7.5cqw);top:calc(var(--y)*1cqw);width:15cqw;height:15cqw;border-radius:4.4cqw;background:var(--c)}
+.lift .ic::after{content:"";position:absolute;left:2.5cqw;right:2.5cqw;top:18.5cqw;height:1.5cqw;border-radius:1cqw;background:rgba(255,255,255,.4)}
+.lift .ic.app{background:none}
+.lift .ic.app::after{display:none}
+.lift .ic svg{display:block;width:100%;height:100%}
+.lift .ic span{position:absolute;left:-6cqw;right:-6cqw;top:17cqw;text-align:center;color:#fff;font-size:4.3cqw;font-weight:500;white-space:nowrap}
+.lift .dock{position:absolute;left:5cqw;right:5cqw;bottom:6cqw;height:22cqw;border-radius:7cqw;background:rgba(255,255,255,.16)}
+.lift .dock .ic{top:3.5cqw}
+.lift .dock .ic::after{display:none}
+.lift .splash{background:#F7FAF8}
+.lift .mark{position:absolute;left:30cqw;top:91cqw;width:40cqw;height:40cqw;border-radius:50%;background:#B9E7E1}
+.lift .mark svg{display:block;width:100%;height:100%}
+.lift .prog{position:absolute;left:32cqw;right:32cqw;top:146cqw;height:1.4cqw;border-radius:1cqw;background:#DDF0EA;overflow:hidden}
+.lift .prog i{display:block;height:100%;background:var(--teal);transform-origin:left;transform:scaleX(0)}
+.lift .touch,.lift .swipe{position:absolute;border-radius:50%;background:rgba(255,255,255,.6);opacity:0}
+.lift .touch{left:27.5cqw;top:79cqw;width:20cqw;height:20cqw;background:rgba(255,255,255,.35)}
+.lift .swipe{left:45cqw;top:196cqw;width:10cqw;height:10cqw}
+.reveal .slides section.present .lift{animation:lift 6.5s var(--d,0s) both}
+@keyframes lift{
+  0%{opacity:0;transform:translate(14px,-36px) scale(1.7);animation-timing-function:cubic-bezier(.2,0,0,1)}
+  6%{opacity:1;transform:translate(14px,-36px) scale(1.95)}
+  88%{opacity:1;transform:translate(14px,-36px) scale(1.95);animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  100%{opacity:1;transform:none}}
+.reveal .slides section.present .lift-scrim{animation:scrim 6.5s var(--d,0s) both}
+@keyframes scrim{0%{opacity:0}6%,87%{opacity:1}97%,100%{opacity:0}}
+.reveal .slides section.present .lift .swipe{animation:swipe .5s ease-out calc(var(--d) + .85s) both}
+@keyframes swipe{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translateY(-60cqw)}}
+.reveal .slides section.present .lift .lock{animation:unlock .45s cubic-bezier(.4,0,1,1) calc(var(--d) + 1.05s) both}
+@keyframes unlock{to{opacity:0;transform:translateY(-30%)}}
+.reveal .slides section.present .lift .ic{animation:icin .4s cubic-bezier(.2,0,0,1) calc(var(--d) + 1.2s + var(--k,0)*.025s) both}
+.reveal .slides section.present .lift .ic.app{animation:icin .4s cubic-bezier(.2,0,0,1) calc(var(--d) + 1.2s + var(--k,0)*.025s) both,press .3s ease calc(var(--d) + 1.85s) both}
+@keyframes icin{from{opacity:0;transform:scale(.6)}}
+@keyframes press{50%{scale:.86}}
+.reveal .slides section.present .lift .touch{animation:touch .5s ease-out calc(var(--d) + 1.85s) both}
+@keyframes touch{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+.reveal .slides section.present .lift .home{animation:off .01s linear calc(var(--d) + 2.6s) both}
+@keyframes off{to{opacity:0}}
+.reveal .slides section.present .lift .splash{animation:launch .5s cubic-bezier(.3,0,0,1) calc(var(--d) + 2.1s) both,off .35s ease calc(var(--d) + 3.75s) forwards}
+@keyframes launch{
+  0%{opacity:0;clip-path:circle(7.5cqw at 37.5cqw 91.5cqw)}
+  15%{opacity:1}
+  100%{opacity:1;clip-path:circle(160cqw at 37.5cqw 91.5cqw)}}
+.reveal .slides section.present .lift .mark{animation:markin .5s cubic-bezier(.3,0,0,1) calc(var(--d) + 2.1s) both,markout .35s ease-in calc(var(--d) + 3.75s) forwards}
+@keyframes markin{from{transform:translate(-12.5cqw,-19.5cqw) scale(.375)}}
+@keyframes markout{to{transform:scale(1.15)}}
+.reveal .slides section.present .lift .prog i{animation:prog 1.05s cubic-bezier(.4,0,.2,1) calc(var(--d) + 2.6s) both}
+@keyframes prog{0%{transform:scaleX(0)}35%{transform:scaleX(.45)}55%{transform:scaleX(.6)}100%{transform:scaleX(1)}}
+.reveal .slides section.present .lift>img{animation:appin .5s cubic-bezier(.2,0,0,1) calc(var(--d) + 3.75s) both}
+@keyframes appin{from{transform:scale(1.06)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,176,107,.55)}100%{box-shadow:0 0 0 9px rgba(47,176,107,0)}}
+/* hand-drawn build: strokes draw themselves, fills wash in, words are inked left to right.
+   A group starts when the slide opens (.in) or when its click shows it (.stp.visible). */
+svg.sketch .ln{stroke-dasharray:1 1}
+.reveal .slides section.present svg.sketch g.in{animation:appear .01s linear var(--d,0s) both}
+.reveal .slides section.present svg.sketch :is(.in,.stp.visible) .ln{animation:draw var(--dw,.7s) var(--ease,cubic-bezier(.45,0,.25,1)) var(--d,0s) both}
+.reveal .slides section.present svg.sketch :is(.in,.stp.visible) .hd .ln{animation-duration:.18s;animation-delay:calc(var(--d,0s) + var(--dw,.7s) - .2s)}
+.reveal .slides section.present svg.sketch :is(.in,.stp.visible) .mk{animation:appear .15s calc(var(--d,0s) + var(--dw,.7s) - .15s) both}
+.reveal .slides section.present svg.sketch :is(.in,.stp.visible) .fl{animation:appear .45s ease-out calc(var(--d,0s) + .3s) both}
+.reveal .slides section.present svg.sketch :is(.in,.stp.visible) text:not(.tok text){animation:ink .5s ease-out calc(var(--d,0s) + .2s) both}
+.reveal .slides section.present svg.sketch g.in.typing text:not(.tok text){animation:ink 1.1s steps(30,end) calc(var(--d,0s) + .45s) both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ink{from{clip-path:inset(-30% 100% -30% -10%)}to{clip-path:inset(-30% -10% -30% -10%)}}
+/* moves of whole groups; --p times a move without delaying the drawing inside it */
+svg.sketch :is(.slide,.flip,.drop,.slap,.stamp,.snap,.ping,.bob){transform-box:fill-box;transform-origin:center}
+svg.sketch .flip{transform-origin:top center}
+svg.sketch :is(.tick,.press){transform-box:view-box}
+.reveal .slides section.present svg.sketch g.in.slide{animation:slidein .65s cubic-bezier(.05,.7,.1,1) var(--d,0s) both}
+@keyframes slidein{from{opacity:0;translate:-80px 0}to{opacity:1;translate:0 0}}
+.reveal .slides section.present svg.sketch g.in.flip{animation:flip .55s cubic-bezier(.34,1.3,.64,1) var(--d,0s) both}
+@keyframes flip{from{opacity:0;scale:1 0}to{opacity:1;scale:1 1}}
+.reveal .slides section.present svg.sketch g.in.drop{animation:drop .9s linear var(--d,0s) both}
+@keyframes drop{0%{opacity:0;translate:0 -56px;rotate:calc(var(--r) * 2);animation-timing-function:cubic-bezier(.5,0,.9,.5)}
+  45%{opacity:1;translate:0 4px;rotate:var(--r);animation-timing-function:ease-out}
+  70%{translate:0 -3px;rotate:calc(var(--r) * -.4)}100%{opacity:1;translate:0 0;rotate:0deg}}
+.reveal .slides section.present svg.sketch g.in.slap{animation:slap .6s cubic-bezier(.2,0,0,1) var(--d,0s) both}
+@keyframes slap{0%{opacity:0;scale:1.3;rotate:var(--r);translate:0 -24px}55%{opacity:1;scale:.97;rotate:0deg;translate:0 0}100%{opacity:1;scale:1}}
+.reveal .slides section.present svg.sketch .stamp{animation:stamp .55s cubic-bezier(.2,0,0,1) var(--d,0s) both}
+@keyframes stamp{0%{opacity:0;scale:2.6}55%{opacity:1;scale:.9}100%{opacity:1;scale:1}}
+.reveal .slides section.present svg.sketch .mark{animation:wipe .6s cubic-bezier(.4,0,.2,1) var(--d,0s) both}
+.reveal .slides section.present svg.sketch .tick{animation:tick 1.4s cubic-bezier(.2,0,0,1) var(--d,0s) both}
+@keyframes tick{from{rotate:-1080deg}to{rotate:0deg}}
+.reveal .slides section.present svg.sketch .bob{animation:bob 2.6s ease-in-out var(--p,0s) infinite}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.reveal .slides section.present svg.sketch .snap{animation:snap .5s cubic-bezier(.3,1.6,.5,1) var(--d,0s) both}
+@keyframes snap{from{opacity:0;translate:0 -18px}to{opacity:1;translate:0 0}}
+.reveal .slides section.present svg.sketch .press{animation:press .5s ease-out var(--p,0s) both}
+@keyframes press{0%,100%{scale:1}35%{scale:.84}70%{scale:1.07}}
+/* a ring that flashes when a token arrives */
+svg.sketch .ping{opacity:0}
+.reveal .slides section.present svg.sketch :is(.in,.stp.visible) .ping{animation:ping .8s ease-out var(--d,0s) both}
+@keyframes ping{0%{opacity:0;scale:.94}25%{opacity:1;scale:1}100%{opacity:0;scale:1.16}}
+.print-pdf .tok{display:none}
+
+/* cover: the crest rolls in, the title is uncovered, the phones are dealt from one pile */
+.reveal .slides section.present .school img{animation:roll .9s cubic-bezier(.34,1.3,.64,1) .1s both}
+@keyframes roll{from{opacity:0;rotate:-200deg;scale:.3}to{opacity:1;rotate:0deg;scale:1}}
+.cover h1{-webkit-mask-image:linear-gradient(100deg,#000 33%,transparent 50%);mask-image:linear-gradient(100deg,#000 33%,transparent 50%);
+  -webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.reveal .slides section.present .cover h1{animation:sweep 1.3s cubic-bezier(.4,0,.2,1) .35s both}
+@keyframes sweep{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+.reveal .slides section.present .deal{animation:deal 1.5s linear var(--d,0s) both}
+@keyframes deal{0%{opacity:0;translate:var(--fx,0px) calc(var(--fy,0px) + 560px);rotate:var(--fr,0deg);animation-timing-function:cubic-bezier(.05,.7,.1,1)}
+  12%{opacity:1}
+  48%{translate:var(--fx,0px) var(--fy,0px);rotate:var(--fr,0deg);animation-timing-function:cubic-bezier(.3,1.3,.5,1)}
+  100%{opacity:1;translate:0 0;rotate:0deg}}
+.reveal .slides section.present .deal.float{animation:deal 1.5s linear var(--d,0s) both,float 5s ease-in-out calc(var(--d,0s) + 1.6s + var(--b,0s)) infinite}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -10px}}
+/* AI features: phones swing in, an AI scan runs down each screen */
+.trio{perspective:1400px}
+.reveal .slides section.present .trio figure.in{animation:tilt .9s cubic-bezier(.05,.7,.1,1) var(--d,0s) both}
+@keyframes tilt{from{opacity:0;transform:rotateY(-34deg) translateZ(-140px) translateY(40px)}to{opacity:1;transform:none}}
+.trio .phone{position:relative}
+.trio .phone::after{content:"";position:absolute;left:0;right:0;top:0;height:22%;opacity:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(155,227,207,0),rgba(155,227,207,.55) 82%,#9BE3CF)}
+.reveal .slides section.present .trio .phone::after{animation:scan 1.1s ease-in-out calc(var(--d,0s) + .6s) both}
+@keyframes scan{0%{opacity:0;transform:translateY(-100%)}15%,85%{opacity:1}100%{opacity:0;transform:translateY(460%)}}
+.reveal .slides section.present .trio figcaption{animation:rise .6s cubic-bezier(.05,.7,.1,1) calc(var(--d,0s) + 1.15s) both}
+/* AI features: a click lifts one screen's key spot to the middle, the next puts it back */
+.zscrim{position:absolute;inset:0;z-index:6;background:rgba(247,246,242,.86);opacity:0;pointer-events:none}
+.zoom{position:absolute;z-index:7;transform-origin:0 0;visibility:hidden;pointer-events:none}
+.zoom .zc{position:absolute;inset:0;overflow:hidden;border-radius:18px;background:#fff;border:2px solid var(--teal-mid);box-shadow:0 30px 60px -22px rgba(10,40,35,.45)}
+.zoom img{position:absolute;max-width:none}
+.zoom b{position:absolute;left:0;bottom:calc(100% + 14px);padding:6px 16px;border-radius:999px;background:var(--teal);color:#fff;font-size:20px;font-weight:600;white-space:nowrap}
+.print-pdf .zoom,.print-pdf .zscrim{display:none}
+/* demos: the screen switches on like a monitor */
+.reveal .slides section.present .vid video{animation:tvon .9s cubic-bezier(.2,0,0,1) .25s both}
+@keyframes tvon{0%{opacity:0;transform:scale(.25,.006);filter:brightness(3)}12%{opacity:1}40%{transform:scale(1,.006);filter:brightness(3)}100%{transform:none;filter:none}}
+.reveal .slides section.present .vid .vbar{animation:appear .5s ease-out 1.05s both}
+/* closing: words surface one by one */
+.w{display:inline-block}
+.reveal .slides section.present .w{animation:word .8s cubic-bezier(.05,.7,.1,1) calc(.25s + var(--i) * .08s) both}
+@keyframes word{from{opacity:0;translate:0 .4em;filter:blur(10px)}to{opacity:1;translate:0 0;filter:none}}
+/* phase rail: on entering a new phase its pill pops and the link before it grows */
+.rail.fresh b.now{animation:railpop .6s cubic-bezier(.34,1.56,.64,1) .1s both}
+@keyframes railpop{from{scale:.6;opacity:.2}to{scale:1;opacity:1}}
+.rail.fresh i.done:has(+ b.now){transform-origin:left;animation:grow .5s ease-out both}
+@keyframes grow{from{scale:0 1}to{scale:1 1}}
+/* backdrop: a glint crosses the gold title once it has landed */
+.bd-title{background:linear-gradient(100deg,#EBBE52 42%,#FFF4CC 50%,#EBBE52 58%) 100% 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.reveal .slides section.present .bd-title{animation:bdtitle 1s cubic-bezier(.05,.7,.1,1) .7s both,glint 1.4s ease-in-out 1.9s both}
+@keyframes glint{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.reveal .slides section.present *{animation:none!important}}
+.print-pdf *{animation:none!important}
+.print-pdf .mega,.print-pdf .mega-deco{display:none}
+/* faculty backdrop, rebuilt from its pptx (13.33 in wide, 1 EMU = 7e-5 px here) */
+.s.backdrop{padding:0;overflow:hidden;background:#06104a;font-family:Arial,'Liberation Sans',Helvetica,sans-serif;color:#fff}
+.bd-bg{position:absolute;inset:-9% 0;background-size:100% 100%}
+.reveal .slides section.present .bd-bg{animation:kb 7s cubic-bezier(.2,0,0,1) both}
+@keyframes kb{from{scale:1.08;opacity:.4}to{scale:1;opacity:1}}
+.bd-logo{position:absolute;height:auto}
+.bd-t{position:absolute;left:0;width:1280px;text-align:center}
+.bd-t p{font-weight:700;line-height:1.16;white-space:nowrap}
+.bd-t.gold{color:#EBBE52}
+@keyframes bdtitle{from{opacity:0;scale:.92;letter-spacing:.06em;filter:blur(6px)}to{opacity:1;scale:1;letter-spacing:0;filter:none}}
 </style>
 </head>
 <body>
 <div class="reveal"><div class="slides">
+
+<!-- 00 · Backdrop của khoa, không đánh số trang -->
+<section>
+<div class="s backdrop">
+  <div class="bd-bg" style="background-image:url({{img:../../thuyet-trinh/html/backdrop/bg.jpg|1920}})"></div>
+  <img class="bd-logo in" style="left:90.7px;top:47.7px;width:104.7px;--d:.2s" src="{{img:../../thuyet-trinh/html/backdrop/logo-seal.png|300}}" alt="Logo Bộ Khoa học và Công nghệ">
+  <div class="bd-logo in" style="left:1085.9px;top:40.1px;width:124.7px;height:124.7px;overflow:hidden;--d:.2s"><img style="position:absolute;left:-7.29px;top:-6.79px;width:144.4px;height:144.4px" src="{{img:../../thuyet-trinh/html/backdrop/logo-ptit-red.png|300}}" alt="Logo PTIT"></div>
+  <div class="bd-t" style="top:46.9px"><p class="in" style="font-size:26.7px;--d:.3s">BỘ KHOA HỌC VÀ CÔNG NGHỆ</p></div>
+  <div class="bd-t" style="top:82.9px"><p class="in" style="font-size:31.1px;--d:.4s">HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG</p></div>
+  <div class="bd-t" style="top:127px"><p class="in" style="font-size:26.7px;--d:.5s">CƠ SỞ TẠI THÀNH PHỐ HỒ CHÍ MINH</p></div>
+  <div class="bd-t gold" style="top:233.5px;left:-16px;width:1296px"><p class="bd-title" style="font-size:62.2px">LỄ BẢO VỆ ĐỒ ÁN TỐT NGHIỆP</p></div>
+  <div class="bd-t" style="top:318.1px"><p class="in" style="font-size:35.6px;--d:1.25s">HỆ ĐẠI HỌC CHÍNH QUY</p></div>
+  <div class="bd-t" style="top:397px"><p class="in" style="font-size:44.4px;--d:1.4s">NGÀNH CÔNG NGHỆ THÔNG TIN</p></div>
+  <div class="bd-t gold" style="top:501.9px"><p class="in" style="font-size:32px;--d:1.6s">KHÓA 2022 - 2027</p></div>
+  <div class="bd-t" style="top:658.9px"><p class="in" style="font-size:22.2px;font-style:italic;--d:1.85s">TP. Hồ Chí Minh, ngày 23 tháng 12 năm 2026</p></div>
+</div>
+</section>
 
 <!-- 01 · Bìa -->
 <section>
@@ -136,25 +405,24 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
       <img src="{{img:logo-ptit-university.png|240|0.055}}" alt="Logo Học viện">
       <div><b>HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG</b><span>Cơ sở TP. HCM · Khoa Công nghệ Thông tin 2</span></div>
     </div>
-    <div class="kicker" style="margin-top:64px">Đồ án tốt nghiệp · Công nghệ phần mềm</div>
+    <div class="kicker in" style="margin-top:64px;--d:.25s">Đồ án tốt nghiệp · Công nghệ phần mềm</div>
     <h1>Xây dựng hệ thống thương mại điện tử theo kiến trúc microservice, có tích hợp AI agent hỗ trợ người dùng tìm kiếm</h1>
     <dl class="meta">
-      <dt>Giảng viên hướng dẫn</dt><dd>ThS. Nguyễn Đức Thịnh</dd>
-      <dt>Đơn vị công tác</dt><dd>Khoa Công nghệ Thông tin 2</dd>
-      <dt>Giảng viên phản biện</dt><dd>ThS. Lý Tuấn Anh</dd>
-      <dt>Sinh viên</dt><dd>Đậu Văn Đăng Khoa<small>N22DCCN040</small><br>Hồ Công Toản<small>N22DCCN086</small><br>Nguyễn Tấn Khoa<small>N22DCCN042</small></dd>
-      <dt>Lớp · Nhóm</dt><dd>D22CQCNPM01-N · C27</dd>
+      <dt class="in" style="--d:1s">Giảng viên hướng dẫn</dt><dd class="in" style="--d:1.05s">ThS. Nguyễn Đức Thịnh</dd>
+      <dt class="in" style="--d:1.1s">Đơn vị công tác</dt><dd class="in" style="--d:1.15s">Khoa Công nghệ Thông tin 2</dd>
+      <dt class="in" style="--d:1.2s">Giảng viên phản biện</dt><dd class="in" style="--d:1.25s">ThS. Lý Tuấn Anh</dd>
+      <dt class="in" style="--d:1.3s">Sinh viên</dt><dd class="in" style="--d:1.35s">Đậu Văn Đăng Khoa<small>N22DCCN040</small><br>Hồ Công Toản<small>N22DCCN086</small><br>Nguyễn Tấn Khoa<small>N22DCCN042</small></dd>
+      <dt class="in" style="--d:1.4s">Lớp · Nhóm</dt><dd class="in" style="--d:1.45s">D22CQCNPM01-N · C27</dd>
     </dl>
   </div>
   <div class="right">
     <div class="fan">
-      <div class="phone" style="left:24px;top:150px;transform:rotate(-7deg)"><img src="{{img:mobile/home.png|420}}" alt=""></div>
-      <div class="phone" style="left:166px;top:70px;z-index:2;--w:226px"><img src="{{img:mobile/chat-agreed-cod.png|420}}" alt=""></div>
-      <div class="phone" style="left:316px;top:170px;transform:rotate(7deg)"><img src="{{img:mobile/order-cod-door.png|420}}" alt=""></div>
+      <div class="phone deal" style="--d:.5s;left:24px;top:150px;transform:rotate(-7deg);--fx:142px;--fy:-80px;--fr:7deg"><img src="{{img:mobile/home.png|420}}" alt=""></div>
+      <div class="phone deal" style="--d:.5s;left:166px;top:70px;z-index:2;--w:226px"><img src="{{img:mobile/chat-agreed-cod.png|420}}" alt=""></div>
+      <div class="phone deal" style="--d:.5s;left:316px;top:170px;transform:rotate(7deg);--fx:-150px;--fy:-100px;--fr:-7deg"><img src="{{img:mobile/order-cod-door.png|420}}" alt=""></div>
     </div>
   </div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 02 · Nội dung -->
@@ -164,7 +432,6 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:agenda}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 03 · Bối cảnh -->
@@ -175,7 +442,6 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:context}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 04 · Khảo sát -->
@@ -185,17 +451,16 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <h2 class="t">Khảo sát các nền tảng hiện có</h2>
   <div class="body">
     <table class="cmp">
-      <thead><tr><th></th><th>Chợ Tốt</th><th>Facebook</th><th>Shopee</th><th class="us">Đề tài</th></tr></thead>
+      <thead><tr class="in" style="--d:.1s"><th></th><th>Chợ Tốt</th><th>Facebook</th><th>Shopee</th><th class="us">Đề tài</th></tr></thead>
       <tbody>
-        <tr><th>Đăng tin, trả giá</th><td>Nhanh, tự do</td><td>Nhanh, tự do</td><td class="no">Giá niêm yết, không trả giá</td><td class="us">Nhanh, tự do</td></tr>
-        <tr><th>Giao nhận</th><td class="no">Hai bên tự xử lý</td><td class="no">Hai bên tự xử lý</td><td>Tích hợp vận chuyển</td><td class="us">Tích hợp vận chuyển</td></tr>
-        <tr><th>Nền tảng giữ tiền</th><td class="no">Không</td><td class="no">Không</td><td>Có, cần giấy phép</td><td class="us">Không</td></tr>
+        <tr class="in" style="--d:0.40s"><th>Đăng tin, trả giá</th><td>Nhanh, tự do</td><td>Nhanh, tự do</td><td class="no">Giá niêm yết, không trả giá</td><td class="us">Nhanh, tự do</td></tr>
+        <tr class="in" style="--d:0.65s"><th>Giao nhận</th><td class="no">Hai bên tự xử lý</td><td class="no">Hai bên tự xử lý</td><td>Tích hợp vận chuyển</td><td class="us">Tích hợp vận chuyển</td></tr>
+        <tr class="in" style="--d:0.90s"><th>Nền tảng giữ tiền</th><td class="no">Không</td><td class="no">Không</td><td>Có, cần giấy phép</td><td class="us">Không</td></tr>
       </tbody>
     </table>
   </div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 05 · Yêu cầu -->
@@ -206,7 +471,6 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:requirements}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 06 · Luồng COD -->
@@ -217,7 +481,6 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:cod}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 07 · Trạng thái đơn -->
@@ -228,7 +491,6 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:orders}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 08 · Kiến trúc tổng thể -->
@@ -239,7 +501,6 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body" style="justify-content:center">{{fig:kien-truc}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 09 · AI harness -->
@@ -250,7 +511,6 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:harness}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 10 · Phân quyền và phê duyệt -->
@@ -261,7 +521,6 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:agent}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 <!-- 11 · AI cho người dùng -->
@@ -270,16 +529,30 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   {{phase:4}}
   <h2 class="t">Các chức năng AI cho người dùng</h2>
   <div class="body trio">
-    <figure><div class="phone"><img src="{{img:mobile/sell-video-filled.png|500}}" alt="Tin đăng do AI điền"></div><figcaption><b>Điền tin từ ảnh, video</b><span>người bán kiểm tra rồi mới đăng</span></figcaption></figure>
-    <figure><div class="phone"><img src="{{img:mobile/search-typing.png|500}}" alt="Tìm bằng câu tự nhiên"></div><figcaption><b>Tìm bằng câu, bằng ảnh</b><span>BM25, vector, hợp nhất bằng RRF</span></figcaption></figure>
-    <figure><div class="phone"><img src="{{img:mobile/chat-scam.png|500}}" alt="Cảnh báo lừa đảo trong trò chuyện"></div><figcaption><b>Cảnh báo lừa đảo</b><span>chỉ người có nguy cơ thấy</span></figcaption></figure>
+    <figure class="in" style="--d:0.15s"><div class="phone" data-spot=".02,.36,.955,.33"><img src="{{img:mobile/sell-video-filled.png|500}}" alt="Tin đăng do AI điền"></div><figcaption><b>Điền tin từ ảnh, video</b><span>người bán kiểm tra rồi mới đăng</span></figcaption></figure>
+    <figure class="in" style="--d:0.40s"><div class="phone" data-spot=".03,0,.96,.33"><img src="{{img:mobile/search-typing.png|500}}" alt="Tìm bằng câu tự nhiên"></div><figcaption><b>Tìm bằng câu, bằng ảnh</b><span>BM25, vector, hợp nhất bằng RRF</span></figcaption></figure>
+    <figure class="in" style="--d:0.65s"><div class="phone" data-spot=".015,.03,.975,.13"><img src="{{img:mobile/chat-scam.png|500}}" alt="Cảnh báo lừa đảo trong trò chuyện"></div><figcaption><b>Cảnh báo lừa đảo</b><span>chỉ người có nguy cơ thấy</span></figcaption></figure>
   </div>
+  <!-- each click zooms one screen's key spot, the next click puts it back -->
+  <span class="fragment zstep" data-zoom="1"></span><span class="fragment zstep" data-zoom=""></span>
+  <span class="fragment zstep" data-zoom="2"></span><span class="fragment zstep" data-zoom=""></span>
+  <span class="fragment zstep" data-zoom="3"></span><span class="fragment zstep" data-zoom=""></span>
+  <div class="zscrim"></div><div class="zoom"><b></b><div class="zc"><img alt=""></div></div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
-<!-- 12 · Hiệu năng -->
+<!-- 12 · Kiểm thử chức năng -->
+<section>
+<div class="s">
+  {{phase:5}}
+  <h2 class="t">Kiểm thử chức năng</h2>
+  <div class="body">{{draw:testing}}</div>
+  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
+</div>
+</section>
+
+<!-- 13 · Hiệu năng -->
 <section>
 <div class="s">
   {{phase:5}}
@@ -287,10 +560,37 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:results}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
-<!-- 13 · Demo 1 -->
+<!-- 14 · Đã triển khai -->
+<section>
+<div class="s hold">
+  {{phase:6}}
+  <h2 class="t in" style="--d:.15s">Hệ thống đã triển khai</h2>
+  <div class="live">
+    <div class="main hero" style="--d:1.85s">
+      <div class="win fade" style="--d:.05s"><div class="bar"><i></i><i></i><i></i><span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><em class="type" style="--d:.9s">shopnexus.id.vn</em></span><b class="load" style="--d:.9s"></b></div><img class="shot" style="--d:1.15s" src="{{img:../../thuyet-trinh/html/evidence/live-web.png|1200}}" alt="Website shopnexus.id.vn"></div>
+      <i class="lift-scrim" style="--d:2.7s"></i>
+      <!-- the phone: lock screen, home screen, the app icon tapped, splash with a loading bar, then the app -->
+      <div class="phone lift" style="--d:2.7s"><img src="{{img:mobile/home.png|700}}" alt="Ứng dụng Android"><div class="scr os"><div class="scr wall home"><div class="sb">08:30<i></i><i></i></div><i class="ic" style="--x:12.5;--y:58;--k:0;--c:#CFE3F7"></i><i class="ic" style="--x:37.5;--y:58;--k:1;--c:#D3EFD9"></i><i class="ic" style="--x:62.5;--y:58;--k:2;--c:#E5D9F5"></i><i class="ic" style="--x:87.5;--y:58;--k:3;--c:#FCE7A8"></i><i class="ic" style="--x:12.5;--y:84;--k:4;--c:#BFE6F0"></i><b class="ic app" style="--x:37.5;--y:84;--k:5"><svg viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="#B9E7E1"/><g transform="translate(54 54) scale(1.45) translate(-54 -54)"><rect x="25" y="36.5" width="58" height="35" rx="15.5" fill="#2F3A39"/><path d="M35.8 52a5.2 5.2 0 0 1 10.4 0M61.8 52a5.2 5.2 0 0 1 10.4 0" fill="none" stroke="#97E7DB" stroke-width="3.6" stroke-linecap="round"/><path d="M48.6 58.2q5.4 4.6 10.8 0" fill="none" stroke="#97E7DB" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="34.6" cy="60.4" rx="3.7" ry="2.3" fill="#F7B8A6"/><ellipse cx="73.4" cy="60.4" rx="3.7" ry="2.3" fill="#F7B8A6"/></g></svg><span>ShopNexus</span></b><i class="ic" style="--x:62.5;--y:84;--k:6;--c:#DDE3EA"></i><i class="ic" style="--x:87.5;--y:84;--k:7;--c:#C9D8F5"></i><i class="ic" style="--x:12.5;--y:110;--k:8;--c:#E8F4C8"></i><i class="ic" style="--x:37.5;--y:110;--k:9;--c:#F7F6F2"></i><i class="ic" style="--x:62.5;--y:110;--k:10;--c:#EFE3F7"></i><i class="ic" style="--x:87.5;--y:110;--k:11;--c:#D3EFD9"></i><div class="dock"><i class="ic" style="--x:11.25;--k:12;--c:#D3EFD9"></i><i class="ic" style="--x:33.75;--k:13;--c:#CFE3F7"></i><i class="ic" style="--x:56.25;--k:14;--c:#F7F6F2"></i><i class="ic" style="--x:78.75;--k:15;--c:#FCE7A8"></i></div></div><div class="scr wall lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div class="clock">08:30</div><div class="hint">Vuốt lên để mở khóa</div><i class="handle"></i></div><div class="scr splash"><span class="mark"><svg viewBox="0 0 108 108"><g transform="translate(54 54) scale(1.15) translate(-54 -54)"><rect x="25" y="36.5" width="58" height="35" rx="15.5" fill="#2F3A39"/><path d="M35.8 52a5.2 5.2 0 0 1 10.4 0M61.8 52a5.2 5.2 0 0 1 10.4 0" fill="none" stroke="#97E7DB" stroke-width="3.6" stroke-linecap="round"/><path d="M48.6 58.2q5.4 4.6 10.8 0" fill="none" stroke="#97E7DB" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="34.6" cy="60.4" rx="3.7" ry="2.3" fill="#F7B8A6"/><ellipse cx="73.4" cy="60.4" rx="3.7" ry="2.3" fill="#F7B8A6"/></g></svg></span><span class="prog"><i></i></span></div><i class="swipe"></i><i class="touch"></i></div></div>
+    </div>
+    <div class="side">
+      <div class="in" style="--d:8.7s"><div class="win"><div class="bar"><i></i><i></i><i></i><span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>grafana.shopnexus.id.vn<u class="pulse"></u></span></div><img class="shot" style="--d:8.85s" src="{{img:../../thuyet-trinh/html/evidence/live-grafana.png|1000}}" alt="Grafana: các địa chỉ đều hoạt động"></div>
+        <div class="cap"><span class="ico"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>Giám sát</div></div>
+      <div class="in" style="--d:8.95s"><div class="win"><div class="bar"><i></i><i></i><i></i><span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>argocd.shopnexus.id.vn</span></div><img class="shot" style="--d:9.1s" src="{{img:../../thuyet-trinh/html/evidence/live-argo.png|1000}}" alt="Argo CD: Healthy, Synced"></div>
+        <div class="cap"><span class="ico spin" style="--d:9.25s"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span>Triển khai tự động</div></div>
+    </div>
+    <div class="chips"><div class="in" style="--d:9.3s"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg></span><span><b>Website</b><small>shopnexus.id.vn</small></span></div><div class="in" style="--d:9.39s"><span class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span><span><b>Ứng dụng Android</b><small>api.shopnexus.id.vn</small></span></div><div class="in" style="--d:9.48s"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span><span><b>Trang điều hành</b><small>console.shopnexus.id.vn</small></span></div><div class="in" style="--d:9.57s"><span class="ico"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span><b>Tài liệu kỹ thuật</b><small>docs.shopnexus.id.vn</small></span></div></div>
+  </div>
+  <!-- the address waits large in its own bar; the click sends it into the browser and runs the rest -->
+  <div class="mega-deco"><i class="ring"></i><i class="ring r2"></i><div class="pill"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><u class="live"></u></div></div>
+  <div class="mega" data-to=".main .type">shopnexus.id.vn</div>
+  <span class="fragment go-step"></span>
+  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
+</div>
+</section>
+
+<!-- 15 · Demo 1 -->
 <section>
 <div class="s dark">
   {{phase:6}}
@@ -298,10 +598,9 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="vid">{{video:demo-1}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
-<!-- 14 · Demo 2 -->
+<!-- 16 · Demo 2 -->
 <section>
 <div class="s dark">
   {{phase:6}}
@@ -309,10 +608,9 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="vid">{{video:demo-2}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
-<!-- 15 · Kết luận -->
+<!-- 17 · Kết luận -->
 <section>
 <div class="s">
   {{phase:7}}
@@ -320,31 +618,26 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   <div class="body">{{draw:conclusion}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
-<!-- 16 · Cảm ơn -->
+<!-- 18 · Cảm ơn -->
 <section>
 <div class="s dark" style="justify-content:center">
   <div class="fan" style="left:auto;width:520px;right:0">
-    <div class="phone" style="left:40px;top:160px;transform:rotate(-7deg);--w:214px"><img src="{{img:mobile/results.png|420}}" alt=""></div>
-    <div class="phone" style="left:180px;top:80px;z-index:2;--w:226px"><img src="{{img:mobile/rep.png|420}}" alt=""></div>
-    <div class="phone" style="left:330px;top:180px;transform:rotate(7deg);--w:214px"><img src="{{img:mobile/inbox-scam.png|420}}" alt=""></div>
+    <div class="phone deal float" style="--d:.6s;left:40px;top:160px;transform:rotate(-7deg);--w:214px;--fx:140px;--fy:-80px;--fr:7deg;--b:.4s"><img src="{{img:mobile/results.png|420}}" alt=""></div>
+    <div class="phone deal float" style="--d:.6s;left:180px;top:80px;z-index:2;--w:226px"><img src="{{img:mobile/rep.png|420}}" alt=""></div>
+    <div class="phone deal float" style="--d:.6s;left:330px;top:180px;transform:rotate(7deg);--w:214px;--fx:-150px;--fy:-100px;--fr:-7deg;--b:1.1s"><img src="{{img:mobile/inbox-scam.png|420}}" alt=""></div>
   </div>
-  <div class="kicker">Nhóm C27 · Đồ án tốt nghiệp 2026</div>
-  <h2 style="font-size:64px;font-weight:600;letter-spacing:-.025em;line-height:1.1;color:#fff;margin-top:18px">Cảm ơn quý thầy cô<br>đã lắng nghe</h2>
-  <p style="margin-top:22px;font-size:30px;color:var(--on-deep-2);font-family:'Patrick Hand',cursive">Nhóm xin sẵn sàng nhận câu hỏi.</p>
+  <div class="kicker in" style="--d:.1s">Nhóm C27 · Đồ án tốt nghiệp 2026</div>
+  <h2 style="font-size:64px;font-weight:600;letter-spacing:-.025em;line-height:1.1;color:#fff;margin-top:18px"><span class="w" style="--i:0">Cảm</span> <span class="w" style="--i:1">ơn</span> <span class="w" style="--i:2">quý</span> <span class="w" style="--i:3">thầy</span> <span class="w" style="--i:4">cô</span><br><span class="w" style="--i:5">đã</span> <span class="w" style="--i:6">lắng</span> <span class="w" style="--i:7">nghe</span></h2>
+  <p class="wipe" style="--d:1.05s;margin-top:22px;font-size:30px;color:var(--on-deep-2);font-family:'Patrick Hand',cursive">Nhóm xin sẵn sàng nhận câu hỏi.</p>
   <div class="foot"><span>Đậu Văn Đăng Khoa · Hồ Công Toản · Nguyễn Tấn Khoa</span><span>{{pg}}</span></div>
 </div>
-<aside class="notes">{{notes}}</aside>
 </section>
 
 </div></div>
 <script>
 //{{reveal-js}}
-</script>
-<script>
-//{{notes-js}}
 </script>
 <script>
 //{{rough-js}}
@@ -363,7 +656,7 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
   function sketch(svg) {
     var rc = rough.svg(svg), i = 0, base = +svg.dataset.seed || 7;
     svg.querySelectorAll('rect,circle,ellipse,line,path,polygon,polyline').forEach(function (el) {
-      if (el.closest('defs,marker,text')) return;
+      if (el.closest('defs,marker,text,.tok')) return;
       var a = function (n) { return el.getAttribute(n); };
       var num = function (n) { return parseFloat(a(n) || 0); };
       var fill = a('fill'), dash = a('stroke-dasharray');
@@ -388,8 +681,16 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
         n = t === 'polygon' ? rc.polygon(pts, o) : rc.linearPath(pts, o);
       }
       el.parentNode.insertBefore(n, el);
+      // Tag each stroke so it can draw itself (pathLength 1 makes the dash maths length-free);
+      // fills and dashed lines fade in instead.
+      n.querySelectorAll('path').forEach(function (p) {
+        var s = p.getAttribute('stroke'), f = p.getAttribute('fill'), dashed = p.getAttribute('stroke-dasharray');
+        if (s && s !== 'none' && !dashed) { p.setAttribute('pathLength', '1'); p.classList.add('ln'); }
+        else if ((f && f !== 'none') || dashed) p.classList.add('fl');
+      });
+      if (el.dataset.head) n.classList.add('hd');
       // Keep a line that carries an arrow marker: hide its stroke, keep the head.
-      if (a('marker-end') || a('marker-start')) el.setAttribute('stroke-opacity', '0');
+      if (a('marker-end') || a('marker-start')) { el.setAttribute('stroke-opacity', '0'); el.classList.add('mk'); }
       else el.remove();
     });
   }
@@ -406,8 +707,8 @@ function deckVideo(id) {
     if (Reveal.isReady() && Reveal.getCurrentSlide().contains(v)) v.play().catch(function () {});
   });
 }
-// No player bar over the captions. Keys on a demo slide: P play/pause, 1-9 jump to a step,
-// J/L back/forward 10 s (L moves to the next slide elsewhere). The thin bar under the frame seeks.
+// No player bar over the captions. Keys on a demo slide: J back 3 s, K (or P) play/pause,
+// L forward 3 s, 1-9 jump to a step. Off a demo slide J/K/L keep moving slides.
 var ICON = { play: '<svg viewBox="0 0 12 12"><path d="M3 1.5v9l7.5-4.5z"/></svg>',
              pause: '<svg viewBox="0 0 12 12"><path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z"/></svg>' };
 function mmss(t) { t = Math.floor(t || 0); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
@@ -417,8 +718,9 @@ function flash(v, content) {
   f.innerHTML = content; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
 }
 function toggleVideo() {
-  var v = curVideo(); if (!v) return;
+  var v = curVideo(); if (!v) return false;
   if (v.paused) { v.play(); flash(v, ICON.play); } else { v.pause(); flash(v, ICON.pause); }
+  return true;
 }
 function skip(dt) {
   var v = curVideo(); if (!v || !v.duration) return false;
@@ -472,16 +774,123 @@ document.querySelectorAll('video[data-b64]').forEach(function (v) {
   track.addEventListener('pointermove', function (e) { if (track.hasPointerCapture(e.pointerId)) seek(e); else showTip(at(e)); });
   track.addEventListener('pointerup', function () { track.classList.remove('drag'); });
 });
-var keys = { 80: toggleVideo, 74: function () { skip(-10) || Reveal.down(); }, 76: function () { skip(10) || Reveal.right(); } };
+var keys = { 80: toggleVideo, 74: function () { skip(-3) || Reveal.down(); }, 75: function () { toggleVideo() || Reveal.up(); }, 76: function () { skip(3) || Reveal.right(); } };
 for (var k = 1; k <= 9; k++) keys[48 + k] = jumpStep.bind(null, k);
 Reveal.initialize({
   width: 1280, height: 720, margin: 0, minScale: 0.2, maxScale: 3,
   center: false, hash: true, controls: false,
   progress: true, slideNumber: false, transition: 'fade', transitionSpeed: 'fast',
   backgroundTransition: 'none', pdfSeparateFragments: false,
-  keyboard: keys,
-  plugins: [RevealNotes]
+  keyboard: keys
 });
+// Place each .mega headline: start centred on the slide, end on its target (measured while
+// the target still sits in its opening pose), so the keyframes fly it there.
+function placeMega(slide) {
+  slide.querySelectorAll('.mega').forEach(function (m) {
+    var s = m.closest('.s'), k = Reveal.getScale(), sr = s.getBoundingClientRect();
+    var t = slide.querySelector(m.dataset.to).getBoundingClientRect();
+    var w = m.offsetWidth, h = m.offsetHeight, sc = t.height / k / h;
+    // the bar: lock on the left (134 px), live dot on the right (120 px), all centred
+    var deco = s.querySelector('.mega-deco'), bw = w + 254, bx = (s.offsetWidth - bw) / 2, sy = (s.offsetHeight - h) / 2 + 10;
+    if (deco) Object.assign(deco.style, { left: bx + 'px', top: sy - 34 + 'px', width: bw + 'px', height: h + 68 + 'px' });
+    m.style.setProperty('--sx', (deco ? bx + 134 : (s.offsetWidth - w) / 2) + 'px');
+    m.style.setProperty('--sy', sy + 'px');
+    m.style.setProperty('--k', sc);
+    m.style.setProperty('--ex', (t.left - sr.left) / k + 'px');
+    m.style.setProperty('--ey', (t.top - sr.top) / k + (t.height / k - h * sc) / 2 + 'px');
+  });
+}
+// Tokens: a .tok group travels data-path with SMIL, started from script so it runs each
+// time its slide (or its click step) is shown. data-pause keeps a looping token parked
+// at the end for that share of each lap.
+var PRINT = /print-pdf/.test(location.search);
+document.querySelectorAll('.tok').forEach(function (t) {
+  var ns = 'http://www.w3.org/2000/svg', d = t.dataset, pause = +d.pause || 0, lap = +d.dur / (1 - pause), e = 1 - pause;
+  var mk = function (tag, at) {
+    var x = document.createElementNS(ns, tag);
+    for (var k in at) x.setAttribute(k, at[k]);
+    t.appendChild(x); return x;
+  };
+  var m = mk('animateMotion', { path: d.path, begin: 'indefinite', dur: lap + 's', repeatCount: d.rep });
+  if (pause) { m.setAttribute('calcMode', 'linear'); m.setAttribute('keyPoints', '0;1;1'); m.setAttribute('keyTimes', '0;' + e + ';1'); }
+  var o = mk('animate', { attributeName: 'opacity', begin: 'indefinite', dur: lap + 's', repeatCount: d.rep,
+    values: pause ? '0;1;1;0;0' : '0;1;1;0', keyTimes: pause ? '0;' + (.1 * e) + ';' + (.85 * e) + ';' + e + ';1' : '0;.12;.85;1' });
+  t._a = [m, o];
+});
+function playTokens(root, skipSteps) {
+  if (PRINT) return;
+  root.querySelectorAll('.tok').forEach(function (t) {
+    if (skipSteps && t.closest('.fragment')) return;
+    t._a.forEach(function (a) { try { a.endElement(); } catch (err) {} a.beginElementAt(+t.dataset.at); });
+  });
+}
+// Numbers that count up to their value (data-count, data-fmt with {}, data-at seconds).
+function countUp(root) {
+  if (PRINT) return;
+  root.querySelectorAll('[data-count]').forEach(function (el) {
+    var n = +el.dataset.count, fmt = el.dataset.fmt, sp = el.querySelector('tspan') || el;
+    var t0 = performance.now() + el.dataset.at * 1000, run = {};
+    el._run = run;
+    sp.textContent = fmt.replace('{}', '0');
+    (function f(now) {
+      if (el._run !== run) return;
+      var k = Math.min(Math.max((now - t0) / 1100, 0), 1);
+      sp.textContent = fmt.replace('{}', Math.round(n * (1 - Math.pow(1 - k, 3))).toLocaleString('vi-VN'));
+      if (k < 1) requestAnimationFrame(f);
+    })(performance.now());
+  });
+}
+// Phase rail: mark it fresh when this slide opens a phase the previous one was not in.
+function railFresh(slide, prev) {
+  var r = slide.querySelector('.rail'); if (!r) return;
+  var a = r.querySelector('b.now'), b = prev && prev.querySelector('.rail b.now');
+  r.classList.remove('fresh');
+  if (a && (!b || a.textContent !== b.textContent)) { void r.offsetWidth; r.classList.add('fresh'); }
+}
+// Zoom steps: the last shown .zstep names the figure (1-based) whose data-spot is lifted.
+function zoomSync(slide) {
+  var s = slide.querySelector('.s'), z = s && s.querySelector('.zoom'); if (!z) return;
+  var shown = slide.querySelectorAll('.zstep.visible');
+  var want = shown.length ? shown[shown.length - 1].dataset.zoom : '';
+  if ((z.dataset.cur || '') === want) return;
+  var scrim = s.querySelector('.zscrim'), had = z.dataset.cur;
+  z.dataset.cur = want;
+  var ease = 'cubic-bezier(.2,0,0,1)';
+  if (had && !want) {
+    z.animate([{ transform: 'none', opacity: 1 }, { offset: .85, opacity: 1 }, { transform: z._from, opacity: 0 }], { duration: 550, easing: ease, fill: 'both' })
+      .onfinish = function () { if (!z.dataset.cur) z.style.visibility = 'hidden'; };
+    scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'both' });
+    return;
+  }
+  var fig = s.querySelectorAll('.trio figure')[+want - 1], ph = fig.querySelector('.phone'), im = ph.querySelector('img');
+  var c = ph.dataset.spot.split(',').map(Number), k = Reveal.getScale(), sr = s.getBoundingClientRect(), r = im.getBoundingClientRect();
+  var st = { x: (r.left - sr.left) / k + c[0] * r.width / k, y: (r.top - sr.top) / k + c[1] * r.height / k, w: c[2] * r.width / k, h: c[3] * r.height / k };
+  var W = 980, H = W * st.h / st.w; if (H > 440) { H = 440; W = H * st.w / st.h; }
+  var x = 640 - W / 2, y = 410 - H / 2, img = z.querySelector('img');
+  Object.assign(z.style, { left: x + 'px', top: y + 'px', width: W + 'px', height: H + 'px', visibility: 'visible' });
+  img.src = im.src;
+  Object.assign(img.style, { width: W / c[2] + 'px', left: -c[0] * W / c[2] + 'px', top: -c[1] * H / c[3] + 'px' });
+  z.querySelector('b').textContent = fig.querySelector('figcaption b').textContent;
+  z._from = 'translate(' + (st.x - x) + 'px,' + (st.y - y) + 'px) scale(' + st.w / W + ')';
+  z.animate([{ transform: z._from, opacity: 0 }, { offset: .12, opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: ease, fill: 'both' });
+  scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'both' });
+}
+// A held slide (.s.hold) runs its build once its .go-step click is shown; going back rewinds it.
+function goSync(slide, rewind) {
+  var s = slide.querySelector('.s.hold'); if (!s) return;
+  var go = !!slide.querySelector('.go-step.visible');
+  if (go === s.classList.contains('go')) return;
+  s.classList.toggle('go', go);
+  if (!go && rewind) s.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
+}
+function onShow(slide, prev) { goSync(slide, false); placeMega(slide); playTokens(slide, true); countUp(slide); railFresh(slide, prev); zoomSync(slide); }
+Reveal.on('ready', function (e) { onShow(e.currentSlide, null); });
+Reveal.on('slidechanged', function (e) { onShow(e.currentSlide, e.previousSlide); });
+Reveal.on('fragmentshown', function (e) {
+  (e.fragments || [e.fragment]).forEach(function (f) { playTokens(f, false); });
+  goSync(Reveal.getCurrentSlide(), false); zoomSync(Reveal.getCurrentSlide());
+});
+Reveal.on('fragmenthidden', function () { goSync(Reveal.getCurrentSlide(), true); zoomSync(Reveal.getCurrentSlide()); });
 </script>
 </body>
 </html>

@@ -22,6 +22,7 @@ class S:
     def __init__(self, uid: str, w: int, h: int):
         self.uid, self.w, self.h = uid, w, h
         self.parts: list[str] = []
+        self.opened = False
 
     # ---- primitives -------------------------------------------------
     def _st(self, stroke, sw, fill, fs, dash, rough, gap=None):
@@ -62,7 +63,7 @@ class S:
         p = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
         self.parts.append(f'<polygon points="{p}"' + self._st(stroke, sw, fill, fs, None, rough) + "/>")
 
-    def text(self, x, y, s, size=22, color=INK, anchor="middle", hand=True, weight=None, rotate=None):
+    def text(self, x, y, s, size=22, color=INK, anchor="middle", hand=True, weight=None, rotate=None, attrs=""):
         lines = s.split("\n")
         lh = 1.18
         first = -(len(lines) - 1) * lh / 2
@@ -72,7 +73,7 @@ class S:
         spans = "".join(f'<tspan x="{x}" dy="{first if i == 0 else lh}em">{html.escape(t)}</tspan>'
                         for i, t in enumerate(lines))
         self.parts.append(f'<text class="{fam}" x="{x}" y="{y}" font-size="{size}" fill="{color}"'
-                          f' text-anchor="{anchor}" dominant-baseline="central"{w}{rot}>{spans}</text>')
+                          f' text-anchor="{anchor}" dominant-baseline="central"{w}{rot}{attrs}>{spans}</text>')
 
     def g(self, transform):
         self.parts.append(f'<g transform="{transform}">')
@@ -86,6 +87,7 @@ class S:
         h1 = (ex - size * math.cos(a - 0.45), ey - size * math.sin(a - 0.45))
         h2 = (ex - size * math.cos(a + 0.45), ey - size * math.sin(a + 0.45))
         self.path(f"M{h1[0]:.1f},{h1[1]:.1f} L{ex:.1f},{ey:.1f} L{h2[0]:.1f},{h2[1]:.1f}", stroke=color, sw=sw)
+        self.parts[-1] = self.parts[-1].replace("<path ", '<path data-head="1" ', 1)
 
     def arrow(self, pts, color=INK, sw: float = 2, dash=None, both=False, curve=None):
         """Polyline through pts, or a quadratic curve bent through `curve`."""
@@ -250,7 +252,54 @@ class S:
         else:
             self.text(cx, cy, title, size, color)
 
+    def at(self, t, cls="in", dw=None, style=""):
+        """Start a build step: what follows shows at t seconds after the slide opens.
+        Strokes draw themselves in dw seconds (0.7 by default)."""
+        if self.opened:
+            self.parts.append("</g>")
+        extra = (f";--dw:{dw}s" if dw else "") + (f";{style}" if style else "")
+        self.parts.append(f'<g class="{cls}" style="--d:{t:.2f}s{extra}">')
+        self.opened = True
+
+    def click(self, n):
+        """A step shown on the n-th click; times inside it count from that click."""
+        if self.opened:
+            self.parts.append("</g>")
+        self.parts.append(f'<g class="fragment stp" data-fragment-index="{n}">')
+        self.opened = True
+
+    def grp(self, cls, t=None, style=""):
+        """A nested group with its own motion; close it with end()."""
+        st = (f"--d:{t:.2f}s;" if t is not None else "") + style
+        self.parts.append(f'<g class="{cls}" style="{st}">')
+
+    def ping(self, t, draw):
+        """A ring that flashes once at t, drawn by draw() (e.g. a node's outline)."""
+        self.grp("ping", t)
+        draw()
+        self.end()
+
+    def tok(self, d, t, dur, kind="dot", rep=1, pause=0.0):
+        """A token that travels path d from t for dur seconds (crisp, not redrawn by rough.js).
+        pause: share of each cycle spent waiting at the end before the next lap."""
+        shapes = {
+            "dot": f'<circle r="15" fill="{TEAL}" opacity=".18"/><circle r="8.5" fill="{TEAL}" stroke="#fff" stroke-width="3"/>',
+            "small": f'<circle r="6" fill="{TEAL}" stroke="#fff" stroke-width="2"/>',
+            "sun": f'<circle r="15" fill="{SUN}" opacity=".45"/><circle r="9" fill="{SUN}" stroke="{TEAL}" stroke-width="3"/>',
+            "parcel": f'<g transform="rotate(-6)"><rect x="-15" y="-12" width="30" height="24" rx="3" fill="{SUN}" stroke="{INK}" stroke-width="2"/>'
+                      f'<path d="M-15,-3 H15 M0,-12 V12" stroke="{INK}" stroke-width="1.6"/></g>',
+            "coin": f'<circle r="14" fill="{SUN}" stroke="{INK}" stroke-width="2"/><text y="1" font-size="17" text-anchor="middle"'
+                    f' dominant-baseline="central" fill="{INK}" font-family="Be Vietnam Pro" font-weight="700">₫</text>',
+            "cmd": f'<rect x="-17" y="-12" width="34" height="24" rx="6" fill="{INK}"/><text x="0" y="1" font-size="14" text-anchor="middle"'
+                   f' dominant-baseline="central" fill="#9BE3CF" font-family="monospace" font-weight="700">&gt;_</text>',
+        }
+        self.parts.append(f'<g class="tok" opacity="0" data-path="{d}" data-at="{t:.2f}" data-dur="{dur:.2f}"'
+                          f' data-rep="{rep}" data-pause="{pause}">{shapes[kind]}</g>')
+
     def render(self, cls="sketch") -> str:
+        if self.opened:
+            self.parts.append("</g>")
+            self.opened = False
         return (f'<svg class="{cls}" data-seed="{sum(map(ord, self.uid))}" viewBox="0 0 {self.w} {self.h}"'
                 f' xmlns="http://www.w3.org/2000/svg" role="img">' + "".join(self.parts) + "</svg>")
 
@@ -264,46 +313,71 @@ PHASES = [("01", "Khảo sát", "hệ thống tương tự"), ("02", "Phân tíc
 
 def agenda():
     # SDLC cycle: six phases clockwise on an ellipse, the last loops back to the first.
+    # Once drawn, a dot runs the whole cycle and each phase lights as it arrives.
     d = S("agenda", 1136, 470)
     cx, cy, rx, ry = 568, 235, 430, 168
     angles = [-120, -60, 0, 60, 120, 180]
     pos = [(cx + rx * math.cos(math.radians(a)), cy + ry * math.sin(math.radians(a))) for a in angles]
     w, h = 220, 92
-    for i in range(6):
-        (x1, y1), (x2, y2) = pos[i], pos[(i + 1) % 6]
+
+    def curve(i):
         a1, a2 = math.radians(angles[i] + 17), math.radians(angles[(i + 1) % 6] - 17 + (360 if i == 5 else 0))
         p1 = (cx + rx * math.cos(a1), cy + ry * math.sin(a1))
         p2 = (cx + rx * math.cos(a2), cy + ry * math.sin(a2))
         am = (a1 + a2) / 2
-        k = 1.16
-        c = (cx + rx * k * math.cos(am), cy + ry * k * math.sin(am))
+        c = (cx + rx * 1.16 * math.cos(am), cy + ry * 1.16 * math.sin(am))
+        return p1, p2, c
+
+    def link(i):
+        p1, p2, c = curve(i)
         last = i == 5
         d.arrow([p1, p2], curve=c, color=MUTED if last else INK, sw=2.2, dash="6 8" if last else None)
+
     for i, ((x, y), (n, name, sub)) in enumerate(zip(pos, PHASES)):
+        d.at(0.15 + 0.17 * i)
+        if i:
+            link(i - 1)
         d.box(x, y, w, h, fill=WHITE, fs="solid", r=14, sw=2)
         d.circle(x - w / 2 + 30, y, 19, fill=TEAL, fs="solid", stroke=TEAL)
         d.text(x - w / 2 + 30, y + 1, n, 19, WHITE, hand=False, weight=600)
         d.text(x + 18, y - 13, name, 30)
         d.text(x + 18, y + 20, sub, 19, MUTED)
+    d.at(0.15 + 0.17 * 6)
+    link(5)
+    # the lap
+    start, hop = 1.75, 0.42
+    for i in range(6):
+        p1, p2, c = curve(i)
+        t = start + hop * i
+        d.tok(f"M{p1[0]:.1f},{p1[1]:.1f} Q{c[0]:.1f},{c[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}", t, hop - 0.04)
+        x, y = pos[(i + 1) % 6]
+        d.ping(t + hop - 0.06, lambda x=x, y=y: d.box(x, y, w + 6, h + 6, stroke=TEAL, sw=3.2, r=16))
     return d.render()
+
 
 
 def context():
     # On classifieds only listing and chat are on the platform; shipping is done by hand outside it.
-    d = S("ctx", 1136, 390)
+    # Steps on the platform land neatly; the ones outside drop in crooked.
+    d = S("ctx", 1136, 345)
+    d.at(0.1)
     d.rect(20, 110, 450, 220, r=18, stroke=TEAL, sw=2.2)
     d.text(245, 84, "Trên nền tảng", 26, TEAL)
+    d.at(0.8)
     d.rect(490, 110, 626, 220, r=18, stroke=MUTED, sw=2, dash="9 8")
     d.text(803, 84, "Ngoài nền tảng, người dùng tự làm", 26, MUTED)
     steps = [(130, "Đăng tin", MINT2), (360, "Trò chuyện,\nchốt giá", MINT2),
              (595, "Tạo đơn vận chuyển\ntrên ứng dụng hãng", GREY2), (803, "Gửi mã vận đơn\nqua tin nhắn", GREY2),
              (1011, "Tự theo dõi đơn", GREY2)]
+    tilt = [0, 0, -7, 6, -5]
     for k, (x, label, fill) in enumerate(steps):
+        out = k >= 2
+        d.at(0.3 + 0.22 * k + (0.4 if out else 0), "in drop" if out else "in", style=f"--r:{tilt[k]}deg")
+        if k:
+            d.arrow([(steps[k - 1][0] + 97, 220), (x - 97, 220)], color=MUTED if out else INK, dash="5 7" if out else None)
         d.node(x, 220, 190, 120, label, fill=fill, size=24)
-        if k < len(steps) - 1:
-            d.arrow([(x + 97, 220), (steps[k + 1][0] - 97, 220)])
-    d.text(568, 362, "Giá đã chốt, vận đơn và tiền thu hộ không được ghi nhận ở cùng một nơi", 24, INK)
     return d.render()
+
 
 def actors():
     d = S("act", 1136, 520)
@@ -334,50 +408,92 @@ def actors():
 
 
 def cod():
+    # All four parties show at once; each click adds one step of the deal.
     d = S("cod", 1136, 520)
+    d.at(0.1)
     d.phone(568, 72, 1.05)
     d.text(568, 140, "Hệ thống", 26)
+    d.at(0.25)
     d.person(150, 300, 1.25, "Người bán", size=28)
     d.parcel(250, 330, 1.1)
+    d.at(0.35)
     d.person(990, 300, 1.25, "Người mua", size=28)
+    d.at(0.45)
     d.truck(568, 436, 1.25)
     d.text(568, 500, "Hãng vận chuyển", 26)
+    sysring = lambda: d.box(568, 72, 78, 118, stroke=TEAL, sw=3.2, r=14)
+    # 1 · the buyer orders with COD
+    d.click(0)
     d.arrow([(925, 215), (616, 72)], curve=(800, 90))
     d.text(836, 175, "① mua hàng\n(yêu cầu COD)", 24, anchor="end")
+    d.tok("M925,215 Q800,90 616,72", 0.05, 0.6)
+    d.ping(0.65, sysring)
+    # 2 · the seller accepts; the waybill opens on the seller's own carrier account
+    d.click(1)
     d.arrow([(205, 215), (520, 72)], curve=(330, 90))
     d.text(300, 175, "② chấp nhận đơn\n(tạo vận đơn)", 24, anchor="start")
+    d.tok("M205,215 Q330,90 520,72", 0.05, 0.6)
+    d.ping(0.65, sysring)
+    d.grp("sub", 0.75)
     d.arrow([(568, 170), (568, 380)], color=MUTED)
     d.text(584, 270, "vận đơn trên tài khoản\nhãng của người bán", 20, MUTED, anchor="start")
+    d.end()
+    d.tok("M568,170 L568,380", 0.8, 0.55, "small")
+    # 3 · the carrier picks the parcel up
+    d.click(2)
     d.arrow([(290, 350), (480, 412)], curve=(370, 400))
     d.text(330, 440, "③ lấy hàng", 24, anchor="end")
+    d.tok("M250,330 L290,350 Q370,400 480,412", 0.1, 0.75, "parcel")
+    d.ping(0.85, lambda: d.box(568, 430, 180, 92, stroke=TEAL, sw=3.2, r=14))
+    # 4 · delivery, the buyer checks and pays the driver
+    d.click(3)
     d.arrow([(660, 412), (915, 300)], color=TEAL, sw=3, curve=(820, 410))
     d.text(790, 470, "④ giao hàng,\nthu tiền COD", 24, TEAL, anchor="start")
+    d.tok("M660,412 Q820,410 915,300", 0.1, 0.8, "parcel")
+    d.ping(0.9, lambda: d.box(990, 290, 120, 170, stroke=TEAL, sw=3.2, r=18))
+    d.tok("M915,300 Q820,410 660,412", 1.1, 0.75, "coin")
     return d.render()
+
 
 
 def orders():
+    # A dot walks the happy path and lights each state; the clock runs out its 3 days.
     d = S("ord", 1136, 490)
+    d.at(0.1)
     d.circle(40, 190, 9, fill=INK, fs="solid")
-    d.node(200, 190, 210, 64, "Chờ tạo đơn", r=32)
-    d.node(540, 190, 190, 64, "Đang giao", fill=MINT, fs="hachure", r=32)
-    d.node(910, 80, 210, 64, "Hoàn tất", fill=TEAL, color=WHITE, r=32)
-    d.node(910, 300, 230, 64, "Giao không thành", r=32)
-    d.node(540, 410, 170, 58, "Đã hủy", fill=GREY2, r=29, dash="6 6")
     d.arrow([(50, 190), (95, 190)])
+    d.node(200, 190, 210, 64, "Chờ tạo đơn", r=32)
+    d.tok("M40,190 L95,190", 0.15, 0.35)
+    d.ping(0.5, lambda: d.box(200, 190, 222, 76, stroke=TEAL, sw=3.2, r=38))
+    d.at(0.6)
     d.arrow([(305, 190), (445, 190)])
     d.text(375, 160, "gửi hàng", 24)
-    d.clock(345, 226, 13)
+    d.circle(345, 226, 13, fill=WHITE, fs="solid")
+    d.grp("tick", 0.6, "transform-origin:345px 226px")
+    d.line(345, 226, 345, 226 - 13 * 0.65, sw=1.6)
+    d.line(345, 226, 345 + 13 * 0.5, 226 + 13 * 0.15, sw=1.6)
+    d.end()
     d.text(366, 227, "3 ngày", 22, MUTED, "start")
+    d.node(540, 190, 190, 64, "Đang giao", fill=MINT, fs="hachure", r=32)
+    d.tok("M305,190 L445,190", 0.65, 0.55)
+    d.ping(1.2, lambda: d.box(540, 190, 202, 76, stroke=TEAL, sw=3.2, r=38))
+    d.at(1.25)
     d.arrow([(630, 172), (805, 92)])
     d.text(700, 108, "người mua nhận", 24, anchor="end")
     d.text(760, 150, "hoặc tự động sau 3 ngày", 20, MUTED, "start")
+    d.node(910, 80, 210, 64, "Hoàn tất", fill=TEAL, color=WHITE, r=32)
+    d.tok("M630,172 L805,92", 1.3, 0.5)
+    d.ping(1.85, lambda: d.box(910, 80, 226, 80, stroke=TEAL, sw=3.4, r=40))
+    d.at(1.75)
     d.arrow([(630, 208), (795, 290)])
     d.text(722, 222, "từ chối, thất lạc", 24, anchor="start")
+    d.node(910, 300, 230, 64, "Giao không thành", r=32)
+    d.at(2.05)
     d.arrow([(200, 222), (200, 410), (455, 410)], color=MUTED, dash="6 6")
     d.text(215, 330, "hủy, quá hạn", 22, MUTED, "start")
-    d.arrow([(540, 222), (540, 381)], color=MUTED, dash="6 6")
-    d.text(556, 300, "hãng không lấy", 22, MUTED, "start")
+    d.node(540, 410, 170, 58, "Đã hủy", fill=GREY2, r=29, dash="6 6")
     return d.render()
+
 
 
 def coordination():
@@ -521,27 +637,47 @@ def scam():
 
 
 def agent():
+    # The request types itself, the command carries the staff's rights, a write waits for approval.
     d = S("agt", 1136, 500)
+    d.at(0.1)
     d.person(110, 300, 1.25, "Nhân viên", size=26)
+    d.at(0.35, "in typing")
     d.bubble(260, 120, 360, 56, "Kiểm tra nội dung tin đăng này", "left", fill=MINT2, size=22)
+    d.at(1.0)
     d.rect(370, 200, 250, 200, r=18, fill=None, dash="9 7", stroke=MUTED, sw=2)
     d.text(495, 226, "sandbox", 22, MUTED)
+    d.grp("bob", style="--p:1.7s")
     d.robot(495, 310, 1.4)
+    d.end()
+    d.at(1.35)
     d.arrow([(625, 300), (735, 300)])
     d.text(680, 274, "mỗi lệnh", 22, MUTED)
     d.server(810, 300, 1.0)
+    d.grp("snap", 1.85)
     d.lock(860, 250, 0.9)
+    d.end()
     d.text(740, 214, "quyền của agent\nvà của nhân viên", 21)
+    d.tok("M560,300 L735,300", 1.4, 0.5, "cmd")
+    d.at(1.85)
     d.arrow([(860, 300), (958, 300)])
     d.db(1020, 300, 70, 54)
     d.text(1020, 368, "dữ liệu", 22)
+    d.tok("M860,300 L958,300", 1.9, 0.4, "small")
+    d.ping(2.3, lambda: d.box(1020, 304, 96, 92, stroke=TEAL, sw=3, r=14))
+    d.at(2.3)
+    d.arrow([(790, 345), (705, 440)], curve=(770, 430))
     d.rect(370, 420, 330, 70, r=12, fill=SUN, fs="solid")
     d.text(445, 455, "Ẩn tin?", 26)
+    d.grp("press", style="transform-origin:565px 455px;--p:3.1s")
     d.chip(565, 455, "Duyệt", fill=TEAL, color=WHITE, stroke=TEAL, size=20)
+    d.end()
     d.chip(650, 455, "Từ chối", fill=WHITE, size=20)
-    d.arrow([(790, 345), (705, 440)], curve=(770, 430))
+    d.ping(3.2, lambda: d.box(565, 455, 96, 48, stroke=TEAL, sw=3, r=24))
+    d.at(3.35)
     d.arrow([(366, 455), (170, 380)], curve=(220, 460))
+    d.tok("M366,455 Q220,460 170,380", 3.4, 0.55, "sun")
     return d.render()
+
 
 
 def chotot():
@@ -582,29 +718,61 @@ def chotot():
 
 def harness():
     # The general shape of a harness: a loop around the model, commands run in a sandbox,
-    # tool calls handed back to the server.
+    # tool calls handed back to the server. Once drawn, a question runs the loop twice.
     d = S("hrn", 1136, 480)
+    d.at(0.1)
     d.person(56, 250, 0.9, "Nhân viên", size=22)
     d.arrow([(92, 240), (118, 240)])
     d.node(220, 240, 190, 100, "Máy chủ", "dữ liệu, quyền", size=28)
+    d.at(0.35)
     d.rect(370, 20, 520, 440, r=18, fill=MINT2, fs="solid", sw=2)
     d.text(392, 52, "AI harness den", 28, anchor="start")
     top, left, right = (630, 130), (500, 330), (760, 330)
+    d.at(0.6)
+    d.arrow([(315, 200), (400, 130), (518, 130)])
+    d.text(296, 140, "câu hỏi", 20, MUTED)
     d.node(*top, 220, 76, "Gọi mô hình", fill=WHITE, size=26)
-    d.node(*left, 210, 86, "Chạy lệnh", "trong sandbox", fill=WHITE, size=26)
-    d.node(*right, 210, 86, "Đọc kết quả", fill=WHITE, size=26)
+    d.at(0.85)
     d.arrow([(540, 170), (480, 284)], curve=(480, 200))
+    d.node(*left, 210, 86, "Chạy lệnh", "trong sandbox", fill=WHITE, size=26)
+    d.at(1.05)
     d.arrow([(608, 330), (652, 330)])
+    d.node(*right, 210, 86, "Đọc kết quả", fill=WHITE, size=26)
+    d.at(1.25)
     d.arrow([(780, 284), (720, 170)], curve=(780, 200))
     d.text(630, 245, "lặp đến khi\ncó câu trả lời", 21, MUTED)
     d.text(630, 425, "ngữ cảnh: chỉ dẫn, lịch sử, danh sách công cụ", 20, MUTED)
+    d.at(1.55)
     d.arrow([(392, 340), (320, 340), (250, 292)], both=True)
     d.text(220, 380, "lời gọi công cụ,\nmáy chủ thực hiện", 20, MUTED)
-    d.arrow([(315, 200), (400, 130), (518, 130)])
-    d.text(296, 140, "câu hỏi", 20, MUTED)
+    d.at(1.8)
     d.node(1025, 130, 200, 90, "Mô hình AI", "qua cổng Bifrost", fill=WHITE, size=26)
     d.arrow([(742, 130), (923, 130)], both=True)
+    # the run
+    ring = {"top": lambda: d.box(*top, 232, 88, stroke=TEAL, sw=3.2, r=14),
+            "left": lambda: d.box(*left, 222, 98, stroke=TEAL, sw=3.2, r=14),
+            "right": lambda: d.box(*right, 222, 98, stroke=TEAL, sw=3.2, r=14),
+            "llm": lambda: d.box(1025, 130, 212, 102, stroke=TEAL, sw=3.2, r=14),
+            "srv": lambda: d.box(220, 240, 202, 112, stroke=TEAL, sw=3.2, r=14)}
+    T = 2.5
+    d.tok("M315,200 L400,130 L518,130", T, 0.5)
+    d.ping(T + 0.5, ring["top"])
+    for k in range(2):
+        b = T + 0.55 + k * 1.2
+        d.tok("M742,130 L923,130", b, 0.25)
+        d.ping(b + 0.25, ring["llm"])
+        d.tok("M923,130 L742,130", b + 0.3, 0.25)
+        d.tok("M540,170 Q480,200 480,284", b + 0.55, 0.25)
+        d.ping(b + 0.8, ring["left"])
+        d.tok("M608,330 L652,330", b + 0.82, 0.12)
+        d.ping(b + 0.94, ring["right"])
+        d.tok("M780,284 Q780,200 720,170", b + 0.96, 0.22)
+        d.ping(b + 1.18, ring["top"])
+    end = T + 0.55 + 2 * 1.2
+    d.tok("M518,130 L400,130 L315,200", end, 0.5, "sun")
+    d.ping(end + 0.5, ring["srv"])
     return d.render()
+
 
 
 def sandbox():
@@ -694,6 +862,7 @@ def harness_eval():
 
 def results():
     # k6 capacity runs, 19/12/2026: 3500-5000 from one run, 5500 from the next; p95 per step hold.
+    # The line draws itself; each step pops as the pen reaches it, the last one breaks the target.
     d = S("res", 1136, 510)
     ccu = [3500, 4000, 4500, 5000, 5500]
     p95 = [9, 39, 13, 18, 207]  # listing screen, the first to miss its target
@@ -705,11 +874,19 @@ def results():
 
     X = lambda c: x0 + (c - lo) / (hi - lo) * (x1 - x0)
     Y = lambda v: bot - min(v, ymax) / ymax * (bot - top)
+    pts = [(X(c), Y(v)) for c, v in zip(ccu, p95)]
+    seg = [math.dist(a, b) for a, b in zip(pts, pts[1:])]
+    run = [sum(seg[:i]) / sum(seg) for i in range(len(pts))]
+    t0, dw = 0.75, 1.5
+    over = t0 + dw + 0.1
+    d.at(0.1)
     d.text(568, 22, "Đạt mọi ngưỡng đến 5.000 người dùng đồng thời, không có yêu cầu lỗi", 26)
     d.text((x0 + x1) / 2, top - 42, "Độ trễ p95 khi mở tin đăng", 24, INK)
     d.text(x0 - 66, (top + bot) / 2, "Độ trễ p95 (ms)", 20, MUTED, rotate=-90)
     # past the last step that met every target
+    d.at(over)
     d.rect(X(peak), top - 10, X(hi) - X(peak), bot - top + 10, r=0, stroke="none", fill=GREY2, fs="solid")
+    d.at(0.3)
     for t in [0, 100, 200, 300]:
         d.line(x0, Y(t), x1, Y(t), stroke=GREY, sw=1, rough=0.3)
         d.text(x0 - 12, Y(t), vn(t), 18, MUTED, anchor="end")
@@ -719,40 +896,59 @@ def results():
     d.text((x0 + x1) / 2, bot + 56, "Số người dùng đồng thời", 20, MUTED)
     d.line(x0, Y(limit), x1, Y(limit), stroke=INK, sw=1.6, dash="7 7", rough=0.3)
     d.text(x0 + 8, Y(limit) - 16, f"ngưỡng {limit} ms", 18, anchor="start")
-    pts = [(X(c), Y(v)) for c, v in zip(ccu, p95)]
+    d.at(t0, dw=dw, style="--ease:linear")
     d.path("M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts), stroke=TEAL, sw=2.6, rough=0.5)
-    for (x, y), c, v in zip(pts, ccu, p95):
+    for (x, y), c, v, f in zip(pts, ccu, p95, run):
+        t = t0 + dw * f
+        d.at(t, "popin")
         d.circle(x, y, 7, stroke=TEAL, fill=SUN if c == peak else WHITE, fs="solid", sw=2.2, rough=0.4)
         if c >= peak:
             d.text(x - 10, y - 22, f"{v} ms", 19, anchor="end")
+        if c == peak:
+            d.ping(t + 0.1, lambda x=x, y=y: d.circle(x, y, 16, stroke=TEAL, sw=3))
+        if c > peak:
+            d.ping(t + 0.1, lambda x=x, y=y: d.circle(x, y, 18, stroke=INK, sw=3))
+    d.at(over + 0.1)
     d.text((X(peak) + x1) / 2, bot - 18, "vượt ngưỡng", 18, MUTED)
     # load at the peak step and the test environment, dev stack data on 19/12/2026
-    tiles = [("Tải ở 5.000 người", "1.060 yêu cầu/giây"), ("Dữ liệu", "109.869 tin đăng"),
-             ("Phần cứng, 1 máy", "8 nhân, 32 GB RAM")]
+    tiles = [("Tải ở 5.000 người", "1.060 yêu cầu/giây", 1060, "{} yêu cầu/giây"),
+             ("Dữ liệu", "109.869 tin đăng", 109869, "{} tin đăng"),
+             ("Phần cứng, 1 máy", "8 nhân, 32 GB RAM", None, None)]
     x, w, h, gap = 790, 340, 122, 22
-    for i, (label, value) in enumerate(tiles):
+    for i, (label, value, n, fmt) in enumerate(tiles):
+        t = over + 0.25 + 0.15 * i
+        d.at(t, "in slide")
         y = 80 + i * (h + gap)
         d.rect(x, y, w, h, fill=WHITE, fs="solid", r=10, sw=1.4, rough=0.5)
         d.text(x + 24, y + 30, label, 20, MUTED, anchor="start")
-        d.text(x + 24, y + 78, value, 28, anchor="start")
+        attrs = f' data-count="{n}" data-fmt="{fmt}" data-at="{t + 0.2:.2f}"' if n else ""
+        d.text(x + 24, y + 78, value, 28, anchor="start", attrs=attrs)
     return d.render()
 
+
 def conclusion():
+    # Three notes slap onto the board, then each point is written on its note.
     d = S("end", 1136, 500)
     cols = [(196, MINT2, -1.5, "Kết luận", ["Nền tảng C2C\ngiao dịch COD", "AI harness có sandbox\nvà phê duyệt", "5.000 người dùng\nđồng thời"]),
             (568, WHITE, 1, "Hạn chế", ["Hãng vận chuyển\ncòn giả lập", "Chi phí AI\ncòn cao", "Chạy trên\nmột máy chủ"]),
             (940, SUN, -1, "Đề xuất", ["Kết nối thật\nGHN, GHTK", "Tự finetune\nmột mô hình SLM riêng", "Mở rộng ra\nnhiều máy chủ"])]
-    for x, fill, rot, head, items in cols:
+    for k, (x, fill, rot, head, items) in enumerate(cols):
+        t = 0.15 + 0.3 * k
+        d.at(t, "in slap", style=f"--r:{-rot * 5}deg")
         d.g(f"rotate({rot} {x} 250)")
         d.rect(x - 170, 20, 340, 460, r=6, fill=fill, fs="solid", sw=1.4)
         d.text(x, 70, head, 34)
         d.line(x - 120, 100, x + 120, 100, sw=1.6, stroke=MUTED)
-        for i, t in enumerate(items):
-            yy = 180 + i * 110
-            d.text(x - 140, yy - 12 * t.count("\n"), "•", 24, anchor="start")
-            d.text(x - 120, yy, t, 24, anchor="start")
         d.end()
+        for i, txt in enumerate(items):
+            d.at(1.05 + 0.3 * k + 0.16 * i)
+            d.g(f"rotate({rot} {x} 250)")
+            yy = 180 + i * 110
+            d.text(x - 140, yy - 12 * txt.count("\n"), "•", 24, anchor="start")
+            d.text(x - 120, yy, txt, 24, anchor="start")
+            d.end()
     return d.render()
+
 
 
 def requirements():
@@ -762,11 +958,12 @@ def requirements():
 
     # users: the journey of one item
     y, h, tip = 10, 150, 24
-    steps = [("Tài khoản\nvà định danh", "điện thoại, Google,\nliên kết hãng"), ("Đăng bán", "ảnh, video,\nAI điền tin"),
+    steps = [("Tài khoản\nvà định danh", "điện thoại,\nGoogle"), ("Đăng bán", "ảnh, video,\nAI điền tin"),
              ("Khám phá", "tìm bằng câu,\nbằng ảnh"), ("Trao đổi\nvà giao dịch", "trả giá, COD,\ncảnh báo lừa đảo"),
              ("Hậu giao dịch", "đánh giá hai chiều")]
     w = (x1 - x0 - 4 * 4) / 5
     for i, (t, sub) in enumerate(steps):
+        d.at(0.2 + 0.13 * i, "in slide")
         x = x0 + i * (w + 4)
         pts = [(x, y), (x + w - tip, y), (x + w, y + h / 2), (x + w - tip, y + h), (x, y + h)]
         if i:
@@ -784,14 +981,17 @@ def requirements():
                                     ("Nhật ký kiểm toán", "tra cứu thao tác"),
                                     ("Cài đặt AI", "mô hình, ngân sách")])]
     bw = (x1 - x0 - 2 * 14) / 3
-    for y, role, boxes in rows:
+    for r, (y, role, boxes) in enumerate(rows):
         for i, (t, sub) in enumerate(boxes):
+            d.at(1.05 + 0.4 * r + 0.1 * i, "in flip")
             cx = x0 + i * (bw + 14) + bw / 2
             d.node(cx, y + 50, bw, 100, t, sub, fill=SUN, fs="solid", size=24)
     # actor labels at the head of each lane
     for y, h, label in ((10, 150, "Người dùng"), (200, 100, "Điều phối viên"), (340, 100, "Quản trị viên")):
+        d.at({10: 0.1, 200: 0.95, 340: 1.35}[y])
         d.person(40, y + h / 2 - 8, 0.6, head=MINT2 if y == 10 else SUN)
         d.text(40, y + h / 2 + 44, label, 20)
+    d.at(0.9)
     d.line(20, 180, x1, 180, stroke=GREY, sw=1.4, dash="6 6", rough=0.3)
     return d.render()
 
@@ -818,33 +1018,41 @@ def implementation():
 
 
 def testing():
-    # V-model: each development step on the left is checked by the test level facing it.
-    d = S("test", 1136, 470)
-    dev = ["Phân tích\nyêu cầu", "Thiết kế\nhệ thống", "Thiết kế\nkiến trúc", "Thiết kế\nmodule"]
-    test = [("Kiểm thử chấp nhận", "UAT"), ("Kiểm thử hệ thống", "E2E test"),
-            ("Kiểm thử tích hợp", "Integration test"), ("Kiểm thử đơn vị", "Unit test")]
-    y0, h, pitch, step, w = 24, 70, 88, 50, 230
-    s = step * h / pitch
-    for i in range(4):
-        y = y0 + i * pitch
-        lx = 120 + step * i
-        rx = 1016 - step * i
-        d.poly([(lx, y), (lx + w, y), (lx + w + s, y + h), (lx + s, y + h)], fill=MINT, fs="solid", sw=1.8)
-        d.text(lx + w / 2 + s / 2, y + h / 2, dev[i], 22)
-        d.poly([(rx - w, y), (rx, y), (rx - s, y + h), (rx - w - s, y + h)], fill=SUN, fs="solid", sw=1.8)
-        t, sub = test[i]
-        d.text(rx - w / 2 - s / 2, y + h / 2 - 12, t, 22)
-        d.text(rx - w / 2 - s / 2, y + h / 2 + 15, sub, 18, MUTED)
-        d.arrow([(lx + w + s / 2 + 14, y + h / 2), (rx - w - s / 2 - 14, y + h / 2)], both=True, sw=2)
-    yb = y0 + 4 * pitch
-    l, r = 120 + step * 4, 1016 - step * 4
-    d.poly([(l - w * 0 , yb), (r, yb), (r - s, yb + h), (l + s, yb + h)], fill=TEAL, fs="solid", sw=1.8)
-    d.text(568, yb + h / 2, "Lập trình", 26, WHITE)
-    # phase arrows along the outer edges of the V
-    d.arrow([(78, 30), (300, 440)], sw=2)
-    d.text(160, 262, "Giai đoạn phát triển", 22, MUTED, rotate=61.5)
-    d.arrow([(836, 440), (1058, 30)], sw=2)
-    d.text(976, 262, "Giai đoạn kiểm thử", 22, MUTED, rotate=-61.5)
+    # Functional tests in brief: the deal flow end to end, then how the tests are set up.
+    d = S("test", 1136, 440)
+    d.at(0.1)
+    d.text(568, 18, "Kịch bản đầu cuối theo vòng đời giao dịch, tất cả đều đạt", 26)
+    steps = ["Đăng nhập", "Đăng tin", "Tìm kiếm", "Trả giá", "Đơn COD", "Đánh giá"]
+    w, gap, y, iy = 150, 47, 172, 98
+    xs = [w / 2 + 2 + i * (w + gap) for i in range(len(steps))]
+    icons = [lambda x: d.lock(x, iy + 4, 1.25), lambda x: d.parcel(x - 6, iy + 2, 0.85),
+             lambda x: d.magnifier(x, iy, 0.9), lambda x: d.bubble(x, iy - 4, 70, 46, "₫", "left", fill=MINT2, size=26, color=TEAL),
+             lambda x: d.truck(x, iy + 2, 0.52), lambda x: d.star(x, iy, 24, fill=SUN)]
+    for i, (x, t) in enumerate(zip(xs, steps)):
+        t0 = 0.3 + 0.2 * i
+        d.at(t0)
+        if i:
+            d.arrow([(xs[i - 1] + w / 2 + 6, y), (x - w / 2 - 6, y)])
+        icons[i](x)
+        d.node(x, y, w, 64, t, fill=MINT2, r=32)
+        d.at(t0 + 0.15, "popin")
+        cx, cy = x + w / 2 - 14, y - 30
+        d.circle(cx, cy, 14, stroke=TEAL, fill=WHITE, fs="solid", sw=2)
+        d.path(f"M{cx - 7},{cy} L{cx - 2},{cy + 6} L{cx + 8},{cy - 7}", stroke=TEAL, sw=2.6)
+    cards = [("Cơ sở dữ liệu thật", lambda x, y: d.db(x, y + 4, 50, 38)),
+             ("Giả lập dịch vụ ngoài", lambda x, y: d.robot(x, y + 8, 0.85)),
+             ("Gây lỗi có chủ đích", lambda x, y: d.bolt(x, y, 1.0))]
+    for i, (head, icon) in enumerate(cards):
+        d.at(1.95 + 0.15 * i, "in flip")
+        x = 196 + i * 372
+        d.box(x, 362, 340, 140, fill=WHITE, fs="solid", r=12, sw=1.6)
+        icon(x, 335)
+        d.text(x, 395, head, 28)
+    d.at(1.55, "stamp")
+    d.g("rotate(-8 1062 20)")
+    d.rect(992, -4, 140, 48, r=10, stroke=TEAL, sw=3.2, rough=1.6)
+    d.text(1062, 21, "ĐẠT 6/6", 26, TEAL, hand=False, weight=700)
+    d.end()
     return d.render()
 
 
