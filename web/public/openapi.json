@@ -1650,7 +1650,7 @@
           "UC-LST-01"
         ],
         "summary": "Read a video or a photo into a listing draft.",
-        "description": "Starts reading what the body names: a video the caller uploaded with\nPOST /v1/uploads, or one photo upload of the caller's.\nA video may carry the phone's transcript; then the server runs no\nspeech recognition.\nThe answer comes at once with status reading. Each step that finishes\nadds its fields and sends a listing_read update on /v1/ws; the app\nthen reads the read with GET. Checks, in order: account_suspended,\nphone_required, read_limit_reached (30 video reads or 60 photo reads\nin 24 hours), then invalid_upload.\n",
+        "description": "Starts reading what the body names: a video the caller uploaded with\nPOST /v1/uploads, or one photo upload of the caller's.\nA video may carry the phone's transcript; then the server runs no\nspeech recognition. A photo may carry the seller's note.\nThe answer comes at once with status reading. Each step that finishes\nadds its fields and sends a listing_read update on /v1/ws; the app\nthen reads the read with GET. Checks, in order: account_suspended,\nphone_required, read_limit_reached (30 video reads or 60 photo reads\nin 24 hours), then invalid_upload.\n",
         "tags": [
           "assist"
         ],
@@ -1951,7 +1951,7 @@
         ],
         "x-rate-limit": "costly",
         "summary": "Link the Chợ Tốt profile whose bio holds the caller's code.",
-        "description": "Reads the profile from Chợ Tốt and links it when its \"Giới thiệu về\ntrang\" holds the caller's live code, case, spaces and dashes aside.\nThe code is used up; the seller may then take it out of the bio.\n\nA profile maps to one ShopNexus account. Linking one that another\naccount linked moves it here, since the code proves who holds it, and\nthat account's link is removed; its imported listings stay and stop\nfollowing Chợ Tốt. Linking another profile replaces the caller's.\nLinking the same profile again keeps its settings. Listings already on\nChợ Tốt at linking are not imported on their own: only newer ones are,\nwhile auto_import is on.\n\nChecks, in order: invalid_profile_url, code_expired (no live code),\nchotot_profile_not_found, chotot_unavailable, code_not_found.\n",
+        "description": "Reads the profile from Chợ Tốt and links it when its \"Giới thiệu về\ntrang\" holds the caller's live code, case, spaces and dashes aside.\nThe code is used up; the seller may then take it out of the bio.\n\nA profile maps to one ShopNexus account. Linking one that another\naccount linked moves it here, since the code proves who holds it, and\nthat account's link is removed; its imported listings stay and stop\nfollowing Chợ Tốt. A profile linked to a suspended account stays there,\nso its Chợ Tốt rating does not start over on a new account. Linking another profile replaces the caller's.\nLinking the same profile again keeps its settings. Listings already on\nChợ Tốt at linking are not imported on their own: only newer ones are,\nwhile auto_import is on.\n\nChecks, in order: invalid_profile_url, code_expired (no live code),\nchotot_profile_held, chotot_profile_not_found, chotot_unavailable,\ncode_not_found. Linking also reads the profile's rating; Chợ Tốt not\nanswering that leaves reputation null until a check reads it.\n",
         "tags": [
           "chotot"
         ],
@@ -2008,7 +2008,7 @@
             }
           },
           "422": {
-            "description": "Not a Chợ Tốt profile's address (invalid_profile_url); no live code, so ask for a new one (code_expired); or the profile's bio does not hold the code (code_not_found), with details.profile, the profile's name and avatar, so the app shows which profile it read.",
+            "description": "Not a Chợ Tốt profile's address (invalid_profile_url); no live code, so ask for a new one (code_expired); or the profile's bio does not hold the code (code_not_found), with details.profile, the profile's name and avatar, so the app shows which profile it read; or the profile is linked to a suspended account (chotot_profile_held).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4214,8 +4214,8 @@
         "x-uc": [
           "UC-DEAL-02"
         ],
-        "summary": "Make an offer, or a counter to the buyer's offer.",
-        "description": "The buyer offers; the seller counters the buyer's open offer. The\namount must lie inside the deal's offer_range. A buyer's offer is\nrefused while the seller is in away mode.\n",
+        "summary": "Make the buyer's offer, binding until it ends.",
+        "description": "The buyer offers an amount inside the deal's offer_range, to ship to\none of the buyer's addresses. The offer keeps a copy of the address;\nwhen the seller accepts it (POST /v1/deals/{id}/accept), the COD\norder opens at the amount to that copy. An open offer counts toward\nthe buyer's 3 open COD orders, and it expires 3 days after it was\nmade (move offer_expired). Refused while the seller is in away mode.\nChecks, in order: the deal is the caller's; account_suspended;\naddress_not_found; then the deal's rules.\n",
         "tags": [
           "deal"
         ],
@@ -4273,7 +4273,7 @@
             }
           },
           "404": {
-            "description": "No such deal of the caller's (deal_not_found).",
+            "description": "No such deal of the caller's (deal_not_found), or no such address of the caller's (address_not_found).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4283,7 +4283,7 @@
             }
           },
           "409": {
-            "description": "The deal's state or the caller's side does not allow an offer (move_not_allowed), the listing is not on sale (listing_unavailable), the buyer offers while the seller is in away mode (seller_away), or the other side moved first (deal_changed).",
+            "description": "The deal's state or the caller's side does not allow an offer (move_not_allowed), the listing is not on sale (listing_unavailable), the seller is in away mode (seller_away), the buyer has 3 open COD orders and offers (cod_limit_reached), or the other side moved first (deal_changed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4305,14 +4305,14 @@
         }
       }
     },
-    "/v1/deals/{id}/accept": {
+    "/v1/deals/{id}/counter": {
       "post": {
-        "operationId": "acceptDeal",
+        "operationId": "counterDeal",
         "x-uc": [
           "UC-DEAL-02"
         ],
-        "summary": "Agree the deal at a price.",
-        "description": "The side facing an open price accepts it. The buyer takes the\nlisted price by asking for COD at it (POST /v1/deals/{id}/cod). The\nbuyer's accept is refused while the seller is in away mode.\n",
+        "summary": "Counter the buyer's open offer.",
+        "description": "The seller names another amount inside the deal's offer_range. The\nbuyer takes it only by asking for COD at it (POST\n/v1/deals/{id}/cod). It expires 3 days after it was made (move\noffer_expired).\n",
         "tags": [
           "deal"
         ],
@@ -4337,14 +4337,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Accept"
+                "$ref": "#/components/schemas/Counter"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The deal, agreed.",
+            "description": "The deal.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4380,7 +4380,107 @@
             }
           },
           "409": {
-            "description": "Nothing to accept (move_not_allowed), the listing is not on sale (listing_unavailable), the buyer accepts while the seller is in away mode (seller_away), the price has changed (price_changed), or the other side moved first (deal_changed).",
+            "description": "The caller is the buyer or no offer of the buyer's is open (move_not_allowed), the listing is not on sale (listing_unavailable), or the other side moved first (deal_changed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The amount is not a multiple of 1,000 or is outside the offer range (invalid_amount; field amount: step or out_of_range).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/deals/{id}/accept": {
+      "post": {
+        "operationId": "acceptDeal",
+        "x-uc": [
+          "UC-DEAL-02"
+        ],
+        "summary": "Accept the buyer's open offer, which opens its COD order.",
+        "description": "The seller accepts the buyer's open offer at the amount the seller\nsaw. The deal is agreed at it and a pending COD order opens to the\naddress the offer copied, with the seller's 3 days to create the\nshipment starting now. The buyer has no accept: the buyer takes the\nlisted price or the seller's counter by asking for COD at it (POST\n/v1/deals/{id}/cod). A repeated Idempotency-Key of the caller runs\nnothing more: it answers the first request's refusal, or the deal as\nit is now.\n",
+        "tags": [
+          "deal"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyOptional"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Accept"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The deal, agreed, with its pending order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The account is suspended (account_suspended).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such deal of the caller's (deal_not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The caller is the buyer or no offer of the buyer's is open (move_not_allowed), the listing is not on sale (listing_unavailable), the offer is not the one the seller saw (price_changed), or the deal changed meanwhile (deal_changed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4526,74 +4626,6 @@
         }
       }
     },
-    "/v1/deals/{id}/cancel": {
-      "post": {
-        "operationId": "cancelDeal",
-        "x-uc": [
-          "UC-DEAL-02",
-          "UC-DEAL-06"
-        ],
-        "summary": "Drop the agreed price, and a pending order with it; the deal negotiates again.",
-        "description": "Works in any state of the listing and for a suspended account.\n",
-        "tags": [
-          "deal"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The deal.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Deal"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "description": "No such deal of the caller's (deal_not_found).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The deal is not agreed (move_not_allowed), or the other side moved first (deal_changed).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/me/deals": {
       "get": {
         "operationId": "listMyDeals",
@@ -4654,7 +4686,7 @@
           "UC-DEAL-03"
         ],
         "summary": "Order the listing with cash on delivery, at the price the buyer saw.",
-        "description": "Mua ngay. On an agreed deal the price is the agreed one. On a deal\nstill negotiating it is the listed price or the seller's open\ncounter, and the order agrees the deal at it in the same save, with\nno accept move; a lower price is an offer (POST\n/v1/deals/{id}/offer). The buyer of a deal with no open order, on a\nlisting on sale, with fewer than 3 open orders, to one of the\nbuyer's addresses, while the seller is not in away mode. The order\nkeeps a copy of the address as its recipient. It starts\npending; either side may cancel it until the seller creates the\nshipment, and it is cancelled with seller_timeout when the seller has\ncreated none 3 days later. A repeated Idempotency-Key of the caller\nruns nothing more: it answers the first request's refusal, or the\ndeal as it is now.\n",
+        "description": "Mua ngay. The price is the listed price or the seller's open\ncounter, and the order agrees the deal at it in the same save, with\nno accept move; a lower price is an offer (POST\n/v1/deals/{id}/offer). The buyer of a negotiating deal, on a listing\non sale, with fewer than 3 open COD orders and offers on other deals,\nto one of the buyer's addresses, while the seller is not in away\nmode. The order\nkeeps a copy of the address as its recipient. It starts\npending; either side may cancel it until the seller creates the\nshipment, and it is cancelled with seller_timeout when the seller has\ncreated none 3 days later. A repeated Idempotency-Key of the caller\nruns nothing more: it answers the first request's refusal, or the\ndeal as it is now.\n",
         "tags": [
           "deal"
         ],
@@ -4725,7 +4757,7 @@
             }
           },
           "409": {
-            "description": "The deal is sold or has an open order, or the caller is the seller (move_not_allowed); the price is not the one on offer (price_changed); the listing is not on sale (listing_unavailable); the seller is in away mode (seller_away); the buyer has 3 open orders (cod_limit_reached); or the deal changed meanwhile (deal_changed).",
+            "description": "The deal is not negotiating, or the caller is the seller (move_not_allowed); the price is not the one on offer (price_changed); the listing is not on sale (listing_unavailable); the seller is in away mode (seller_away); the buyer has 3 open COD orders and offers (cod_limit_reached); or the deal changed meanwhile (deal_changed).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17373,7 +17405,7 @@
           "price": {
             "type": "integer",
             "format": "int64",
-            "description": "The price the person saw: the other side's open price or, for the\nbuyer, the listed price. Another price is 409 price_changed.\n"
+            "description": "The buyer's open offer as the seller saw it. Another price is 409\nprice_changed.\n"
           }
         }
       },
@@ -22388,9 +22420,11 @@
           "checked_at",
           "imported",
           "waiting",
+          "reputation",
           "auto_import",
           "follow_updates",
-          "remind_hide"
+          "remind_hide",
+          "show_reputation"
         ],
         "description": "The caller's linked Chợ Tốt profile. ShopNexus only reads Chợ Tốt and\nnever writes to it. The settings start on.\n",
         "properties": {
@@ -22449,6 +22483,21 @@
           "remind_hide": {
             "type": "boolean",
             "description": "When a copy here sells, notify the seller to hide the listing on Chợ Tốt (chotot_sold_here)."
+          },
+          "show_reputation": {
+            "type": "boolean",
+            "description": "Show buyers the profile's Chợ Tốt rating, named as Chợ Tốt's, on the listings and the seller page."
+          },
+          "reputation": {
+            "description": "The profile's Chợ Tốt rating, shown or not, read at linking and on each check; null before one with a review was read.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExternalReputation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -22480,6 +22529,9 @@
             "type": "boolean"
           },
           "remind_hide": {
+            "type": "boolean"
+          },
+          "show_reputation": {
             "type": "boolean"
           }
         }
@@ -22689,7 +22741,8 @@
             ]
           },
           "cod_orders": {
-            "$ref": "#/components/schemas/Cap"
+            "$ref": "#/components/schemas/Cap",
+            "description": "The caller's pending and shipped orders and open offers on other deals, against the open COD order cap; an open offer on this deal holds the slot the order would take."
           },
           "shipping_estimate": {
             "description": "Null on every call until the server has a pre-order estimator; the field is there for it.",
@@ -22733,7 +22786,7 @@
             "type": "integer",
             "format": "int64",
             "minimum": 1,
-            "description": "The price the buyer saw. On an agreed deal, the agreed price. On a deal still negotiating, the listed price or the seller's open counter; the order agrees the deal at it. Any other price is price_changed."
+            "description": "The price the buyer saw, the listed price or the seller's open counter; the order agrees the deal at it. Any other price is price_changed."
           },
           "address_id": {
             "type": "string",
@@ -23991,6 +24044,20 @@
           }
         }
       },
+      "Counter": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Whole đồng in multiples of 1,000, inside the deal's offer_range. The\nrange is a business rule, so an amount outside it is 422.\n"
+          }
+        }
+      },
       "CreatedMember": {
         "type": "object",
         "additionalProperties": false,
@@ -24300,7 +24367,7 @@
           "agreed",
           "sold"
         ],
-        "description": "Agreeing reserves nothing; several buyers may agree a price on one\nlisting. sold: the deal's order was completed; the deal takes no move.\n"
+        "description": "agreed: the price is agreed and the deal's order is pending or shipped;\na pending order reserves nothing, so several buyers may have one on a\nlisting. sold: the deal's order was completed; the deal takes no move.\n"
       },
       "DealSummary": {
         "type": "object",
@@ -24346,7 +24413,7 @@
           },
           "your_turn": {
             "type": "boolean",
-            "description": "The caller has to act: the deal is negotiating and the open price is\nthe other side's; or the caller is the buyer of an agreed deal\nwithout a pending or shipped order, on a listing still active; or\nthe caller is the seller and the deal's newest order is pending.\n"
+            "description": "The caller has to act: the deal is negotiating and the open price is\nthe other side's; or the caller is the seller and the deal's newest\norder is pending.\n"
           }
         }
       },
@@ -24718,6 +24785,62 @@
                 "description": "Equals the Trace-Id response header."
               }
             }
+          }
+        }
+      },
+      "ExternalReputation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "profile_url",
+          "profile_name",
+          "rating",
+          "reviews",
+          "checked_at"
+        ],
+        "description": "A seller's rating on another marketplace, read from that marketplace's\npublic page of a profile the seller proved is theirs. Clients always name\nthe source beside it and never add it to the rating earned here; it\ncomes first while the seller has fewer than 5 reviews here. Sent only\nwhile the seller shows it and the profile has a review there.\n",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "chotot"
+            ],
+            "description": "The marketplace; chotot is Chợ Tốt."
+          },
+          "profile_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The profile's public page there, for \"Xem trên Chợ Tốt\"."
+          },
+          "profile_name": {
+            "type": "string",
+            "description": "The profile's display name there, as last read."
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "The average stars, one decimal, over every review the profile received there, as that page shows it."
+          },
+          "reviews": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sold": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The profile's listings sold there; absent until a read saw one of its listings on sale."
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the profile started there; absent when the marketplace did not say."
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the rating was last read, about once an hour."
           }
         }
       },
@@ -25973,7 +26096,7 @@
       "ListingReadRequest": {
         "type": "object",
         "additionalProperties": false,
-        "description": "What to read, exactly one of video and photo, with transcript only beside video.",
+        "description": "What to read, exactly one of video and photo, with transcript only\nbeside video and note only beside photo.\n",
         "oneOf": [
           {
             "required": [
@@ -25989,6 +26112,9 @@
         "dependentRequired": {
           "transcript": [
             "video"
+          ],
+          "note": [
+            "photo"
           ]
         },
         "properties": {
@@ -26006,6 +26132,11 @@
             "type": "string",
             "format": "uuid",
             "description": "A photo upload of the caller's, uploaded and not yet in a listing:\nthe cover. The read does not take it; post it in the listing.\n"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "What the seller typed about the item before the read, taken as their\nwords: what the photo cannot show, such as capacity, age or what\ncomes with it. Blank or absent, the read has the photo alone. Never\nstored past the read, logged or returned.\n"
           }
         }
       },
@@ -26419,7 +26550,7 @@
           "deal_id",
           "move"
         ],
-        "description": "The move a deal message is about. Every move a person makes on a deal\nwrites one, and so does every order step, whoever made it. A change of\nthe listing (price_changed, offers_closed, listing_closed) writes none.\n",
+        "description": "The move a deal message is about. Every move a person makes on a deal\nwrites one, and so does every order step, whoever made it. A change of\nthe listing (price_changed, offers_closed, listing_closed) and an\nexpiry (offer_expired) write none.\n",
         "properties": {
           "deal_id": {
             "type": "string",
@@ -26782,6 +26913,7 @@
               "withdraw",
               "cancel",
               "price_changed",
+              "offer_expired",
               "offers_closed",
               "listing_closed",
               "cod_requested",
@@ -26804,7 +26936,7 @@
           "amount": {
             "type": "integer",
             "format": "int64",
-            "description": "The offered or agreed price, the new listed price on price_changed,\nthe order's price on cod_requested, the carrier's fee on shipped when it gave one.\n"
+            "description": "The offered price, the order's price on accept and cod_requested,\nthe new listed price on price_changed, the carrier's fee on shipped\nwhen it gave one. cancel is only on deals from before every accept\nopened an order; offer_expired drops an open price 3 days after it\nwas made.\n"
           },
           "at": {
             "type": "string",
@@ -27076,7 +27208,7 @@
           },
           "offers": {
             "type": "boolean",
-            "description": "Offers, counters, agreements and their ends."
+            "description": "Offers, counters, accepted offers and their ends."
           },
           "orders": {
             "type": "boolean",
@@ -27107,13 +27239,19 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "amount"
+          "amount",
+          "address_id"
         ],
         "properties": {
           "amount": {
             "type": "integer",
             "format": "int64",
             "description": "Whole đồng in multiples of 1,000, inside the deal's offer_range. The\nrange is a business rule, so an amount outside it is 422.\n"
+          },
+          "address_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An address of the caller's from GET /v1/addresses. The offer keeps a copy, which becomes the order's recipient when the seller accepts."
           }
         }
       },
@@ -27179,7 +27317,8 @@
         "required": [
           "by",
           "amount",
-          "at"
+          "at",
+          "expires_at"
         ],
         "description": "The offer or counter waiting for the other side.",
         "properties": {
@@ -27193,6 +27332,14 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the server drops it with offer_expired, 3 days after at."
+          },
+          "ship_to": {
+            "$ref": "#/components/schemas/ShipTo"
           }
         }
       },
@@ -27207,7 +27354,7 @@
           "recipient",
           "requested_at"
         ],
-        "description": "A buyer's request for cash on delivery at the agreed price.",
+        "description": "A cash-on-delivery order at the agreed price, opened by the buyer's COD request or the seller's accept of the buyer's offer.",
         "properties": {
           "id": {
             "type": "string",
@@ -27419,7 +27566,7 @@
           },
           "cod_orders": {
             "$ref": "#/components/schemas/Cap",
-            "description": "Buying only. The caller's pending and shipped orders against the open COD order cap, as the checkout reads it. Absent for selling."
+            "description": "Buying only. The caller's pending and shipped orders and open offers against the open COD order cap, as the checkout reads it. Absent for selling."
           },
           "awaiting_shipment": {
             "type": "integer",
@@ -27458,7 +27605,7 @@
           "failed",
           "cancelled"
         ],
-        "description": "pending: the buyer asked for COD; either side may cancel. shipped: the\nseller created the shipment; the listing is reserved. completed: the\nbuyer confirmed receipt, or 3 days passed after the carrier reported\nthe parcel delivered. failed: the carrier returned the parcel, and\nthe listing is back on sale; or it lost or cancelled it after the\npickup, or knew it no more 30 days into transit, which leaves the\nshipment lost and the listing hidden for its seller. Either way the deal\nnegotiates again. cancelled: before the shipment, or by the pickup\ntimeout.\n"
+        "description": "pending: the buyer asked for COD, or the seller accepted the buyer's\noffer; either side may cancel. shipped: the\nseller created the shipment; the listing is reserved. completed: the\nbuyer confirmed receipt, or 3 days passed after the carrier reported\nthe parcel delivered. failed: the carrier returned the parcel, and\nthe listing is back on sale; or it lost or cancelled it after the\npickup, or knew it no more 30 days into transit, which leaves the\nshipment lost and the listing hidden for its seller. Either way the deal\nnegotiates again. cancelled: before the shipment, or by the pickup\ntimeout.\n"
       },
       "OutboundFigures": {
         "type": "object",
@@ -28863,7 +29010,7 @@
           "listings",
           "cod_orders"
         ],
-        "description": "The caps every account has, and how much of each the caller uses.\nlistings counts the listings on sale, waiting for review, hidden or\nrefused, and those reserved for an order; cod_orders counts the\ncaller's orders as a buyer that are pending or shipped.\n",
+        "description": "The caps every account has, and how much of each the caller uses.\nlistings counts the listings on sale, waiting for review, hidden or\nrefused, and those reserved for an order; cod_orders counts the\ncaller's orders as a buyer that are pending or shipped, and the\ncaller's open offers.\n",
         "properties": {
           "listings": {
             "$ref": "#/components/schemas/Cap"
@@ -28906,7 +29053,8 @@
           "followers",
           "reply",
           "figures_90d",
-          "caps"
+          "caps",
+          "chotot_linked"
         ],
         "description": "Uy tín của bạn. Every figure is read when the view is.",
         "properties": {
@@ -28946,6 +29094,14 @@
           },
           "caps": {
             "$ref": "#/components/schemas/ReputationCaps"
+          },
+          "external_reputation": {
+            "$ref": "#/components/schemas/ExternalReputation",
+            "description": "The caller's Chợ Tốt rating as buyers see it; absent while hidden, unrated there or not linked."
+          },
+          "chotot_linked": {
+            "type": "boolean",
+            "description": "Whether the caller links a Chợ Tốt profile, so the app offers linking only when not."
           }
         }
       },
@@ -29935,6 +30091,9 @@
             "type": "string",
             "format": "date-time",
             "description": "When the seller's away mode (tạm nghỉ) ends; absent when they are\nnot away. Until then an offer, an accept or a COD request on their\nlistings answers 409 seller_away.\n"
+          },
+          "external_reputation": {
+            "$ref": "#/components/schemas/ExternalReputation"
           }
         }
       },
@@ -30014,6 +30173,9 @@
             "type": "string",
             "format": "date-time",
             "description": "When the seller's away mode (tạm nghỉ) ends; absent when they are\nnot away. Until then an offer, an accept or a COD request on their\nlistings answers 409 seller_away.\n"
+          },
+          "external_reputation": {
+            "$ref": "#/components/schemas/ExternalReputation"
           }
         }
       },
@@ -30299,6 +30461,27 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "ShipTo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "commune_code",
+          "commune",
+          "province"
+        ],
+        "description": "Where the buyer's offer ships once the seller accepts it: only the\ncommune of the address it copied. Present on the buyer's offer in a\ndeal, not in a deal summary.\n",
+        "properties": {
+          "commune_code": {
+            "type": "string"
+          },
+          "commune": {
+            "type": "string"
+          },
+          "province": {
+            "type": "string"
           }
         }
       },
