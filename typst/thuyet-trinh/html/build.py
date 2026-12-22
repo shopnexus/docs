@@ -131,7 +131,7 @@ def main():
         poster = image_file(VIDEO / f"{name}.png", 1600)
         # Step start times (s) and names, shown as marks on the seek bar.
         chapters = html.escape(json.dumps(json.loads((VIDEO / "chapters.json").read_text()).get(name, []), ensure_ascii=False))
-        return (f'<span class="vbox"><video data-b64="{vid}" data-chapters="{chapters}" data-autoplay muted playsinline preload="auto" poster="{poster}"></video>'
+        return (f'<span class="vbox"><video data-b64="{vid}" data-chapters="{chapters}" muted playsinline preload="auto" poster="{poster}"></video>'
                 '<span class="vflash"></span>'
                 '<span class="vstate"><svg viewBox="0 0 12 12"><path class="i-play" d="M3 1.5v9l7.5-4.5z"/>'
                 '<path class="i-pause" d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z"/></svg></span>'

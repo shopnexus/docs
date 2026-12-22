@@ -85,6 +85,11 @@ html,body{background:var(--paper)}
 .vflash.on{animation:vflash .7s ease-out}
 @keyframes vflash{0%{opacity:0;transform:translate(-50%,-50%) scale(.85)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.08)}}
 .vid video{height:calc(100% - 28px);max-width:100%;aspect-ratio:16/9;border-radius:14px;background:#0F4A41;box-shadow:0 24px 48px -18px rgba(0,0,0,.45);display:block;cursor:pointer}
+/* F: the video fills the whole slide; the seek bar floats at the bottom, shown on hover */
+.s.vfull .vbox{position:absolute;inset:0;z-index:5;background:#000}
+.s.vfull .vid video{width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:contain;border-radius:0;box-shadow:none}
+.reveal .slides section .s.vfull .vid .vbar{animation:none;position:absolute;left:0;right:0;bottom:0;height:auto;margin:0;padding:28px 24px 12px;background:linear-gradient(transparent,rgba(0,0,0,.65));opacity:0;transition:opacity .2s}
+.reveal .slides section .s.vfull .vid .vbar:hover{opacity:1}
 
 /* hand-drawn layer: text keeps its font, shapes are redrawn by rough.js */
 svg.sketch{display:block;overflow:visible}
@@ -723,17 +728,17 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 })();
 // Inlined demo videos: each base64 payload, parsed after the deck has started, becomes a
 // blob URL so seeking works. The poster shows until then. PDF export keeps only the poster.
+// It waits paused on its slide (the presenter introduces the flow first); K starts it.
 function deckVideo(id) {
   var v = document.querySelector('video[data-b64="' + id + '"]'), el = document.getElementById(id);
   if (!v || /print-pdf/.test(location.search)) return;
   fetch('data:video/mp4;base64,' + el.textContent.trim()).then(function (r) { return r.blob(); }).then(function (b) {
     el.remove();
     v.src = URL.createObjectURL(b);
-    if (Reveal.isReady() && Reveal.getCurrentSlide().contains(v)) v.play().catch(function () {});
   });
 }
 // No player bar over the captions. Keys on a demo slide: J back 3 s, K (or P) play/pause,
-// L forward 3 s, 1-9 jump to a step. Off a demo slide J/K/L keep moving slides.
+// L forward 3 s, 1-9 jump to a step, F video fills the screen. Off a demo slide J/K/L keep moving slides.
 var ICON = { play: '<svg viewBox="0 0 12 12"><path d="M3 1.5v9l7.5-4.5z"/></svg>',
              pause: '<svg viewBox="0 0 12 12"><path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z"/></svg>' };
 function mmss(t) { t = Math.floor(t || 0); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
@@ -752,6 +757,12 @@ function skip(dt) {
   v.currentTime = Math.min(Math.max(v.currentTime + dt, 0), v.duration);
   flash(v, (dt < 0 ? '\u2212' : '+') + Math.abs(dt) + ' giây');
   return true;
+}
+// Video full screen is the slide itself (already F11), so no Fullscreen API and Esc stays Reveal's.
+function fullVideo() {
+  if (curVideo()) Reveal.getCurrentSlide().querySelector('.s').classList.toggle('vfull');
+  else if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen();
 }
 function jumpStep(n) {
   var v = curVideo(); if (!v) return;
@@ -801,6 +812,7 @@ document.querySelectorAll('video[data-b64]').forEach(function (v) {
 });
 var keys = { 80: toggleVideo, 74: function () { skip(-3) || Reveal.down(); }, 75: function () { toggleVideo() || Reveal.up(); }, 76: function () { skip(3) || Reveal.right(); } };
 for (var k = 1; k <= 9; k++) keys[48 + k] = jumpStep.bind(null, k);
+keys[70] = fullVideo;
 Reveal.initialize({
   width: 1280, height: 720, margin: 0, minScale: 0.2, maxScale: 3,
   center: false, hash: true, controls: false,
@@ -961,6 +973,7 @@ function goSync(slide, rewind) {
 function onShow(slide, prev) { if (prev) prev.querySelectorAll('svg[data-loop]').forEach(flowStop); flowShow(slide); goSync(slide, false); placeMega(slide); playTokens(slide, true); countUp(slide); railFresh(slide, prev); }
 Reveal.on('ready', function (e) { onShow(e.currentSlide, null); });
 Reveal.on('slidechanged', function (e) { onShow(e.currentSlide, e.previousSlide); });
+Reveal.on('slidechanged', function () { document.querySelectorAll('.s.vfull').forEach(function (s) { s.classList.remove('vfull'); }); });
 Reveal.on('fragmentshown', function (e) {
   (e.fragments || [e.fragment]).forEach(function (f) { playTokens(f, false); flowClick(f); });
   goSync(Reveal.getCurrentSlide(), false);
