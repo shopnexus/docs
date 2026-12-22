@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build the defense deck into one offline HTML file.
 
-deck.html holds the slides and draw.py the drawings; this script embeds
-fonts, images, the demo videos, reveal.js and rough.js, draws the SDLC phase rail and
-numbers the pages.
+deck.html holds the slides, draw.py the drawings and ../key-notes.md the speaker
+notes; this script embeds fonts, images, the demo videos, reveal.js and rough.js,
+draws the SDLC phase rail and numbers the pages.
 Output: typst/out/thuyet-trinh.html
 """
 import base64
@@ -109,8 +109,37 @@ def rail(now: int) -> str:
     return f'<div class="rail">{"".join(parts)}</div>'
 
 
+def inline(text: str) -> str:
+    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(text, quote=False))
+
+
+def speaker_notes() -> list[str]:
+    # One "### Slide" section of key-notes.md per slide, in order, for the speaker view.
+    md = (HERE.parent / "key-notes.md").read_text()
+    notes = []
+    for sec in re.split(r"^### ", md, flags=re.M)[1:]:
+        lines = sec.split("\n")
+        out, depth = [f"<p><b>{inline(lines[0])}</b></p>"], 0
+        for line in lines[1:]:
+            if line.startswith(("## ", "---")):
+                break
+            m = re.match(r"( *)- (.*)", line)
+            want = len(m.group(1)) // 2 + 1 if m else 0
+            if m or line.strip():
+                out += ["<ul>"] * (want - depth) + ["</ul>"] * (depth - want)
+                depth = want
+                out.append(f"<li>{inline(m.group(2))}</li>" if m else f"<p>{inline(line.strip())}</p>")
+        notes.append("".join(out + ["</ul>"] * depth))
+    return notes
+
+
 def main():
     src = (HERE / "deck.html").read_text()
+
+    notes = speaker_notes()
+    assert len(notes) == src.count("{{notes}}"), "key-notes.md needs one ### section per slide"
+    for note in notes:
+        src = src.replace("{{notes}}", note, 1)
 
     fonts = "".join(sans_face(n, w) for n, w in (("Regular", 400), ("Medium", 500), ("SemiBold", 600)))
     src = src.replace("/*{{fonts}}*/", fonts + hand_faces())
@@ -127,7 +156,8 @@ def main():
         name = m.group(1)
         vid = f"vid-{name}"
         videos.append(f'<script type="application/octet-stream" id="{vid}">'
-                      f'{b64((VIDEO / f"{name}.mp4").read_bytes())}</script>')
+                      f'{b64((VIDEO / f"{name}.mp4").read_bytes())}</script>'
+                      f'<script>deckVideo("{vid}")</script>')
         poster = image_file(VIDEO / f"{name}.png", 1600)
         # Step start times (s) and names, shown as marks on the seek bar.
         chapters = html.escape(json.dumps(json.loads((VIDEO / "chapters.json").read_text()).get(name, []), ensure_ascii=False))
@@ -138,10 +168,10 @@ def main():
                 '<span class="vbar"><span class="vtrack"><span class="vfill"></span><span class="vtip"></span></span>'
                 '<span class="vtime"></span></span></span>')
     src = re.sub(r"\{\{video:([\w-]+)\}\}", video, src)
-    # Payloads go right after the slides, before the scripts that read them.
-    end = "</div></div>\n<script>"
+    # Payloads (96% of the file) go last, so the deck starts before they arrive.
+    end = "</script>\n</body>"
     assert src.count(end) == 1
-    src = src.replace(end, "</div></div>\n" + "".join(videos) + "\n<script>")
+    src = src.replace(end, "</script>\n" + "".join(videos) + "\n</body>")
     src = re.sub(r"\{\{draw:(\w+)\}\}", lambda m: DRAWINGS[m.group(1)](), src)
     src = re.sub(r"\{\{fig:([\w-]+)\}\}", lambda m: figure_svg(m.group(1)), src)
 
