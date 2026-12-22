@@ -116,13 +116,7 @@ svg.fig text{font-family:'Patrick Hand',cursive!important}
 .meta dd small{font-size:14px;color:var(--ink-3);font-weight:400;margin-left:8px}
 .fan{position:absolute;inset:0}
 .fan .phone{position:absolute;--w:214px}
-/* three app screens with a caption each */
-.trio{justify-content:space-around;align-items:flex-start}
-.trio figure{margin:0;width:330px;display:flex;flex-direction:column;align-items:center;gap:14px}
-.trio .phone{--w:178px}
-.trio figcaption{text-align:center}
-.trio figcaption b{display:block;font-size:22px;font-weight:600}
-.trio figcaption span{display:block;margin-top:6px;font-size:16px;line-height:1.45;color:var(--ink-3)}
+/* three app crops with a caption each; a card shows once its click has sent it home */
 /* deployed system: browser frames of live pages, chips of public addresses */
 .live{flex:1;min-height:0;margin-top:22px;display:grid;grid-template-columns:600px 1fr;grid-template-rows:1fr auto;gap:22px 34px}
 .win{background:#fff;border:1.5px solid #D9DAD3;border-radius:12px;overflow:hidden;box-shadow:0 18px 36px -20px rgba(10,40,35,.35)}
@@ -318,8 +312,9 @@ svg.sketch :is(.tick,.press){transform-box:view-box}
 @keyframes slap{0%{opacity:0;scale:1.3;rotate:var(--r);translate:0 -24px}55%{opacity:1;scale:.97;rotate:0deg;translate:0 0}100%{opacity:1;scale:1}}
 .reveal .slides section.present svg.sketch .stamp{animation:stamp .55s cubic-bezier(.2,0,0,1) var(--d,0s) both}
 @keyframes stamp{0%{opacity:0;scale:2.6}55%{opacity:1;scale:.9}100%{opacity:1;scale:1}}
+.reveal .slides section.present svg.sketch :is(.in,.stp.visible) .rise{animation:rise .65s cubic-bezier(.05,.7,.1,1) var(--d,0s) both}
 .reveal .slides section.present svg.sketch .mark{animation:wipe .6s cubic-bezier(.4,0,.2,1) var(--d,0s) both}
-.reveal .slides section.present svg.sketch .tick{animation:tick 1.4s cubic-bezier(.2,0,0,1) var(--d,0s) both}
+.reveal .slides section.present svg.sketch :is(.in,.stp.visible) .tick{animation:tick 1.4s cubic-bezier(.2,0,0,1) var(--d,0s) both}
 @keyframes tick{from{rotate:-1080deg}to{rotate:0deg}}
 .reveal .slides section.present svg.sketch .bob{animation:bob 2.6s ease-in-out var(--p,0s) infinite}
 @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
@@ -332,6 +327,8 @@ svg.sketch .ping{opacity:0}
 .reveal .slides section.present svg.sketch :is(.in,.stp.visible) .ping{animation:ping .8s ease-out var(--d,0s) both}
 @keyframes ping{0%{opacity:0;scale:.94}25%{opacity:1;scale:1}100%{opacity:0;scale:1.16}}
 .print-pdf .tok{display:none}
+/* looping flows time their pings and presses from script */
+svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 
 /* cover: the crest rolls in, the title is uncovered, the phones are dealt from one pile */
 .reveal .slides section.present .school img{animation:roll .9s cubic-bezier(.34,1.3,.64,1) .1s both}
@@ -347,23 +344,7 @@ svg.sketch .ping{opacity:0}
   100%{opacity:1;translate:0 0;rotate:0deg}}
 .reveal .slides section.present .deal.float{animation:deal 1.5s linear var(--d,0s) both,float 5s ease-in-out calc(var(--d,0s) + 1.6s + var(--b,0s)) infinite}
 @keyframes float{0%,100%{translate:0 0}50%{translate:0 -10px}}
-/* AI features: phones swing in, an AI scan runs down each screen */
-.trio{perspective:1400px}
-.reveal .slides section.present .trio figure.in{animation:tilt .9s cubic-bezier(.05,.7,.1,1) var(--d,0s) both}
-@keyframes tilt{from{opacity:0;transform:rotateY(-34deg) translateZ(-140px) translateY(40px)}to{opacity:1;transform:none}}
-.trio .phone{position:relative}
-.trio .phone::after{content:"";position:absolute;left:0;right:0;top:0;height:22%;opacity:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(155,227,207,0),rgba(155,227,207,.55) 82%,#9BE3CF)}
-.reveal .slides section.present .trio .phone::after{animation:scan 1.1s ease-in-out calc(var(--d,0s) + .6s) both}
-@keyframes scan{0%{opacity:0;transform:translateY(-100%)}15%,85%{opacity:1}100%{opacity:0;transform:translateY(460%)}}
-.reveal .slides section.present .trio figcaption{animation:rise .6s cubic-bezier(.05,.7,.1,1) calc(var(--d,0s) + 1.15s) both}
-/* AI features: a click lifts one screen's key spot to the middle, the next puts it back */
-.zscrim{position:absolute;inset:0;z-index:6;background:rgba(247,246,242,.86);opacity:0;pointer-events:none}
-.zoom{position:absolute;z-index:7;transform-origin:0 0;visibility:hidden;pointer-events:none}
-.zoom .zc{position:absolute;inset:0;overflow:hidden;border-radius:18px;background:#fff;border:2px solid var(--teal-mid);box-shadow:0 30px 60px -22px rgba(10,40,35,.45)}
-.zoom img{position:absolute;max-width:none}
-.zoom b{position:absolute;left:0;bottom:calc(100% + 14px);padding:6px 16px;border-radius:999px;background:var(--teal);color:#fff;font-size:20px;font-weight:600;white-space:nowrap}
-.print-pdf .zoom,.print-pdf .zscrim{display:none}
+/* AI features: a click lifts the next crop big in the middle, the next click sends it to its place */
 /* demos: the screen switches on like a monitor */
 .reveal .slides section.present .vid video{animation:tvon .9s cubic-bezier(.2,0,0,1) .25s both}
 @keyframes tvon{0%{opacity:0;transform:scale(.25,.006);filter:brightness(3)}12%{opacity:1}40%{transform:scale(1,.006);filter:brightness(3)}100%{transform:none;filter:none}}
@@ -547,16 +528,8 @@ svg.sketch .ping{opacity:0}
 <div class="s">
   {{phase:4}}
   <h2 class="t">Các chức năng AI cho người dùng</h2>
-  <div class="body trio">
-    <figure class="in" style="--d:0.15s"><div class="phone" data-spot=".02,.36,.955,.33"><img src="{{img:mobile/sell-video-filled.png|500}}" alt="Tin đăng do AI điền"></div><figcaption><b>Điền tin từ ảnh, video</b><span>người bán kiểm tra rồi mới đăng</span></figcaption></figure>
-    <figure class="in" style="--d:0.40s"><div class="phone" data-spot=".03,0,.96,.33"><img src="{{img:mobile/search-typing.png|500}}" alt="Tìm bằng câu tự nhiên"></div><figcaption><b>Tìm bằng câu, bằng ảnh</b><span>BM25, vector, hợp nhất bằng RRF</span></figcaption></figure>
-    <figure class="in" style="--d:0.65s"><div class="phone" data-spot=".015,.03,.975,.13"><img src="{{img:mobile/chat-scam.png|500}}" alt="Cảnh báo lừa đảo trong trò chuyện"></div><figcaption><b>Cảnh báo lừa đảo</b><span>chỉ người có nguy cơ thấy</span></figcaption></figure>
-  </div>
-  <!-- each click zooms one screen's key spot, the next click puts it back -->
-  <span class="fragment zstep" data-zoom="1"></span><span class="fragment zstep" data-zoom=""></span>
-  <span class="fragment zstep" data-zoom="2"></span><span class="fragment zstep" data-zoom=""></span>
-  <span class="fragment zstep" data-zoom="3"></span><span class="fragment zstep" data-zoom=""></span>
-  <div class="zscrim"></div><div class="zoom"><b></b><div class="zc"><img alt=""></div></div>
+  <!-- crops and marks from ai-crops.mjs; column 1 opens with the slide, each click adds the next -->
+  <div class="body">{{draw:ai_io}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
 </section>
@@ -641,15 +614,35 @@ svg.sketch .ping{opacity:0}
 
 <!-- 18 · Cảm ơn -->
 <section>
-<div class="s dark" style="justify-content:center">
-  <div class="fan" style="left:auto;width:520px;right:0">
-    <div class="phone deal float" style="--d:.6s;left:40px;top:160px;transform:rotate(-7deg);--w:214px;--fx:140px;--fy:-80px;--fr:7deg;--b:.4s"><img src="{{img:mobile/results.png|420}}" alt=""></div>
-    <div class="phone deal float" style="--d:.6s;left:180px;top:80px;z-index:2;--w:226px"><img src="{{img:mobile/rep.png|420}}" alt=""></div>
-    <div class="phone deal float" style="--d:.6s;left:330px;top:180px;transform:rotate(7deg);--w:214px;--fx:-150px;--fy:-100px;--fr:-7deg;--b:1.1s"><img src="{{img:mobile/inbox-scam.png|420}}" alt=""></div>
+<style>
+.s18 .url{display:inline-flex;align-items:center;gap:18px;margin-top:40px;padding:16px 30px 16px 24px;border-radius:999px;background:#fff;box-shadow:0 0 0 10px rgba(230,242,239,.12)}
+.s18 .url svg{width:40px;height:40px;stroke:var(--teal);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.s18 .url span{font-size:52px;font-weight:600;letter-spacing:-.02em;line-height:1;color:var(--deep)}
+.s18 .url u{width:16px;height:16px;border-radius:50%;background:#2FB06B;margin-left:6px}
+.reveal .slides section.present .s18 .url u{animation:pulse 1.6s ease-out 2.2s infinite}
+.s18 .try{position:absolute;right:72px;top:50%;margin-top:-250px;width:340px;padding:26px 28px 24px;border-radius:24px;background:#fff;color:var(--deep)}
+.s18 .try h3{margin:0 0 14px;font-size:22px;font-weight:600}
+.s18 .try .qr{width:220px;height:220px;margin:0 auto}
+.s18 .try .qr svg{display:block;width:100%;height:100%}
+.s18 .try ol{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:17px;line-height:1.35}
+.s18 .try li{display:flex;gap:10px;align-items:flex-start}
+.s18 .try li b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--teal-tint);color:var(--deep);font-size:14px;display:grid;place-items:center;margin-top:1px}
+.s18 .try p{margin:14px 0 0;font-size:15px;color:#4F5D59}
+</style>
+<div class="s dark s18" style="justify-content:center">
+  <div class="try in" style="--d:1.4s">
+    <h3>Dùng thử hệ thống</h3>
+    <div class="qr"><svg viewBox="-1 -1 27 27" shape-rendering="crispEdges" role="img" aria-label="Mã QR mở shopnexus.id.vn"><path fill="#0A3B34" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM13 8h1v1h-1zM20 8h1v1h-1zM23 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM24 9h1v1h-1zM0 10h1v1h-1zM3 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM23 11h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM1 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM13 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z"/></svg></div>
+    <ol>
+      <li><b>1</b><span>Quét mã, hoặc gõ shopnexus.id.vn</span></li>
+      <li><b>2</b><span>Bấm “Tạo tài khoản test” ở trang chủ</span></li>
+    </ol>
+    <p>Dùng được trên điện thoại và máy tính.</p>
   </div>
   <div class="kicker in" style="--d:.1s">Nhóm C27 · Đồ án tốt nghiệp 2026</div>
   <h2 style="font-size:64px;font-weight:600;letter-spacing:-.025em;line-height:1.1;color:#fff;margin-top:18px"><span class="w" style="--i:0">Cảm</span> <span class="w" style="--i:1">ơn</span> <span class="w" style="--i:2">quý</span> <span class="w" style="--i:3">thầy</span> <span class="w" style="--i:4">cô</span><br><span class="w" style="--i:5">đã</span> <span class="w" style="--i:6">lắng</span> <span class="w" style="--i:7">nghe</span></h2>
   <p class="wipe" style="--d:1.05s;margin-top:22px;font-size:30px;color:var(--on-deep-2);font-family:'Patrick Hand',cursive">Nhóm xin sẵn sàng nhận câu hỏi.</p>
+  <div><div class="url in" style="--d:1.7s"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>shopnexus.id.vn</span><u></u></div></div>
   <div class="foot"><span>Đậu Văn Đăng Khoa · Hồ Công Toản · Nguyễn Tấn Khoa</span><span>{{pg}}</span></div>
 </div>
 </section>
@@ -824,6 +817,7 @@ function placeMega(slide) {
 // at the end for that share of each lap.
 var PRINT = /print-pdf/.test(location.search);
 document.querySelectorAll('.tok').forEach(function (t) {
+  if (t.closest('svg[data-loop]')) return;
   var ns = 'http://www.w3.org/2000/svg', d = t.dataset, pause = +d.pause || 0, lap = +d.dur / (1 - pause), e = 1 - pause;
   var mk = function (tag, at) {
     var x = document.createElementNS(ns, tag);
@@ -839,9 +833,86 @@ document.querySelectorAll('.tok').forEach(function (t) {
 function playTokens(root, skipSteps) {
   if (PRINT) return;
   root.querySelectorAll('.tok').forEach(function (t) {
-    if (skipSteps && t.closest('.fragment')) return;
+    if (!t._a || (skipSteps && t.closest('.fragment'))) return;
     t._a.forEach(function (a) { try { a.endElement(); } catch (err) {} a.beginElementAt(+t.dataset.at); });
   });
+}
+// Looping flows (svg[data-loop]): tokens and pings run data-loop times slower; once every
+// click step is shown, the whole flow replays every lap with REST seconds between laps.
+var REST = 2.5, GAP = 0.8, PING = 1.2;
+function flowStop(svg) {
+  svg.querySelectorAll('.tok,.ping,.press').forEach(function (el) {
+    (el._f || []).forEach(function (a) { a.remove ? a.remove() : a.cancel(); });
+    el._f = [];
+  });
+}
+// The tokens and pings of one step (null = the part shown with the slide), timed from its first one.
+function flowStep(svg, step) {
+  var its = [], SLOW = +svg.dataset.loop || 2;
+  svg.querySelectorAll('.tok,.ping,.press').forEach(function (el) {
+    if ((el.closest('.stp') || null) !== step) return;
+    var tok = el.classList.contains('tok'), press = el.classList.contains('press');
+    its.push({ el: el, tok: tok, press: press, len: tok ? +el.dataset.dur * SLOW : press ? .5 : PING,
+      t: tok ? +el.dataset.at : parseFloat(el.style.getPropertyValue(press ? '--p' : '--d')) || 0 });
+  });
+  var t0 = Math.min.apply(null, its.map(function (i) { return i.t; }));
+  its.forEach(function (i) { i.rel = (i.t - t0) * SLOW; });
+  return { its: its, t0: its.length ? t0 : 0, span: Math.max.apply(null, its.map(function (i) { return i.rel + i.len; }).concat(0)) };
+}
+// Runs items from delay seconds now: once, or every cycle seconds.
+function flowRun(its, delay, cycle) {
+  var ns = 'http://www.w3.org/2000/svg';
+  its.forEach(function (i) {
+    var at = delay + i.rel, dur = cycle || i.len, e = i.len / dur, rep = cycle ? 'indefinite' : 1, el = i.el;
+    el._f = el._f || [];
+    if (i.press) {
+      el._f.push(el.animate([{ scale: 1, offset: 0, easing: 'ease-out' }, { scale: .84, offset: .35 * e, easing: 'ease-out' },
+        { scale: 1.07, offset: .7 * e, easing: 'ease-out' }, { scale: 1, offset: e }, { scale: 1, offset: 1 }],
+        { duration: dur * 1000, delay: at * 1000, iterations: cycle ? Infinity : 1 }));
+      return;
+    }
+    if (!i.tok) {
+      el._f.push(el.animate([{ opacity: 0, scale: .94, offset: 0, easing: 'ease-out' }, { opacity: 1, scale: 1, offset: .25 * e, easing: 'ease-out' },
+        { opacity: 0, scale: 1.16, offset: e }, { opacity: 0, scale: 1.16, offset: 1 }],
+        { duration: dur * 1000, delay: at * 1000, iterations: cycle ? Infinity : 1, fill: 'backwards' }));
+      return;
+    }
+    [['animateMotion', { path: el.dataset.path, calcMode: 'linear', keyPoints: '0;1;1', keyTimes: '0;' + e + ';1' }],
+     ['animate', { attributeName: 'opacity', values: '0;1;1;0;0', keyTimes: '0;' + .12 * e + ';' + .85 * e + ';' + e + ';1' }]].forEach(function (a) {
+      var x = document.createElementNS(ns, a[0]);
+      a[1].begin = 'indefinite'; a[1].dur = dur + 's'; a[1].repeatCount = rep;
+      for (var k in a[1]) x.setAttribute(k, a[1][k]);
+      el.appendChild(x); el._f.push(x); x.beginElementAt(at);
+    });
+  });
+}
+// The whole flow in order, step after step, looping from delay seconds now.
+function flowLoop(svg, delay) {
+  var all = [], off = 0;
+  [null].concat([].slice.call(svg.querySelectorAll('.stp'))).forEach(function (st) {
+    var g = flowStep(svg, st); if (!g.its.length) return;
+    g.its.forEach(function (i) { all.push({ el: i.el, tok: i.tok, press: i.press, len: i.len, rel: off + i.rel }); });
+    off += g.span + GAP;
+  });
+  flowRun(all, delay, off - GAP + REST);
+}
+function flowDone(svg) { return !svg.querySelector('.stp:not(.visible)'); }
+function flowShow(slide) {
+  if (PRINT) return;
+  slide.querySelectorAll('svg[data-loop]').forEach(function (svg) {
+    flowStop(svg);
+    var base = flowStep(svg, null);
+    if (!svg.querySelector('.stp')) return flowLoop(svg, base.t0);
+    if (flowDone(svg)) return flowLoop(svg, .3);
+    flowRun(base.its, base.t0, 0);
+  });
+}
+function flowClick(f) {
+  var svg = !PRINT && f.closest('svg[data-loop]'); if (!svg) return;
+  flowStop(svg);
+  var g = flowStep(svg, f.closest('.stp'));
+  flowRun(g.its, g.t0, 0);
+  if (flowDone(svg)) flowLoop(svg, g.t0 + g.span + REST);
 }
 // Numbers that count up to their value (data-count, data-fmt with {}, data-at seconds).
 function countUp(root) {
@@ -866,34 +937,6 @@ function railFresh(slide, prev) {
   r.classList.remove('fresh');
   if (a && (!b || a.textContent !== b.textContent)) { void r.offsetWidth; r.classList.add('fresh'); }
 }
-// Zoom steps: the last shown .zstep names the figure (1-based) whose data-spot is lifted.
-function zoomSync(slide) {
-  var s = slide.querySelector('.s'), z = s && s.querySelector('.zoom'); if (!z) return;
-  var shown = slide.querySelectorAll('.zstep.visible');
-  var want = shown.length ? shown[shown.length - 1].dataset.zoom : '';
-  if ((z.dataset.cur || '') === want) return;
-  var scrim = s.querySelector('.zscrim'), had = z.dataset.cur;
-  z.dataset.cur = want;
-  var ease = 'cubic-bezier(.2,0,0,1)';
-  if (had && !want) {
-    z.animate([{ transform: 'none', opacity: 1 }, { offset: .85, opacity: 1 }, { transform: z._from, opacity: 0 }], { duration: 550, easing: ease, fill: 'both' })
-      .onfinish = function () { if (!z.dataset.cur) z.style.visibility = 'hidden'; };
-    scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'both' });
-    return;
-  }
-  var fig = s.querySelectorAll('.trio figure')[+want - 1], ph = fig.querySelector('.phone'), im = ph.querySelector('img');
-  var c = ph.dataset.spot.split(',').map(Number), k = Reveal.getScale(), sr = s.getBoundingClientRect(), r = im.getBoundingClientRect();
-  var st = { x: (r.left - sr.left) / k + c[0] * r.width / k, y: (r.top - sr.top) / k + c[1] * r.height / k, w: c[2] * r.width / k, h: c[3] * r.height / k };
-  var W = 980, H = W * st.h / st.w; if (H > 440) { H = 440; W = H * st.w / st.h; }
-  var x = 640 - W / 2, y = 410 - H / 2, img = z.querySelector('img');
-  Object.assign(z.style, { left: x + 'px', top: y + 'px', width: W + 'px', height: H + 'px', visibility: 'visible' });
-  img.src = im.src;
-  Object.assign(img.style, { width: W / c[2] + 'px', left: -c[0] * W / c[2] + 'px', top: -c[1] * H / c[3] + 'px' });
-  z.querySelector('b').textContent = fig.querySelector('figcaption b').textContent;
-  z._from = 'translate(' + (st.x - x) + 'px,' + (st.y - y) + 'px) scale(' + st.w / W + ')';
-  z.animate([{ transform: z._from, opacity: 0 }, { offset: .12, opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: ease, fill: 'both' });
-  scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'both' });
-}
 // A held slide (.s.hold) runs its build once its .go-step click is shown; going back rewinds it.
 function goSync(slide, rewind) {
   var s = slide.querySelector('.s.hold'); if (!s) return;
@@ -902,14 +945,16 @@ function goSync(slide, rewind) {
   s.classList.toggle('go', go);
   if (!go && rewind) s.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
 }
-function onShow(slide, prev) { goSync(slide, false); placeMega(slide); playTokens(slide, true); countUp(slide); railFresh(slide, prev); zoomSync(slide); }
+function onShow(slide, prev) { if (prev) prev.querySelectorAll('svg[data-loop]').forEach(flowStop); flowShow(slide); goSync(slide, false); placeMega(slide); playTokens(slide, true); countUp(slide); railFresh(slide, prev); }
 Reveal.on('ready', function (e) { onShow(e.currentSlide, null); });
 Reveal.on('slidechanged', function (e) { onShow(e.currentSlide, e.previousSlide); });
 Reveal.on('fragmentshown', function (e) {
-  (e.fragments || [e.fragment]).forEach(function (f) { playTokens(f, false); });
-  goSync(Reveal.getCurrentSlide(), false); zoomSync(Reveal.getCurrentSlide());
+  (e.fragments || [e.fragment]).forEach(function (f) { playTokens(f, false); flowClick(f); });
+  goSync(Reveal.getCurrentSlide(), false);
 });
-Reveal.on('fragmenthidden', function () { goSync(Reveal.getCurrentSlide(), true); zoomSync(Reveal.getCurrentSlide()); });
+Reveal.on('fragmenthidden', function (e) {
+  (e.fragments || [e.fragment]).forEach(function (f) { var svg = f.closest('svg[data-loop]'); if (svg) flowStop(svg); });
+  goSync(Reveal.getCurrentSlide(), true); });
 </script>
 </body>
 </html>

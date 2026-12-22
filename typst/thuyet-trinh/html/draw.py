@@ -19,8 +19,9 @@ WHITE = "#FFFFFF"
 
 
 class S:
-    def __init__(self, uid: str, w: int, h: int):
-        self.uid, self.w, self.h = uid, w, h
+    def __init__(self, uid: str, w: int, h: int, loop: float = 0):
+        """loop: tokens run this many times slower and the whole flow replays once it is all shown."""
+        self.uid, self.w, self.h, self.loop = uid, w, h, loop
         self.parts: list[str] = []
         self.opened = False
 
@@ -290,6 +291,8 @@ class S:
                       f'<path d="M-15,-3 H15 M0,-12 V12" stroke="{INK}" stroke-width="1.6"/></g>',
             "coin": f'<circle r="14" fill="{SUN}" stroke="{INK}" stroke-width="2"/><text y="1" font-size="17" text-anchor="middle"'
                     f' dominant-baseline="central" fill="{INK}" font-family="Be Vietnam Pro" font-weight="700">₫</text>',
+            "msg": f'<path d="M-24,-15 H24 Q28,-15 28,-11 V9 Q28,13 24,13 H-8 L-18,22 L-16,13 H-24 Q-28,13 -28,9 V-11 Q-28,-15 -24,-15 Z"'
+                   f' fill="{MINT2}" stroke="{INK}" stroke-width="2"/><path d="M-17,-6 H17 M-17,3 H8" stroke="{INK}" stroke-width="2" stroke-linecap="round"/>',
             "cmd": f'<rect x="-17" y="-12" width="34" height="24" rx="6" fill="{INK}"/><text x="0" y="1" font-size="14" text-anchor="middle"'
                    f' dominant-baseline="central" fill="#9BE3CF" font-family="monospace" font-weight="700">&gt;_</text>',
         }
@@ -301,7 +304,7 @@ class S:
             self.parts.append("</g>")
             self.opened = False
         return (f'<svg class="{cls}" data-seed="{sum(map(ord, self.uid))}" viewBox="0 0 {self.w} {self.h}"'
-                f' xmlns="http://www.w3.org/2000/svg" role="img">' + "".join(self.parts) + "</svg>")
+                f'{f' data-loop="{self.loop}"' if self.loop else ""} xmlns="http://www.w3.org/2000/svg" role="img">' + "".join(self.parts) + "</svg>")
 
 
 # ---- slides -------------------------------------------------------------
@@ -409,7 +412,7 @@ def actors():
 
 def cod():
     # All four parties show at once; each click adds one step of the deal.
-    d = S("cod", 1136, 520)
+    d = S("cod", 1136, 520, loop=2)
     d.at(0.1)
     d.phone(568, 72, 1.05)
     d.text(568, 140, "Hệ thống", 26)
@@ -457,7 +460,8 @@ def cod():
 
 
 def orders():
-    # A dot walks the happy path and lights each state; the clock runs out its 3 days.
+    # Breadth-first over the states: the first state shows on open, each click adds the next
+    # level, its states drawn together and a dot running every edge into them at once.
     d = S("ord", 1136, 490)
     d.at(0.1)
     d.circle(40, 190, 9, fill=INK, fs="solid")
@@ -465,33 +469,41 @@ def orders():
     d.node(200, 190, 210, 64, "Chờ tạo đơn", r=32)
     d.tok("M40,190 L95,190", 0.15, 0.35)
     d.ping(0.5, lambda: d.box(200, 190, 222, 76, stroke=TEAL, sw=3.2, r=38))
-    d.at(0.6)
+    # level 2 · out of "Chờ tạo đơn": shipped within 3 days, or cancelled
+    d.click(0)
     d.arrow([(305, 190), (445, 190)])
     d.text(375, 160, "gửi hàng", 24)
     d.circle(345, 226, 13, fill=WHITE, fs="solid")
-    d.grp("tick", 0.6, "transform-origin:345px 226px")
+    d.grp("tick", 0.3, "transform-origin:345px 226px")
     d.line(345, 226, 345, 226 - 13 * 0.65, sw=1.6)
     d.line(345, 226, 345 + 13 * 0.5, 226 + 13 * 0.15, sw=1.6)
     d.end()
     d.text(366, 227, "3 ngày", 22, MUTED, "start")
+    d.arrow([(200, 222), (200, 410), (455, 410)], color=MUTED, dash="6 6")
+    d.text(215, 330, "hủy, quá hạn", 22, MUTED, "start")
+    d.grp("lv", 0.45)
     d.node(540, 190, 190, 64, "Đang giao", fill=MINT, fs="hachure", r=32)
-    d.tok("M305,190 L445,190", 0.65, 0.55)
-    d.ping(1.2, lambda: d.box(540, 190, 202, 76, stroke=TEAL, sw=3.2, r=38))
-    d.at(1.25)
+    d.node(540, 410, 170, 58, "Đã hủy", fill=GREY2, r=29, dash="6 6")
+    d.end()
+    d.tok("M305,190 L445,190", 0.05, 0.6)
+    d.tok("M200,222 L200,410 L455,410", 0.05, 0.6)
+    d.ping(0.65, lambda: d.box(540, 190, 202, 76, stroke=TEAL, sw=3.2, r=38))
+    d.ping(0.65, lambda: d.box(540, 410, 182, 70, stroke=TEAL, sw=3.2, r=35))
+    # level 3 · out of "Đang giao": delivered, or not
+    d.click(1)
     d.arrow([(630, 172), (805, 92)])
     d.text(700, 108, "người mua nhận", 24, anchor="end")
     d.text(760, 150, "hoặc tự động sau 3 ngày", 20, MUTED, "start")
-    d.node(910, 80, 210, 64, "Hoàn tất", fill=TEAL, color=WHITE, r=32)
-    d.tok("M630,172 L805,92", 1.3, 0.5)
-    d.ping(1.85, lambda: d.box(910, 80, 226, 80, stroke=TEAL, sw=3.4, r=40))
-    d.at(1.75)
     d.arrow([(630, 208), (795, 290)])
     d.text(722, 222, "từ chối, thất lạc", 24, anchor="start")
+    d.grp("lv", 0.45)
+    d.node(910, 80, 210, 64, "Hoàn tất", fill=TEAL, color=WHITE, r=32)
     d.node(910, 300, 230, 64, "Giao không thành", r=32)
-    d.at(2.05)
-    d.arrow([(200, 222), (200, 410), (455, 410)], color=MUTED, dash="6 6")
-    d.text(215, 330, "hủy, quá hạn", 22, MUTED, "start")
-    d.node(540, 410, 170, 58, "Đã hủy", fill=GREY2, r=29, dash="6 6")
+    d.end()
+    d.tok("M630,172 L805,92", 0.05, 0.55)
+    d.tok("M630,208 L795,290", 0.05, 0.55)
+    d.ping(0.6, lambda: d.box(910, 80, 226, 80, stroke=TEAL, sw=3.4, r=40))
+    d.ping(0.6, lambda: d.box(910, 300, 246, 80, stroke=TEAL, sw=3.2, r=40))
     return d.render()
 
 
@@ -637,45 +649,61 @@ def scam():
 
 
 def agent():
-    # The request types itself, the command carries the staff's rights, a write waits for approval.
-    d = S("agt", 1136, 500)
+    # Told as a story, one step after another: the request reaches the agent, its command
+    # carries the staff's rights, a read goes through, a write waits for the staff's approval.
+    d = S("agt", 1136, 500, loop=1)
+    srv = lambda: d.box(810, 300, 116, 104, stroke=TEAL, sw=3, r=14)
+    db = lambda: d.box(1020, 304, 96, 92, stroke=TEAL, sw=3, r=14)
     d.at(0.1)
     d.person(110, 300, 1.25, "Nhân viên", size=26)
     d.at(0.35, "in typing")
     d.bubble(260, 120, 360, 56, "Kiểm tra nội dung tin đăng này", "left", fill=MINT2, size=22)
-    d.at(1.0)
+    # 1 · the request reaches the agent in its sandbox
+    d.at(1.6)
     d.rect(370, 200, 250, 200, r=18, fill=None, dash="9 7", stroke=MUTED, sw=2)
     d.text(495, 226, "sandbox", 22, MUTED)
-    d.grp("bob", style="--p:1.7s")
+    d.grp("bob", style="--p:2.3s")
     d.robot(495, 310, 1.4)
     d.end()
-    d.at(1.35)
+    d.tok("M240,150 Q400,160 450,285", 2.4, 1.1, "msg")
+    d.ping(3.5, lambda: d.box(495, 300, 262, 212, stroke=TEAL, sw=3, r=20))
+    # 2 · each command goes out with the agent's and the staff's rights
+    d.at(3.6)
     d.arrow([(625, 300), (735, 300)])
     d.text(680, 274, "mỗi lệnh", 22, MUTED)
     d.server(810, 300, 1.0)
-    d.grp("snap", 1.85)
+    d.text(740, 214, "quyền của agent\nvà của nhân viên", 21)
+    d.tok("M560,300 L735,300", 4.3, 0.9, "cmd")
+    d.ping(5.2, srv)
+    d.grp("snap", 5.2)
     d.lock(860, 250, 0.9)
     d.end()
-    d.text(740, 214, "quyền của agent\nvà của nhân viên", 21)
-    d.tok("M560,300 L735,300", 1.4, 0.5, "cmd")
-    d.at(1.85)
+    # 3 · a read goes straight through
+    d.at(5.6)
     d.arrow([(860, 300), (958, 300)])
     d.db(1020, 300, 70, 54)
-    d.text(1020, 368, "dữ liệu", 22)
-    d.tok("M860,300 L958,300", 1.9, 0.4, "small")
-    d.ping(2.3, lambda: d.box(1020, 304, 96, 92, stroke=TEAL, sw=3, r=14))
-    d.at(2.3)
+    d.text(1020, 368, "database", 22)
+    d.tok("M860,300 L958,300", 6.3, 0.7, "small")
+    d.ping(7.0, db)
+    # 4 · a write waits for the staff to approve it
+    d.at(7.4)
     d.arrow([(790, 345), (705, 440)], curve=(770, 430))
     d.rect(370, 420, 330, 70, r=12, fill=SUN, fs="solid")
     d.text(445, 455, "Ẩn tin?", 26)
-    d.grp("press", style="transform-origin:565px 455px;--p:3.1s")
+    d.grp("press", style="transform-origin:565px 455px;--p:10.4s")
     d.chip(565, 455, "Duyệt", fill=TEAL, color=WHITE, stroke=TEAL, size=20)
     d.end()
     d.chip(650, 455, "Từ chối", fill=WHITE, size=20)
-    d.ping(3.2, lambda: d.box(565, 455, 96, 48, stroke=TEAL, sw=3, r=24))
-    d.at(3.35)
+    d.at(8.4)
     d.arrow([(366, 455), (170, 380)], curve=(220, 460))
-    d.tok("M366,455 Q220,460 170,380", 3.4, 0.55, "sun")
+    d.tok("M366,455 Q220,460 170,380", 9.0, 0.9)
+    d.ping(9.9, lambda: d.circle(110, 230, 30, stroke=TEAL, sw=3))
+    d.ping(10.4, lambda: d.box(565, 455, 96, 48, stroke=TEAL, sw=3, r=24))
+    # 5 · once approved, the write goes through
+    d.tok("M705,440 Q770,430 790,345", 11.0, 0.8, "sun")
+    d.ping(11.8, srv)
+    d.tok("M860,300 L958,300", 12.0, 0.7, "sun")
+    d.ping(12.7, db)
     return d.render()
 
 
@@ -717,60 +745,51 @@ def chotot():
 
 
 def harness():
-    # The general shape of a harness: a loop around the model, commands run in a sandbox,
-    # tool calls handed back to the server. Once drawn, a question runs the loop twice.
-    d = S("hrn", 1136, 480)
+    # For a lay audience: a question goes in, the AI thinks, acts, looks at the result
+    # and goes round again until it can answer. Once drawn, the question runs the loop twice.
+    d = S("hrn", 1136, 480, loop=2.5)
     d.at(0.1)
-    d.person(56, 250, 0.9, "Nhân viên", size=22)
-    d.arrow([(92, 240), (118, 240)])
-    d.node(220, 240, 190, 100, "Máy chủ", "dữ liệu, quyền", size=28)
+    d.person(130, 250, 1.1, "Nhân viên", size=24)
+    d.bubble(250, 80, 300, 60, "Tin này có lừa đảo không?", size=24)
     d.at(0.35)
-    d.rect(370, 20, 520, 440, r=18, fill=MINT2, fs="solid", sw=2)
-    d.text(392, 52, "AI harness den", 28, anchor="start")
-    top, left, right = (630, 130), (500, 330), (760, 330)
+    d.rect(470, 30, 560, 420, r=18, fill=MINT2, fs="solid", sw=2)
+    d.text(494, 64, "AI harness", 28, anchor="start")
+    top, left, right = (750, 135), (610, 350), (890, 350)
     d.at(0.6)
-    d.arrow([(315, 200), (400, 130), (518, 130)])
-    d.text(296, 140, "câu hỏi", 20, MUTED)
-    d.node(*top, 220, 76, "Gọi mô hình", fill=WHITE, size=26)
+    d.arrow([(175, 225), (632, 128)], curve=(420, 120))
+    d.text(340, 150, "câu hỏi", 22, MUTED)
+    d.node(*top, 230, 84, "Suy nghĩ", "hỏi mô hình AI", fill=WHITE, size=28)
     d.at(0.85)
-    d.arrow([(540, 170), (480, 284)], curve=(480, 200))
-    d.node(*left, 210, 86, "Chạy lệnh", "trong sandbox", fill=WHITE, size=26)
+    d.arrow([(670, 177), (610, 304)], curve=(610, 210))
+    d.node(*left, 230, 88, "Làm", "tra dữ liệu, chạy lệnh", fill=WHITE, size=28)
     d.at(1.05)
-    d.arrow([(608, 330), (652, 330)])
-    d.node(*right, 210, 86, "Đọc kết quả", fill=WHITE, size=26)
+    d.arrow([(725, 350), (772, 350)])
+    d.node(*right, 230, 88, "Xem kết quả", fill=WHITE, size=28)
     d.at(1.25)
-    d.arrow([(780, 284), (720, 170)], curve=(780, 200))
-    d.text(630, 245, "lặp đến khi\ncó câu trả lời", 21, MUTED)
-    d.text(630, 425, "ngữ cảnh: chỉ dẫn, lịch sử, danh sách công cụ", 20, MUTED)
+    d.arrow([(890, 304), (830, 177)], curve=(890, 210))
+    d.text(750, 255, "lặp lại đến khi\ncó câu trả lời", 22, MUTED)
     d.at(1.55)
-    d.arrow([(392, 340), (320, 340), (250, 292)], both=True)
-    d.text(220, 380, "lời gọi công cụ,\nmáy chủ thực hiện", 20, MUTED)
-    d.at(1.8)
-    d.node(1025, 130, 200, 90, "Mô hình AI", "qua cổng Bifrost", fill=WHITE, size=26)
-    d.arrow([(742, 130), (923, 130)], both=True)
+    d.arrow([(632, 160), (185, 290)], curve=(430, 320))
+    d.text(330, 328, "câu trả lời", 22, TEAL)
     # the run
-    ring = {"top": lambda: d.box(*top, 232, 88, stroke=TEAL, sw=3.2, r=14),
-            "left": lambda: d.box(*left, 222, 98, stroke=TEAL, sw=3.2, r=14),
-            "right": lambda: d.box(*right, 222, 98, stroke=TEAL, sw=3.2, r=14),
-            "llm": lambda: d.box(1025, 130, 212, 102, stroke=TEAL, sw=3.2, r=14),
-            "srv": lambda: d.box(220, 240, 202, 112, stroke=TEAL, sw=3.2, r=14)}
-    T = 2.5
-    d.tok("M315,200 L400,130 L518,130", T, 0.5)
-    d.ping(T + 0.5, ring["top"])
+    ring = {"top": lambda: d.box(*top, 242, 96, stroke=TEAL, sw=3.2, r=14),
+            "left": lambda: d.box(*left, 242, 100, stroke=TEAL, sw=3.2, r=14),
+            "right": lambda: d.box(*right, 242, 100, stroke=TEAL, sw=3.2, r=14),
+            "you": lambda: d.circle(130, 191, 26, stroke=TEAL, sw=3.2)}
+    T = 2.2
+    d.tok("M175,225 Q420,120 632,128", T, 0.6)
+    d.ping(T + 0.6, ring["top"])
     for k in range(2):
-        b = T + 0.55 + k * 1.2
-        d.tok("M742,130 L923,130", b, 0.25)
-        d.ping(b + 0.25, ring["llm"])
-        d.tok("M923,130 L742,130", b + 0.3, 0.25)
-        d.tok("M540,170 Q480,200 480,284", b + 0.55, 0.25)
-        d.ping(b + 0.8, ring["left"])
-        d.tok("M608,330 L652,330", b + 0.82, 0.12)
-        d.ping(b + 0.94, ring["right"])
-        d.tok("M780,284 Q780,200 720,170", b + 0.96, 0.22)
-        d.ping(b + 1.18, ring["top"])
-    end = T + 0.55 + 2 * 1.2
-    d.tok("M518,130 L400,130 L315,200", end, 0.5, "sun")
-    d.ping(end + 0.5, ring["srv"])
+        b = T + 0.7 + k * 1.6
+        d.tok("M670,177 Q610,210 610,304", b, 0.45)
+        d.ping(b + 0.45, ring["left"])
+        d.tok("M725,350 L772,350", b + 0.55, 0.3)
+        d.ping(b + 0.85, ring["right"])
+        d.tok("M890,304 Q890,210 830,177", b + 0.95, 0.45)
+        d.ping(b + 1.4, ring["top"])
+    end = T + 0.7 + 2 * 1.6
+    d.tok("M632,160 Q430,320 185,290", end, 0.6, "sun")
+    d.ping(end + 0.6, ring["you"])
     return d.render()
 
 
@@ -1077,11 +1096,80 @@ def deploy():
     d.text(590, 290, "zero-downtime", 20, MUTED)
     return d.render()
 
+def ai_io():
+    # Each AI feature as what the user gives -> what AI returns, from the app mockups
+    # (ai-crops.mjs). Teal rings pair a part of the input with the part of the output it made.
+    import json
+    from pathlib import Path
+    marks = json.loads((Path(__file__).parent / "evidence" / "ai-marks.json").read_text())
+    d = S("aiio", 1136, 532)
+    cols = [("ai-sell", "Ảnh người bán chụp", "Điền tin từ ảnh, video", "người bán xem lại rồi mới đăng"),
+            ("ai-search", "Câu người mua gõ", "Tìm bằng câu tự nhiên", "BM25 và vector, hợp nhất bằng RRF"),
+            ("ai-scam", "Tin nhắn người mua nhận", "Cảnh báo lừa đảo", "AI nêu dấu hiệu, người dùng tự quyết")]
+    W, IN, OUT = 352, (30, 130), (222, 250)
+    d.parts.append("<defs>" + "".join(
+        f'<clipPath id="aiio-{k}-{io}"><rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="10"/></clipPath>'
+        for k, io, x, y, w, h in _ai_boxes(cols, marks, W, IN, OUT)) + "</defs>")
+    boxes = {(k, io): (x, y, w, h) for k, io, x, y, w, h in _ai_boxes(cols, marks, W, IN, OUT)}
+    for i, (key, given, name, sub) in enumerate(cols):
+        cx = W / 2 + i * (W + 40)
+        if i:
+            d.click(i - 1)
+        else:
+            d.at(0)
+        for io, t in (("in", 0.0), ("out", 0.85)):
+            k = f"{key}-{io}"
+            x, y, w, h = boxes[(key, io)]
+            d.grp("rise", t)
+            if io == "in":
+                d.text(cx, 12, given, 22, MUTED)
+            d.parts.append(f'<image href="{{{{img:../../thuyet-trinh/html/evidence/{k}.png|900}}}}" x="{x:.1f}" y="{y:.1f}"'
+                           f' width="{w:.1f}" height="{h:.1f}" clip-path="url(#aiio-{key}-{io})"/>')
+            d.rect(x - 2, y - 2, w + 4, h + 4, r=12, sw=1.6)
+            d.end()
+            k_ = w / marks[k]["w"]
+            d.grp("", t + 0.65 + (0.25 if io == "out" else 0.6))
+            for mx, my, mw, mh in marks[k]["marks"]:
+                if key == "ai-sell" and io == "in":
+                    # a photo has no words: ring the part the text names
+                    d.ellipse(x + (mx + mw / 2) * k_, y + (my + mh / 2) * k_, mw * k_ / 2 + 8, mh * k_ / 2 + 8, stroke=TEAL, sw=3)
+                else:
+                    d.rect(x + mx * k_ - 5, y + my * k_ - 3, mw * k_ + 10, mh * k_ + 6, stroke=TEAL, sw=2.6, r=8)
+            d.end()
+        d.grp("", 0.45)
+        d.arrow([(cx, 170), (cx, 214)], TEAL, sw=2.6)
+        d.path(_sparkle(cx + 30, 190, 10), stroke=TEAL, fill=TEAL, fs="solid", sw=1)
+        d.text(cx + 46, 191, "AI", 24, TEAL, anchor="start")
+        d.end()
+        d.grp("", 1.1)
+        d.text(cx, 498, name, 28)
+        d.text(cx, 524, sub, 17, MUTED, hand=False)
+        d.end()
+    return d.render()
+
+
+def _ai_boxes(cols, marks, W, IN, OUT):
+    """Each crop fitted into its column's in or out band, centred."""
+    for i, (key, *_) in enumerate(cols):
+        x0 = i * (W + 40)
+        for io, (top, bh) in (("in", IN), ("out", OUT)):
+            m = marks[f"{key}-{io}"]
+            k = min(W / m["w"], bh / m["h"])
+            w, h = m["w"] * k, m["h"] * k
+            yield key, io, x0 + (W - w) / 2, top + (bh - h) / 2, w, h
+
+
+def _sparkle(x, y, r):
+    q = r * 0.28
+    return (f"M{x},{y - r} Q{x + q},{y - q} {x + r},{y} Q{x + q},{y + q} {x},{y + r}"
+            f" Q{x - q},{y + q} {x - r},{y} Q{x - q},{y - q} {x},{y - r} Z")
+
+
 DRAWINGS = {
     "agenda": agenda, "context": context,
     "actors": actors, "cod": cod, "orders": orders,
     "coordination": coordination, "durable": durable, "ai": ai_overview, "search": search,
     "videofill": videofill, "scam": scam, "agent": agent, "chotot": chotot, "harness": harness, "sandbox": sandbox,
     "context_layers": context_layers, "harness_eval": harness_eval, "results": results, "conclusion": conclusion,
-    "requirements": requirements, "implementation": implementation, "testing": testing, "deploy": deploy,
+    "requirements": requirements, "implementation": implementation, "testing": testing, "ai_io": ai_io, "deploy": deploy,
 }
