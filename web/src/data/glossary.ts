@@ -102,7 +102,20 @@ export const glossary: GlossaryEntry[] = [
       "Đẩy tin",
       "Gói trả phí đưa tin lên đầu các danh sách xếp theo tin mới mỗi ngày một lần, trong 3 hoặc 7 ngày. Thẻ tin giữ thời gian đăng và hiện nhãn Được đẩy.",
     ],
-    ["nearby-feed"],
+    ["nearby-feed", "seller-plan"],
+  ),
+  e(
+    "seller-plan",
+    "marketplace",
+    [
+      "Seller plan",
+      "Plus or Cửa hàng, paid one 30-day term at a time and renewed by buying it again. Each term carries plan boosts that boost a listing at once for nothing. Cơ bản is the free plan.",
+    ],
+    [
+      "Gói người bán",
+      "Plus hoặc Cửa hàng, trả từng kỳ 30 ngày và gia hạn bằng cách mua lại. Mỗi kỳ có các lượt đẩy, mỗi lượt đẩy một tin ngay mà không trả thêm. Cơ bản là gói miễn phí.",
+    ],
+    ["boost"],
   ),
   e(
     "modular-monolith",
