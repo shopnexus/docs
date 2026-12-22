@@ -72,14 +72,14 @@ sequenceDiagram
 
 1. The start holds the video upload so nothing else can use it. A video another flow holds is `invalid_upload`, and the row is deleted again.
 2. **Frames.** Module ai picks up to 8 sharp frames. Each becomes a waiting photo upload of the seller, so the draft posts like photos the app uploaded.
-3. **Fill.** The speech is the phone's transcript when the client sent one, else module ai's speech to text. The model gets the frames at 768 px and the transcript, and streams JSON: the subject, whether there is an item, a title, a description, a condition and, without an item, a reason.
+3. **Fill.** The speech is the phone's transcript when the client sent one, else module ai's speech to text. The model gets the frames at 768 px and the transcript, and streams JSON: the subject, whether there is an item, the facts the seller said, a title, a description, a condition and, without an item, a reason.
 4. A "no item" reply is asked once more. A second one, or an empty title, fails the read with `no_item`.
-5. Catalog guesses the category from the title and description; a failed guess leaves it for the seller.
+5. Catalog guesses the category from the title and description, in at most 5 seconds; a failed or late guess leaves it for the seller.
 6. Every end, success or failure, releases the video before it saves.
 
 A video without audio, or speech to text that refuses or fails, is read without speech, since the frames already gave the model something to read.
 
-The condition comes from the seller's words only, never from how the item looks: new when they say it was never used, like new when they say it was bought recently or barely used, else used. The draft has no specs, no price and offers off. The title is cut at 70 characters and the description at 1,500. Its photos are the sharpest frame first, then the others in time order, 6 at most. The description only restates what the seller said and never names a brand the seller did not name.
+The condition comes from the seller's words only, never from how the item looks: new when they say it was never used, like new when they say it was bought recently or barely used, else used. The draft has no specs, no price and offers off. The title is cut at 70 characters and the description at 1,500. Its photos are the sharpest frame first, then the others in time order, 6 at most. The description only restates the facts the seller said, as listing text that mostly drops the pronoun and never names the price. A video without speech has an empty description.
 
 A phone's transcript is at most 1,000 characters and is taken as the seller's own words. It is never logged, returned or journaled: it waits up to 10 minutes for the read row, moves into it, and is cleared when the read ends.
 

@@ -34,7 +34,7 @@ Each subcategory suggests specs, such as model, storage, colour and battery for 
 
 Specs are keyed because some names mean different things by category: "Kích thước" is screen size on monitors and dimensions elsewhere.
 
-`POST /v1/category-guesses` guesses a draft's subcategory. It embeds the title and description and picks the nearest subcategory text and keywords. "Khác" is never guessed. With the text model off, the answer is null.
+`POST /v1/category-guesses` guesses a draft's subcategory. It embeds the title and description and picks the nearest subcategory text and keywords. "Khác" is never guessed. With the text model off, the answer is null. Each server process embeds the subcategory texts in the background when it starts, so no request waits for them.
 
 ## Regions
 
