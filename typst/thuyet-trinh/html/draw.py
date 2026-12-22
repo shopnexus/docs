@@ -1117,7 +1117,8 @@ def ai_io():
             d.click(i - 1)
         else:
             d.at(0)
-        for io, t in (("in", 0.0), ("out", 0.85)):
+        # One beat at a time: input, its ring, AI, output, its rings, caption.
+        for io, t, ring in (("in", 0.0, 0.8), ("out", 2.2, 3.0)):
             k = f"{key}-{io}"
             x, y, w, h = boxes[(key, io)]
             d.grp("rise", t)
@@ -1128,20 +1129,20 @@ def ai_io():
             d.rect(x - 2, y - 2, w + 4, h + 4, r=12, sw=1.6)
             d.end()
             k_ = w / marks[k]["w"]
-            d.grp("", t + 0.65 + (0.25 if io == "out" else 0.6))
-            for mx, my, mw, mh in marks[k]["marks"]:
+            for j, (mx, my, mw, mh) in enumerate(marks[k]["marks"]):
+                d.grp("", ring + 0.5 * j, "--dw:1s;")
                 if key == "ai-sell" and io == "in":
                     # a photo has no words: ring the part the text names
                     d.ellipse(x + (mx + mw / 2) * k_, y + (my + mh / 2) * k_, mw * k_ / 2 + 8, mh * k_ / 2 + 8, stroke=TEAL, sw=3)
                 else:
                     d.rect(x + mx * k_ - 5, y + my * k_ - 3, mw * k_ + 10, mh * k_ + 6, stroke=TEAL, sw=2.6, r=8)
-            d.end()
-        d.grp("", 0.45)
+                d.end()
+        d.grp("", 1.6)
         d.arrow([(cx, 170), (cx, 214)], TEAL, sw=2.6)
         d.path(_sparkle(cx + 30, 190, 10), stroke=TEAL, fill=TEAL, fs="solid", sw=1)
         d.text(cx + 46, 191, "AI", 24, TEAL, anchor="start")
         d.end()
-        d.grp("", 1.1)
+        d.grp("", 3.8)
         d.text(cx, 498, name, 28)
         d.text(cx, 524, sub, 17, MUTED, hand=False)
         d.end()
