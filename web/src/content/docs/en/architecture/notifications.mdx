@@ -53,6 +53,7 @@ Each step is journaled, so a crash resumes after the last finished step and repe
 | `listing.published` | the seller | `listing_live` | none | no |
 | `listing.published`, first time | each follower | `followed_listing` | followed | no |
 | `listing.rejected` | the seller | `listing_rejected` | none | no |
+| `listing.held` | the seller, unless the hold was lifted first | `listing_held` | none | no |
 | `review.posted` | the reviewed person, once the review shows | `review` | reviews | no |
 | `review.replied` | the reviewer | `review_reply` | reviews | no |
 | `account.suspended`, `account.unsuspended` | the account | `suspended`, `unsuspended` | none | always |
@@ -66,7 +67,7 @@ A withdrawn offer tells no one. A suspended account still gets notices, so it le
 
 `account.deleted` tells no one: its handler deletes the account's notices, push tokens and settings. A notice a later event writes for the gone account is never read.
 
-Each notice carries a target, the screen it opens: an order notice opens its own order (a deal can have earlier orders besides the latest), a price notice opens the deal, a listing or boost notice the listing, a watch notice the saved search, a feedback notice the feedback.
+Each notice carries a target, the screen it opens: an order notice opens its own order (a deal can have earlier orders besides the latest), a price notice opens the deal, a listing or boost notice the listing, a held listing's notice the seller's listings, a watch notice the saved search, a feedback notice the feedback.
 
 ### Chat messages
 

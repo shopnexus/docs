@@ -12541,7 +12541,7 @@
           "UC-MOD-02"
         ],
         "summary": "Hide a listing as ShopNexus.",
-        "description": "An active listing, or one its seller hid, goes hidden, and its seller cannot put it back on sale until a member unhides it. Records listing.hide.",
+        "description": "An active listing, or one its seller hid, goes hidden, and its seller cannot put it back on sale until a member unhides it. The seller sees the reason and the note on the listing and gets a listing_held notice. Records listing.hide with both.",
         "tags": [
           "console",
           "internal"
@@ -12573,8 +12573,14 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
           },
           "404": {
             "description": "No such listing, or a deleted one (listing_not_found).",
@@ -12593,6 +12599,16 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldRequest"
               }
             }
           }
@@ -23684,6 +23700,13 @@
               "at": {
                 "type": "string",
                 "format": "date-time"
+              },
+              "reason": {
+                "$ref": "#/components/schemas/HoldReason"
+              },
+              "note": {
+                "type": "string",
+                "description": "The note the seller sees, absent without one."
               }
             }
           },
@@ -26106,6 +26129,13 @@
           "held": {
             "type": "boolean",
             "description": "A hidden listing ShopNexus hid: the seller cannot show it again\n(listing_held) and may ask support to.\n"
+          },
+          "held_reason": {
+            "$ref": "#/components/schemas/HoldReason"
+          },
+          "held_note": {
+            "type": "string",
+            "description": "The note a member wrote with held_reason, absent without one."
           }
         }
       },
@@ -27484,6 +27514,7 @@
               "order_cancelled",
               "listing_live",
               "listing_rejected",
+              "listing_held",
               "followed_listing",
               "review",
               "review_reply",
@@ -31693,6 +31724,7 @@
               "deal",
               "order",
               "listing",
+              "my_listings",
               "seller_reviews",
               "account",
               "search_watch",
@@ -32344,6 +32376,34 @@
             "type": "string",
             "maxLength": 200,
             "description": "The page's route, such as /listings/[slug]."
+          }
+        }
+      },
+      "HoldReason": {
+        "type": "string",
+        "enum": [
+          "banned",
+          "fake",
+          "scam",
+          "spam",
+          "other"
+        ],
+        "description": "Why ShopNexus holds a listing: a banned item, a fake, a scam, a\nduplicate or spam listing, or other, which its note explains. Only on a\nheld listing, and absent on a hold from before reasons.\n"
+      },
+      "HoldRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/HoldReason"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "What the seller sees beside the reason; other needs one (invalid_hold)."
           }
         }
       }
