@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-22
 related: ["/en/architecture/catalog", "/en/architecture/media", "/en/architecture/ai", "/en/architecture/durable-flows", "/en/architecture/search-and-discovery"]
 ---
 
@@ -17,7 +17,7 @@ Which model runs each step, and what happens when one fails or runs out of budge
 
 ## Starting a read
 
-The client sends `POST /v1/listing-reads` with exactly one source, `video` or `photo`, and an `Idempotency-Key`. The server answers 202 with the read in the state `reading`, and a background flow does the rest. No source or two sources is `invalid_request` 400. Chợ Tốt listings come over through the profile link at the end of this page.
+The client sends `POST /v1/listing-reads` with exactly one source, `video` or `photo`, and an `Idempotency-Key`. The server answers 202 with the read in the state `reading`, and a background flow does the rest. No source or two sources is `invalid_request` 400, and so is a transcript beside a photo or a note beside a video. Chợ Tốt listings come over through the profile link at the end of this page.
 
 Every start runs the same checks:
 
@@ -48,7 +48,7 @@ stateDiagram-v2
 
 Each read has 2 minutes from its start. Every model step gets at most 3 attempts within the time left, and the flow saves the read after each step. A step that runs out of time, or would start after the deadline, fails the read with `unavailable`. A model that refuses the request itself (a 4xx other than a spent budget or a rate limit) fails it with `unavailable` at once. An answer that is not the expected JSON counts as a model error and is retried.
 
-Where a step reads private input (a transcript), the fetch and the model call run in one step, so only the result enters the flow's journal.
+Where a step reads private input (a transcript or a note), the fetch and the model call run in one step, so only the result enters the flow's journal.
 
 ## Video read
 
@@ -85,7 +85,9 @@ A phone's transcript is at most 1,000 characters and is taken as the seller's ow
 
 ## Photo read
 
-The photo read reads one photo, the app's cover: one image, no speech to text. The start checks that it is the caller's own waiting photo upload (else `invalid_upload` 422). The read holds nothing, because the listing post uses the photo. One model step at 768 px fills the draft, which keeps that photo and cuts the description at 300 characters. The description says only what the photo shows and never names a brand or a fault. A photo no longer waiting when the step runs is `unreadable`, without calling the model.
+The photo read reads one photo, the app's cover: one image, no speech to text. The start checks that it is the caller's own waiting photo upload (else `invalid_upload` 422). The read holds nothing, because the listing post uses the photo. One model step at 768 px fills the draft, which keeps that photo. A photo no longer waiting when the step runs is `unreadable`, without calling the model.
+
+Before the read the app asks for a note, what the photo cannot show (capacity, age, what comes with it), and the seller may leave it empty. The note is at most 500 characters, is taken as the seller's own words, and is kept like a phone's transcript: never logged, returned or journaled, cleared when the read ends. Without a note the description says only what the photo shows, in at most 300 characters. With one it starts with the note's facts in the seller's voice, then the photo, in at most 600. The title takes facts only from the photo or the note, and the draft never names a fault the note does not name.
 
 ## Watching a read
 
