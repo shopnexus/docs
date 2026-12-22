@@ -105,7 +105,7 @@ The [deal module](/en/architecture/deal) reserves a listing for one order while 
 
 ## Console holds
 
-`POST /v1/console/listings/{id}/hide` hides an active or seller-hidden listing and holds it. While held, the seller's unhide is `listing_held` (409), and a publish after an edit leaves it hidden. `…/unhide` lifts the hold and puts it back on sale. Both write an audit entry in the listing's transaction. Policy is in [Moderation](/en/marketplace/moderation).
+`POST /v1/console/listings/{id}/hide` hides an active or seller-hidden listing and holds it. While held, the listing reads `held: true` to its seller, the seller's unhide is `listing_held` (409), and a publish after an edit leaves it hidden. The app's card says ShopNexus hid it and leads to a support ticket instead of offering Show listing. `…/unhide` lifts the hold and puts it back on sale. Both write an audit entry in the listing's transaction. Policy is in [Moderation](/en/marketplace/moderation).
 
 ## Deletion and events
 
