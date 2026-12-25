@@ -48,6 +48,7 @@ If `OTEL_EXPORTER_OTLP_ENDPOINT` is empty, nothing leaves the process. Spans sti
 - A line written during a request carries `trace_id` and `span_id`.
 - Passwords, codes and tokens are never logged. Phone numbers and email addresses are masked.
 - Each request ends with one access line, `request`: method, route pattern, status and duration, plus the client app, the country and a visitor id. The visitor id is the account or staff member, or for a guest a hash of the address and the day, so a guest cannot be followed across days. Health probes and calls the website makes for itself have no visitor. A bot is marked as client `bot` and its User-Agent is kept, cut short.
+- The access lines that have a visitor are also exported under the service name `visits`, except guests' searches: crawlers posing as browsers send millions of those a day. Counting people from `{service_name="visits"}` reads a small part of what `{service_name="server"}` holds.
 
 ## Traces
 
@@ -116,6 +117,8 @@ go tool pprof -http=: 'http://localhost:6060/debug/pprof/profile?seconds=30'
 | `request`, an API call as the client timed it | `client.request.duration` by app, route, method, status and network | `client request`, for a call with no answer, a 5xx or one of 3 s or more |
 | `search_impression`, `search_click` | `client.search.impressions` and `client.search.clicks` by app and position band (1, 2, 3, 4–5, 6–10, 11–20, 21+) | one line each, with the `search_id` |
 
+The log lines are exported under the app's own service name, so Loki keeps them in the streams `{service_name="website"}` and `{service_name="android"}`, apart from the server's lines. A search for script errors then reads only those.
+
 The page is never a label. The server reads a request's route from its path itself, so a client cannot invent label values; a path no route serves counts as `other`.
 
 The app sends its crashes to Crashlytics instead.
@@ -150,8 +153,8 @@ The dashboards and alert rules are one set of files in `infra/stack/grafana`. Th
 |---|---|
 | Server | Is the server near its CPU, memory or pool limits, and how many requests does the rate limit turn away? After a deploy, has the old version drained from Restate, and has its contract run? Which routes, outgoing hosts, Restate handlers and SQL statements are slow or failing? How are sign-ins, codes and events going, and what are the latest warnings? |
 | Marketplace | How much is on sale, sold and published in the range, how many orders are shipping, how much waits for staff, and how many people go from search to sale? How many payments for boosts and seller plans went through? It reads the inventory gauges, the events handed to Restate and the search requests and clicks. |
-| Users | Who is online now, signed in or not, from which app and country, and how much traffic is bots? It counts from the access lines in Loki. Guests who only search are left out, because crawlers posing as browsers do that. |
-| Clients | How fast do website pages load (LCP, INP, CLS), which script errors happen, how long app calls take by network, and which result positions get clicked? |
+| Users | Who is online now, signed in or not, from which app and country, and how much traffic is bots? It counts from the `visits` stream in Loki. Guests who only search are left out, because crawlers posing as browsers do that. |
+| Clients | How fast do website pages load (LCP, INP, CLS), which script errors happen, how long app calls take by network, and which result positions get clicked? It opens on 7 days, and leaves bots out. |
 | Platform | Are the public hosts up and their certificates valid? How are Traefik, Postgres, Restate and Bifrost doing, and what do the agents spend on models? |
 | Pods | Which pods run, restart or use the most CPU, memory and disk, and how full are the nodes? |
 

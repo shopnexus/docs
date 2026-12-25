@@ -11602,7 +11602,7 @@
           "UC-MOD-13"
         ],
         "summary": "Run a LogQL query over a range of the system's logs. Admins only.",
-        "description": "The server's logs are the stream {service_name=\"server\"}. Each\nrequest writes one line \"request\" with the fields method, route,\nstatus, duration_ms, client (android, website, console, bot or\nother), visitor (a:<account>, m:<member>, or g: and b: with a hash of\nthe address and the day, never the address), country and trace_id;\nfilter on them with | route=\"/v1/listings\" or | status >= 500. A log\nquery returns at most limit lines, newest first; a metric query such\nas topk(5, sum by (visitor) (count_over_time({service_name=\"server\"}\n| visitor != \"\" [5m]))) returns series. range is 1h when left out and\nat most 24h, the query stops after 15 seconds, and at most 100 series\ncome back. Emails, phone numbers and tokens are masked, and a line is\ncut at 2000 characters.\n",
+        "description": "The server's logs are the stream {service_name=\"server\"}. Each\nrequest writes one line \"request\" with the fields method, route,\nstatus, duration_ms, client (android, website, console, bot or\nother), visitor (a:<account>, m:<member>, or g: and b: with a hash of\nthe address and the day, never the address), country and trace_id;\nfilter on them with | route=\"/v1/listings\" or | status >= 500. What\nthe website and the app report (client error, client request, search\nimpression, search click) is in {service_name=~\"website|android\"}. To\ncount visitors over hours, use {service_name=\"visits\"}: the same\nrequest lines without guests' searches, health probes and the website's\nown calls. A log\nquery returns at most limit lines, newest first; a metric query such\nas topk(5, sum by (visitor) (count_over_time({service_name=\"server\"}\n| visitor != \"\" [5m]))) returns series. range is 1h when left out and\nat most 24h, the query stops after 15 seconds, and at most 100 series\ncome back. Emails, phone numbers and tokens are masked, and a line is\ncut at 2000 characters.\n",
         "tags": [
           "console",
           "internal"
@@ -12562,6 +12562,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Done.",
@@ -12578,9 +12588,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
           },
           "404": {
             "description": "No such listing, or a deleted one (listing_not_found).",
@@ -12601,16 +12608,9 @@
                 }
               }
             }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HoldRequest"
-              }
-            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
           }
         }
       }
@@ -25742,6 +25742,34 @@
           }
         }
       },
+      "HoldReason": {
+        "type": "string",
+        "enum": [
+          "banned",
+          "fake",
+          "scam",
+          "spam",
+          "other"
+        ],
+        "description": "Why ShopNexus holds a listing: a banned item, a fake, a scam, a\nduplicate or spam listing, or other, which its note explains. Only on a\nheld listing, and absent on a hold from before reasons.\n"
+      },
+      "HoldRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/HoldReason"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "What the seller sees beside the reason; other needs one (invalid_hold)."
+          }
+        }
+      },
       "HomeCategory": {
         "type": "object",
         "additionalProperties": false,
@@ -28939,7 +28967,7 @@
           "allow_offers",
           "photos"
         ],
-        "description": "ListingInput's fields as the read filled them. The model writes only\nthe title and the description; catalog guesses the category from them.\nThe seller adds the price, the category's specs and\ncommune_code (and gps when allowed), then posts it to POST /v1/listings.\n",
+        "description": "ListingInput's fields as the read filled them. The model writes only\nthe title and the description; catalog guesses the category from them.\nA second model call fills the category's specs from that title and\ndescription. The seller adds the price and\ncommune_code (and gps when allowed), then posts it to POST /v1/listings.\n",
         "properties": {
           "title": {
             "type": "string",
@@ -28955,8 +28983,8 @@
           },
           "specs": {
             "type": "array",
-            "maxItems": 0,
-            "description": "Always empty; the seller fills the category's specs.",
+            "maxItems": 20,
+            "description": "The category's specs the title and description state, each with its\nkey and Vietnamese name; the seller fills the rest.\n",
             "items": {
               "$ref": "#/components/schemas/Spec"
             }
@@ -31735,7 +31763,7 @@
           },
           "id": {
             "type": "string",
-            "description": "The deal, order, listing, seller, search watch or feedback; empty for the account and chotot, the Chợ Tốt link; for chotot_ad, the listing's address on Chợ Tốt, https://www.chotot.com/<list_id>.htm."
+            "description": "The deal, order, listing, seller, search watch or feedback; empty for the account, my_listings, the seller's listings, and chotot, the Chợ Tốt link; for chotot_ad, the listing's address on Chợ Tốt, https://www.chotot.com/<list_id>.htm."
           }
         }
       },
@@ -32376,34 +32404,6 @@
             "type": "string",
             "maxLength": 200,
             "description": "The page's route, such as /listings/[slug]."
-          }
-        }
-      },
-      "HoldReason": {
-        "type": "string",
-        "enum": [
-          "banned",
-          "fake",
-          "scam",
-          "spam",
-          "other"
-        ],
-        "description": "Why ShopNexus holds a listing: a banned item, a fake, a scam, a\nduplicate or spam listing, or other, which its note explains. Only on a\nheld listing, and absent on a hold from before reasons.\n"
-      },
-      "HoldRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "reason"
-        ],
-        "properties": {
-          "reason": {
-            "$ref": "#/components/schemas/HoldReason"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500,
-            "description": "What the seller sees beside the reason; other needs one (invalid_hold)."
           }
         }
       }
