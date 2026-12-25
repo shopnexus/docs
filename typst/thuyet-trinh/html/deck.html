@@ -305,7 +305,7 @@ svg.sketch .ln{stroke-dasharray:1 1}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes ink{from{clip-path:inset(-30% 100% -30% -10%)}to{clip-path:inset(-30% -10% -30% -10%)}}
 /* moves of whole groups; --p times a move without delaying the drawing inside it */
-svg.sketch :is(.slide,.flip,.drop,.slap,.stamp,.snap,.ping,.bob){transform-box:fill-box;transform-origin:center}
+svg.sketch :is(.slide,.flip,.drop,.slap,.snap,.ping,.bob){transform-box:fill-box;transform-origin:center}
 svg.sketch .flip{transform-origin:top center}
 svg.sketch :is(.tick,.press){transform-box:view-box}
 .reveal .slides section.present svg.sketch g.in.slide{animation:slidein .65s cubic-bezier(.05,.7,.1,1) var(--d,0s) both}
@@ -318,8 +318,6 @@ svg.sketch :is(.tick,.press){transform-box:view-box}
   70%{translate:0 -3px;rotate:calc(var(--r) * -.4)}100%{opacity:1;translate:0 0;rotate:0deg}}
 .reveal .slides section.present svg.sketch g.in.slap{animation:slap .6s cubic-bezier(.2,0,0,1) var(--d,0s) both}
 @keyframes slap{0%{opacity:0;scale:1.3;rotate:var(--r);translate:0 -24px}55%{opacity:1;scale:.97;rotate:0deg;translate:0 0}100%{opacity:1;scale:1}}
-.reveal .slides section.present svg.sketch .stamp{animation:stamp .55s cubic-bezier(.2,0,0,1) var(--d,0s) both}
-@keyframes stamp{0%{opacity:0;scale:2.6}55%{opacity:1;scale:.9}100%{opacity:1;scale:1}}
 .reveal .slides section.present svg.sketch :is(.in,.stp.visible) .rise{animation:rise .65s cubic-bezier(.05,.7,.1,1) var(--d,0s) both}
 .reveal .slides section.present svg.sketch .mark{animation:wipe .6s cubic-bezier(.4,0,.2,1) var(--d,0s) both}
 .reveal .slides section.present svg.sketch :is(.in,.stp.visible) .tick{animation:tick 1.4s cubic-bezier(.2,0,0,1) var(--d,0s) both}
@@ -531,17 +529,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 07 · Trạng thái đơn -->
-<section>
-<div class="s">
-  {{phase:2}}
-  <h2 class="t">Sơ đồ trạng thái đơn COD</h2>
-  <div class="body">{{draw:orders}}</div>
-  <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
-</div>
-</section>
-
-<!-- 08 · Kiến trúc tổng thể -->
+<!-- 07 · Kiến trúc tổng thể -->
 <section>
 <div class="s">
   {{phase:3}}
@@ -551,7 +539,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 09 · AI harness -->
+<!-- 08 · AI harness -->
 <section>
 <div class="s">
   {{phase:3}}
@@ -561,7 +549,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 10 · Phân quyền và phê duyệt -->
+<!-- 09 · Phân quyền và phê duyệt -->
 <section>
 <div class="s">
   {{phase:3}}
@@ -571,7 +559,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 11 · AI cho người dùng -->
+<!-- 10 · AI cho người dùng -->
 <section>
 <div class="s">
   {{phase:4}}
@@ -582,7 +570,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 12 · Kiểm thử chức năng -->
+<!-- 11 · Kiểm thử chức năng -->
 <section>
 <div class="s">
   {{phase:5}}
@@ -592,7 +580,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 13 · Hiệu năng -->
+<!-- 12 · Hiệu năng -->
 <section>
 <div class="s">
   {{phase:5}}
@@ -602,7 +590,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 14 · Đã triển khai -->
+<!-- 13 · Đã triển khai -->
 <section>
 <div class="s hold">
   {{phase:6}}
@@ -630,7 +618,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 15 · Demo 1 -->
+<!-- 14 · Demo 1 -->
 <section>
 <div class="s dark">
   {{phase:6}}
@@ -640,7 +628,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 16 · Demo 2: the web clip (photo) fills the wait while the phone's AI reads the video; F fills the screen with it -->
+<!-- 15 · Demo 2: the web clip (photo) fills the wait while the phone's AI reads the video; F fills the screen with it -->
 <section>
 <style>
 .s16 .way{position:absolute;top:142px;display:flex;align-items:center;gap:12px;font-size:21px;font-weight:600;color:#fff;white-space:nowrap}
@@ -661,17 +649,17 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 17 · Demo 3 -->
+<!-- 16 · Demo 3 -->
 <section>
 <div class="s dark">
   {{phase:6}}
-  <h2 class="t" style="color:#fff">Demo 3 · Tìm kiếm và trợ lý điều hành</h2>
+  <h2 class="t" style="color:#fff">Demo 3 · Tìm kiếm và trợ lý AI</h2>
   <div class="vid">{{video:demo-3}}</div>
   <div class="foot"><span>Nhóm C27 · Đồ án tốt nghiệp 2026</span><span>{{pg}}</span></div>
 </div>
 </section>
 
-<!-- 18 · Kết luận -->
+<!-- 17 · Kết luận -->
 <section>
 <div class="s">
   {{phase:7}}
@@ -681,7 +669,7 @@ svg.sketch[data-loop] :is(.ping,.press){animation:none!important}
 </div>
 </section>
 
-<!-- 19 · Cảm ơn -->
+<!-- 18 · Cảm ơn -->
 <section>
 <style>
 .s18 .hd{position:absolute;left:72px;width:808px;top:64px}

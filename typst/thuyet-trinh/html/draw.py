@@ -1061,16 +1061,11 @@ def testing():
              ("Giả lập dịch vụ ngoài", lambda x, y: d.robot(x, y + 8, 0.85)),
              ("Gây lỗi có chủ đích", lambda x, y: d.bolt(x, y, 1.0))]
     for i, (head, icon) in enumerate(cards):
-        d.at(1.95 + 0.15 * i, "in flip")
+        d.at(1.5 + 0.15 * i, "in flip")
         x = 196 + i * 372
         d.box(x, 362, 340, 140, fill=WHITE, fs="solid", r=12, sw=1.6)
         icon(x, 335)
         d.text(x, 395, head, 28)
-    d.at(1.55, "stamp")
-    d.g("rotate(-8 1062 20)")
-    d.rect(992, -4, 140, 48, r=10, stroke=TEAL, sw=3.2, rough=1.6)
-    d.text(1062, 21, "ĐẠT 6/6", 26, TEAL, hand=False, weight=700)
-    d.end()
     return d.render()
 
 

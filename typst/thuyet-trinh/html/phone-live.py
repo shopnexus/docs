@@ -25,18 +25,65 @@ def log(*a):
 
 def adb(*a, serial=None):
     cmd = [ADB] + (["-s", serial] if serial else []) + list(a)
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=15).stdout.strip()
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=15).stdout.strip()
+    except subprocess.TimeoutExpired:  # weak Wi-Fi: the caller tries again
+        return ""
+
+
+def v4l2(*controls):
+    subprocess.run(["v4l2-ctl", "-d", DEV, *(x for c in controls for x in ("-c", c))], capture_output=True)
+
+
+def has_picture():
+    """True once scrcpy has set its portrait frame size on the camera."""
+    out = subprocess.run(["v4l2-ctl", "-d", DEV, "--get-fmt-video"], capture_output=True, text=True).stdout
+    m = re.search(r"Width/Height\s*:\s*(\d+)/(\d+)", out)
+    return bool(m) and int(m[2]) > int(m[1])
+
+
+def keep_awake(phone):
+    """Saves the phone's own settings, applies the talk's; False when the link dropped a step."""
+    # the phone's own values live in a file, so a run that died without restoring can't lose them
+    orig = json.loads(SAVED.read_text()) if SAVED.exists() else {}
+    for key, value in TALK.items():
+        now = adb("shell", "settings", "get", "system", key, serial=phone)
+        if not now.isdigit():
+            return False
+        if now == value:
+            continue
+        if not orig.get(key, "").isdigit():
+            orig[key] = now
+            SAVED.parent.mkdir(exist_ok=True)
+            SAVED.write_text(json.dumps(orig))
+        adb("shell", "settings", "put", "system", key, value, serial=phone)
+        if adb("shell", "settings", "get", "system", key, serial=phone) != value:
+            return False
+    return True
+
+
+# only this phone: a shared network shows other people's devices too
+# (its serial is in docs/tmp/phone-serial, which git ignores)
+SERIAL_FILE = HERE.parents[2] / "tmp" / "phone-serial"
+SERIAL = os.environ.get("PHONE_SERIAL") or (SERIAL_FILE.read_text().strip() if SERIAL_FILE.exists() else "")
+if not SERIAL and not os.environ.get("ANDROID_SERIAL"):
+    sys.exit(f"write the phone's serial (adb devices) to {SERIAL_FILE}")
+
+
+def is_ours(device):
+    return SERIAL in device or (":" in device and adb("-s", device, "shell", "getprop", "ro.serialno").strip() == SERIAL)
 
 
 def find_phone():
     if os.environ.get("ANDROID_SERIAL"):
         return os.environ["ANDROID_SERIAL"]
     ready = [l.split("\t")[0] for l in adb("devices").splitlines()[1:] if l.endswith("\tdevice")]
+    ready = [d for d in ready if is_ours(d)]
     cable = [d for d in ready if ":" not in d and "._adb" not in d]
     if cable or ready:
         return (cable or ready)[0]
     # wireless debugging moves its port, so look it up again
-    for m in re.finditer(r"_adb-tls-connect\._tcp\s+(\S+:\d+)", adb("mdns", "services")):
+    for m in re.finditer(rf"adb-{SERIAL}\S*\s+_adb-tls-connect\._tcp\s+(\S+:\d+)", adb("mdns", "services")):
         adb("connect", m.group(1))
     return None
 
@@ -56,27 +103,32 @@ def supervise():
             time.sleep(3)
             continue
         if phone not in seen:
-            seen.add(phone)
             # for the talk the screen stays on; the setting goes back on exit
-            # the phone's own values live in a file, so a run that died without restoring can't lose them
-            orig = json.loads(SAVED.read_text()) if SAVED.exists() else {}
-            for key, value in TALK.items():
-                now = adb("shell", "settings", "get", "system", key, serial=phone)
-                if key not in orig and now != value:
-                    orig[key] = now
-                adb("shell", "settings", "put", "system", key, value, serial=phone)
-            SAVED.parent.mkdir(exist_ok=True)
-            SAVED.write_text(json.dumps(orig))
-            restore.append(phone)
+            if phone not in restore:
+                restore.append(phone)
+            if keep_awake(phone):
+                seen.add(phone)
+            else:
+                log("screen timeout not set yet, trying again on the next start")
         log("mirroring", phone)
         # portrait only: a v4l2 camera cannot change its frame size mid-stream
+        v4l2("keep_format=0")
         proc = subprocess.Popen(["scrcpy", "-s", phone, f"--v4l2-sink={DEV}", "--no-window", "--no-audio",
                                  "--no-control", "--max-size", "1600", "--capture-orientation=@0", *sys.argv[1:]])
         state["mirror"] = True
         state["since"] = time.time()
-        time.sleep(2)
-        # repeat the last frame while the phone's screen stands still, so a reader always gets one
-        subprocess.run(["v4l2-ctl", "-d", DEV, "-c", "sustain_framerate=1", "-c", "keep_format=1"], capture_output=True)
+        # hold the format only once the picture is there, or the camera stays stuck at 640x480
+        while proc.poll() is None and not has_picture():
+            if time.time() - state["since"] > 25:
+                log("no picture after 25 s, restarting scrcpy")
+                proc.kill()
+                break
+            time.sleep(0.5)
+        else:
+            if proc.poll() is None:
+                log("picture is on")
+                # repeat the last frame while the phone's screen stands still, so a reader always gets one
+                v4l2("sustain_framerate=1", "keep_format=1")
         proc.wait()
         state["mirror"] = False
         log("scrcpy stopped, restarting")
@@ -218,7 +270,7 @@ def main():
         if restore and SAVED.exists():
             for key, old in json.loads(SAVED.read_text()).items():
                 if old.isdigit():
-                    adb("shell", "settings", "put", "system", key, old, serial=restore[0])
+                    adb("shell", "settings", "put", "system", key, old, serial=restore[-1])
             SAVED.unlink()
 
 
