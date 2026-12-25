@@ -183,7 +183,7 @@ From the access lines of `GET /v1/search`, with a crawler sending about 26 reque
 
 ## Known limits
 
-- **Typos on long queries.** Typo tolerance takes about a third of a relevance search. Turning it off from about six words would help long titles most, at 29.6 / 42.0 for the statement. It changes a few results, so it needs a `make search-eval` run first.
+- **Typos on long queries.** Since 2026-12-26 a phrase of more than 3 words matches without typos. On a copy of the development listings, 60 crawler searches went from 24.9 to 8.2 ms at the median by relevance and from 27.6 to 10.5 ms by price. On average 90% of a relevance page stayed the same. A misspelled word in a longer query is no longer corrected.
 - **Histogram buckets.** Edges at 125, 150 and 200 ms would let the graph show p95 where search now sits.
 - **Links to searches.** Fewer links from listing pages to title searches would give crawlers less to follow.
 - **Hybrid search.** Signed-in searches take several times as long as word searches, and none of the numbers above cover them.
