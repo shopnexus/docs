@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: tutorial
 readingTime: 12
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/operations/cluster", "/en/operations/cluster/networking", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -89,6 +89,15 @@ dig +short api.dev.example.com
 
 <Step title="Create the cluster with k3d">
 Pick the edge mode. `direct` lets Traefik inside the cluster take ports 80 and 443 and get certificates from Let's Encrypt. `behind-proxy` is for a machine where another proxy already holds those ports; Traefik then listens on `127.0.0.1:18080` and the proxy terminates TLS. A fresh machine uses `direct`. The author's server uses `behind-proxy` behind a shared Caddy.
+
+| | `direct` | `behind-proxy` |
+|---|---|---|
+| Use it when | ports 80 and 443 are free | another proxy holds them |
+| Traefik listens on | ports 80 and 443 | `127.0.0.1:18080` |
+| TLS ends at | Traefik | the proxy on the host |
+| Certificates | Let's Encrypt, through Traefik | the proxy's own |
+| Plain HTTP | redirected by Traefik, 301 | redirected by the proxy, 308 from Caddy |
+| You provide | `ACME_EMAIL`, port 443 open from the internet | a proxy that names every host and keeps `Host` unchanged |
 
 <Tabs labels={["direct", "behind-proxy"]}>
 <Tab>
@@ -199,7 +208,7 @@ go -C infra run ./cmd/seal prod     # creates prod.env and stops
 go -C infra run ./cmd/seal prod     # after filling prod.env
 ```
 
-A second run keeps the keys already in `<stack>.env`, so it seals the same values. Each successful run writes five SealedSecrets to `infra/stack/secrets/<stack>/`: `server-secrets.yaml`, `restate-secrets.yaml`, `garage-secrets.yaml`, `bifrost-secrets.yaml` and `bifrost-db.yaml`. A stack with `lgtm.telegram: true` also needs `grafana-secrets.yaml`, with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, which you seal by hand with `kubeseal`. Commit and push them:
+A second run keeps the keys already in `<stack>.env`, so it seals the same values. Each successful run writes six SealedSecrets to `infra/stack/secrets/<stack>/`: `server-secrets.yaml`, `restate-secrets.yaml`, `garage-secrets.yaml`, `bifrost-secrets.yaml`, `bifrost-db.yaml` and `searxng-secrets.yaml`. A stack with `lgtm.telegram: true` also needs `grafana-secrets.yaml`, with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, which you seal by hand with `kubeseal`. Commit and push them:
 
 ```bash title="Terminal"
 git add infra/stack/secrets/dev infra/stack/secrets/prod

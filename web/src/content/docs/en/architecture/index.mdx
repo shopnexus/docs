@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: overview
 readingTime: 3
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/architecture/modules", "/en/architecture/durable-flows", "/en/architecture/events", "/en/architecture/data"]
 ---
 
@@ -16,27 +16,36 @@ ShopNexus has three clients and one Go server. The Android app and the website a
 The server is a modular monolith: one binary, cut into modules that each own their tables and expose a service the others call. It serves the HTTP API on port 8080 and the endpoint Restate calls on port 9080.
 
 ```mermaid title="The whole system"
-flowchart LR
-  app[Android app] -->|HTTP API, live socket| server
-  web[Website<br/>server-rendered pages] -->|HTTP API| server
-  console[Console<br/>web app] -->|HTTP API| server
-  app & web -->|photo upload| garage[(Garage)]
+flowchart TD
+  app[Android app] -->|API, live socket| server
+  web[Website] -->|API| server
+  console[Console] -->|API| server
+  app & web -->|upload| garage[(Garage)]
   web -->|photos| img[imgproxy + cache] --> garage
   server[Go server<br/>modules] --> pg[(Postgres<br/>ParadeDB)]
-  server <-->|durable flows, events| restate[Restate]
+  server <-->|flows, events| restate[Restate]
   server --> garage
-  server -->|every model call| bifrost[Bifrost gateway]
-  server -->|runs turns, answers its calls| agent[Console agent<br/>runtime]
+  server -->|model calls| bifrost[Bifrost gateway<br/>to model providers]
+  server -->|turns| agent[Console agent<br/>runtime]
   agent --> bifrost
-  agent -->|workspaces, signed URLs| garage
-  server -->|console monitoring| lgtm[(Prometheus, Loki)]
-  bifrost --> llm[Model providers]
-  server --> outside[Firebase, Google, FCM, mail,<br/>GHN, GHTK, SePay, Chợ Tốt, IndexNow]
+  agent -->|workspaces| garage
+  server -->|monitoring| lgtm[(Prometheus, Loki)]
+  server --> outside[Outside services]
 ```
 
 ## The stores
 
 Postgres with ParadeDB holds every table, the full-text index search runs on, and the vectors of listings and photos. Restate runs the use cases that must finish after a crash and delivers events from one module to the others. Garage stores photos, videos and the console agent's files and workspaces behind an S3 API. Clients upload straight to it with a presigned URL, and the server turns each upload into a public photo and a thumbnail. The website serves photos at other sizes through imgproxy, which resizes from Garage behind a cache.
+
+<Flow
+  steps={[
+    { icon: "ri:link", title: "Get a URL", detail: "The server presigns the upload" },
+    { icon: "ri:upload-cloud-2-line", title: "Upload", detail: "The client sends the file straight to Garage" },
+    { icon: "ri:image-edit-line", title: "Process", detail: "The server makes a public photo and a thumbnail" },
+    { icon: "ri:image-line", title: "Show", detail: "The website asks imgproxy for the size it needs" },
+  ]}
+  caption="A photo from the client to the page"
+/>
 
 The stack's Prometheus and Loki hold the server's metrics and logs. Module monitoring reads them to answer an admin's questions about the system's health, through the console agent.
 
@@ -56,6 +65,23 @@ Every model call goes through Bifrost, the stack's AI gateway. The server gives 
 Some models run inside the server itself, in module ai: speech to text, photo vectors and the frames cut from a video. In the cluster they run in a second deployment of the same binary that serves only module ai, so the API pods load no model.
 
 The console agent runs in a separate service, the agent runtime. The server sends it each turn, and the runtime hands every call to the console API back to the server, which makes it with the turn's token, as the member who asked. The runtime never connects to the server or the database ([What the agent does](/en/agent)).
+
+<Sequence
+  actors={[
+    { id: "server", label: "Server", icon: "ri:server-line" },
+    { id: "runtime", label: "Agent runtime", icon: "ri:robot-2-line" },
+    { id: "bifrost", label: "Bifrost", icon: "ri:cpu-line" },
+  ]}
+  steps={[
+    { from: "server", to: "runtime", label: "Sends the turn" },
+    { from: "runtime", to: "bifrost", label: "Calls the model" },
+    { from: "bifrost", to: "runtime", label: "Model's answer", back: true },
+    { from: "runtime", to: "server", label: "Hands back a console API call", detail: "The server makes it as the member who asked", back: true },
+    { from: "server", to: "runtime", label: "Result of the call" },
+    { from: "runtime", to: "server", label: "Reply to the member", back: true },
+  ]}
+  caption="One turn of the console agent that needs one API call"
+/>
 
 ## When a part is down
 

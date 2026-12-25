@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/data", "/en/operations/cluster/runbook"]
 ---
 
@@ -90,6 +90,13 @@ The API and the console carry `X-Robots-Tag: noindex`, and every host does while
 The dashboards sit on hosts of their own behind the console's sign-in: `grafana.`, `restate.`, `bifrost.`, `s3.` (Garage's web UI) and `db.` (pgweb), plus `argocd.` on the stack with `argocdDashboard: true`, which is prod. Traefik asks the server (`forwardAuth`) before each request. [Monitoring](/en/operations/monitoring) describes them.
 
 An alias domain in `aliasDomains` serves the API, media and docs again with `noindex`, and the website's photos under `/_img`. An alias redirects every other website page to the same page on the main domain, so crawlers read one site, and its console and dashboard hosts too, since the server accepts one console origin. `infra/stack/tests/web_test.yaml` and `aliases_test.yaml`, which `infra/check.sh` runs, check the rendered hosts of both stacks.
+
+| Host of an alias domain | What it answers |
+|---|---|
+| `api.`, `media.`, `docs.` | the same as the main domain, with `noindex` |
+| the website's `/_img` | the photos |
+| every other website page | a redirect to the same page on the main domain |
+| `console.` and the dashboard hosts | a redirect to the main domain |
 
 ## Traefik chart 41
 
@@ -215,7 +222,7 @@ The restate-operator writes the policies for the Restate namespace from the `Res
 - `from-stack` has no `namespaceSelector`, so it admits pods of its own namespace only.
 - No policy admits traffic from `shopnexus-dev` into `shopnexus-prod` or the reverse, and each stack's policies name only its own `restate-<stack>` namespace.
 - Grafana, pgweb and Garage's web UI trust the console's gate, so only Traefik reaches them.
-- Egress is open but for Bifrost and the agent runtime. The server calls Firebase and FCM outside the cluster; Bifrost reaches only the upstream and public addresses on 443 ([Bifrost gateway](/en/operations/cluster/llm-gateway#network)).
+- Egress is open but for Bifrost, the agent runtime and `searxng`. The server calls Firebase and FCM outside the cluster; Bifrost reaches only the upstream and public addresses on 443 ([Bifrost gateway](/en/operations/cluster/llm-gateway#network)).
 - The agent runtime never connects to the server: the server calls it and runs each turn's tool calls itself.
 - `from-stack` leaves Bifrost out. Only the server and the agent reach it, and every model call carries a virtual key.
 </KeyRules>
@@ -223,6 +230,19 @@ The restate-operator writes the policies for the Restate namespace from the `Res
 ### The agent's internet
 
 With `EGRESS=on` in `infra/stack/env/agent.env`, which compose reads too, a turn of an agent an admin let online reaches the internet through a proxy in the runtime. The runtime lets through only the hosts the turn may reach, asks a member in the chat for any other, and refuses private addresses itself ([The internet and secrets](/en/agent/internet)). `agent-egress` adds the network's own bound in the cluster: public addresses only, outside 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12 and 192.168.0.0/16, and only on ports 443 and 80. A host an agent lists with another port is therefore unreachable in the cluster, though compose, which has no NetworkPolicy, reaches it.
+
+```mermaid title="A turn's connection to an outside host"
+flowchart TD
+  A["A command connects to a host"] --> P{"Private address?"}
+  P -- yes --> X["Refused by the runtime"]
+  P -- no --> L{"May this turn<br/>reach the host?"}
+  L -- "not yet" --> M{"A member in<br/>the chat allows it?"}
+  M -- no --> X
+  M -- yes --> N
+  L -- yes --> N{"Port 443 or 80?<br/>(agent-egress, cluster only)"}
+  N -- no --> D["Unreachable in the cluster"]
+  N -- yes --> O["The host answers"]
+```
 
 The failover drill in the [Runbook](/en/operations/cluster/runbook#failover-drills) connects from a `shopnexus-dev` pod to `postgres-rw.shopnexus-prod`. The NetworkPolicy drops the packets, so the connection times out.
 

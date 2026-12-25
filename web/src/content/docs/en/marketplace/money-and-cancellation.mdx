@@ -7,17 +7,35 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 2
-updated: 2026-11-27
+updated: 2026-12-25
 related: ["/en/marketplace/cod-deal", "/en/marketplace/after-delivery", "/en/marketplace/revenue"]
 ---
 
 Money changes hands only on events both sides can see: the shipper at the door, the COD money reaching the seller, the parcel coming back. The buyer pays nothing in the app, so the platform never owes anyone a refund.
+
+```mermaid title="Who pays whom"
+flowchart TD
+  B[Buyer] -- "price + shipping, at the door" --> C[Carrier]
+  C -- "COD money" --> S[Seller]
+  S -- "shipping both ways, if refused" --> C
+  S -- "boosts and plans only" --> N[ShopNexus]
+```
 
 ## Shipping
 
 ShopNexus creates the waybill on the seller's own carrier account, set so the recipient pays the shipping. At the door, after looking at the item, the buyer pays the shipper the price and the shipping fee together. The order shows the fee as soon as the carrier tells it. ShopNexus takes no part of the fee.
 
 ## Cancelling
+
+<Flow
+  steps={[
+    { icon: "ri:shopping-bag-3-line", title: "Waiting to ship", detail: "Buyer or seller can cancel; nobody has paid" },
+    { icon: "ri:truck-line", title: "Shipped", detail: "Neither side can cancel", tone: "neutral" },
+    { icon: "ri:door-open-line", title: "At the door", detail: "Buyer can still refuse and pay nothing" },
+    { icon: "ri:hand-coin-line", title: "Paid", detail: "ShopNexus cannot get the money back", tone: "warning" },
+  ]}
+  caption="Until when can someone back out?"
+/>
 
 Either the buyer or the seller can cancel an order until the seller ships it. Nobody has paid anything at that point. Once the seller has shipped, neither side can cancel, so a buyer cannot cancel on a seller who has already handed the parcel over.
 

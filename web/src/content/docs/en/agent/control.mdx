@@ -7,7 +7,7 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/a-question", "/en/agent/approvals", "/en/agent/limits"]
 ---
 
@@ -17,11 +17,14 @@ Every control goes to the server, which passes it to the runtime for the turn ru
 
 ```mermaid title="The states of a turn"
 stateDiagram-v2
+  direction LR
+  state "failed, no Resume" as ended
   [*] --> running: question sent
   running --> succeeded: the run ended
   running --> paused: Pause
   running --> stopped: Stop now
-  running --> failed: error, budget, loop, context full, rate limit
+  running --> failed: error, rate limit
+  running --> ended: loop, context full, budget
   running --> timed_out: deadline passed
   paused --> running: Resume
   stopped --> running: Resume
@@ -46,6 +49,15 @@ A steer has at most 4000 characters and counts against the same limit as questio
 
 A steer that arrives while the model is writing its answer is not lost: the turn goes on, and the model is called again with it. Once an answer finds no steer waiting, the turn takes no more. A turn that ends another way (stopped, past its deadline, an error) drops the steers still waiting; the console shows that no step carried them, and the member can send the text again as a question.
 
+```mermaid title="Where a steer goes"
+flowchart TD
+  A["A member sends a line while the turn runs"] --> B{"What does the turn do next?"}
+  B -->|"runs commands"| C["The steer joins before the next model call"]
+  B -->|"finishes its answer"| D["The turn goes on: the model is called again with the steer"]
+  B -->|"ends another way"| E["The steer is dropped, and the console shows it"]
+  E --> F["The member can send it again as a question"]
+```
+
 ## Resume
 
 Resume runs the latest turn again under the same id, as if it had never stopped. The server mints a new token and a new deadline, and the turn takes the agent's capabilities as they are now. When a member decided changes the agent asked for and the agent was not told yet, the decisions go with the run, and the runtime adds a notice of each before the first model call ([Changes and approvals](/en/agent/approvals#what-the-agent-learns)). The runtime then goes on from the history as stored, which may end with commands' results the model has not read yet. The stream sends `turn.resumed` with the member who pressed it.
@@ -62,6 +74,17 @@ Two commands of the ask box work on the chat rather than in it. Both count again
 |---|---|---|
 | `/compact` *what to keep* | `POST …/conversations/{id}/compact {focus}` | Opens a turn that only sums up the chat, and answers `202 {conversation_id, turn_id}`. |
 | `/btw` *question* | `POST …/conversations/{id}/aside {question}` | Answers a question about the chat at once, and adds nothing to it. |
+
+The four ways to write to the agent compare like this:
+
+| | Question | Steer | `/compact` | `/btw` |
+|---|---|---|---|---|
+| Works when | no turn runs | a turn runs | no turn runs, and the chat has a turn | the chat has a turn, running or not |
+| Opens a turn | yes | no, joins the running one | yes, one that only sums up | no |
+| Adds to the chat | the question and its answer | the message | a summary marker | nothing |
+| Longest text | 8000 characters | 4000 characters | 2000 characters | 8000 characters |
+
+A running compaction takes neither a steer nor `/btw`.
 
 ### Compact
 

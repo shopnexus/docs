@@ -7,11 +7,23 @@ groupOrder: 1
 audience: [everyone]
 type: overview
 readingTime: 3
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/marketplace/cod-deal", "/en/marketplace/trust-and-sanctions", "/en/architecture/deal"]
 ---
 
 ShopNexus is a C2C marketplace in Vietnam where people buy and sell to each other. It works under two constraints: it holds nobody's money, and it does not judge individual cases. Every other rule in the product comes from these two.
+
+```mermaid title="Two rules, and what they lead to"
+flowchart TD
+  M[Holds nobody's money] --> P[Buyer pays at the door]
+  M --> F[No fee per order]
+  J[Judges no case] --> R[People review each other]
+  J --> T[Trust is facts people can see]
+  P --> X[A refused parcel is the refund]
+  F --> B[Revenue is boosts and seller plans]
+  R --> T
+  T --> C[Sanctions remove rights, never money]
+```
 
 ## What follows
 
@@ -26,7 +38,7 @@ ShopNexus is a C2C marketplace in Vietnam where people buy and sell to each othe
 ## The COD path
 
 ```mermaid title="Where the parcel and the money go"
-flowchart LR
+flowchart TD
   B[Buyer] -- "asks for COD" --> S[Seller]
   S -- "ships: waybill on own carrier account" --> C[Carrier]
   C -- "parcel" --> D{Door}

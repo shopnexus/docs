@@ -7,13 +7,24 @@ groupOrder: 1
 audience: [everyone]
 type: overview
 readingTime: 2
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/get-started/quick-start", "/en/marketplace", "/en/get-started/glossary"]
 ---
 
 ShopNexus is a marketplace where people in Vietnam buy and sell to each other, new or used. Two constraints shape everything else: the platform holds nobody's money, and it does not judge disputes.
 
 A deal has one path, <Term id="cod-inspection">COD with inspection</Term>. The buyer looks at the item at the door and only then pays the shipper. The seller links their own GHTK or GHN account once, and ShopNexus creates each waybill on that account. The carrier pays the COD money straight to the seller, and ShopNexus never handles it.
+
+<Flow
+  steps={[
+    { icon: "ri:price-tag-3-line", title: "Agree on a price", detail: "Buy now, or an offer" },
+    { icon: "ri:truck-line", title: "Seller ships", detail: "GHTK or GHN, on their own account" },
+    { icon: "ri:search-eye-line", title: "Buyer looks", detail: "At the door, before paying" },
+    { icon: "ri:hand-coin-line", title: "Buyer pays", detail: "Or refuses, and pays nothing" },
+    { icon: "ri:star-line", title: "Both review", detail: "Nobody issues a ruling" },
+  ]}
+  caption="A deal from start to end"
+/>
 
 Trust is a set of facts people see before they deal: ratings both ways, items sold, how soon a seller answers. Staff step in only for banned or fake goods, organised scams, requests from the authorities and support tickets.
 
@@ -25,6 +36,20 @@ People sign in with a phone number that Firebase verifies, a Google account or a
 - A native Android app and a website for buyers and sellers.
 - A web console for staff, with an AI agent that answers their questions from the records and proposes changes a staff member approves. Its turns run in den, a separate agent runtime.
 - These docs.
+
+```mermaid title="How the pieces connect"
+flowchart TD
+  A[Android app] --> S[Go server]
+  W[Website] --> S
+  C[Staff console] --> S
+  S --> P[(Postgres)]
+  S --> R[Restate]
+  S --> G[(Garage)]
+  S --> B[Bifrost]
+  S --> D[den, the agent runtime]
+  D --> B
+  B --> M[Model providers]
+```
 
 <Cards cols={2}>
   <Card title="Marketplace" href="/en/marketplace" icon="ri:store-2-line">

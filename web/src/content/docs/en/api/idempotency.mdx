@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 2
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/data", "/en/architecture/durable-flows", "/en/api/errors"]
 ---
 
@@ -42,6 +42,16 @@ A key belongs to the caller. Another account's key never finds the row, so two p
 
 A deal's moves keep their key too. A move the caller's key already made answers with the deal as it is now, without moving it again.
 
+```mermaid title="How the server answers a key"
+flowchart TD
+  R["Request to an endpoint that requires a key"] --> V{"Is the key there and a UUID?"}
+  V -- no --> B["400 invalid_request"]
+  V -- yes --> S{"Did this caller's key already make or move a row?"}
+  S -- yes --> F["Answer from that row, write nothing new"]
+  S -- no --> N["Do the action, the row keeps the key"]
+  N --> A["First answer"]
+```
+
 ## Which endpoints take it
 
 The spec marks each one.
@@ -49,12 +59,12 @@ The spec marks each one.
 | Area | Endpoints that require it |
 |---|---|
 | Sign-in and identity | `POST /v1/auth/sign-in`, `POST /v1/auth/email-codes`, `POST /v1/auth/sessions/current/reauthenticate`, `POST /v1/accounts/me/identities`, `POST /v1/accounts/me/email-codes` |
-| Listings | `POST /v1/listings`, `POST /v1/listings/{id}/photo-copies`, `POST /v1/listing-reads`, `POST /v1/boosts` |
+| Listings | `POST /v1/listings`, `POST /v1/listings/{id}/photo-copies`, `POST /v1/listing-reads`, `POST /v1/boosts`, `POST /v1/plan-terms` |
 | Orders | `POST /v1/orders/{order_id}/shipment`, `POST /v1/orders/{order_id}/confirm` |
 | Chat and help | `POST /v1/conversations`, `POST /v1/conversations/{id}/messages`, `POST /v1/support/tickets`, `POST /v1/feedback`, `POST /v1/addresses` |
 | Console | a staff reply to a support ticket |
 | Dev stacks | `POST /v1/dev/quick-accounts` |
 
-Two deal endpoints take the key as optional, because app versions from before send none: `POST /v1/deals/{id}/cod` and `POST /v1/orders/{order_id}/cancel`. Without a key every request moves on its own. The console agent's creates (a conversation, a question) take it as optional too.
+Three deal endpoints take the key as optional, because app versions from before send none: `POST /v1/deals/{id}/cod`, `POST /v1/deals/{id}/accept` and `POST /v1/orders/{order_id}/cancel`. Without a key every request moves on its own. The console agent's creates (a conversation, a question) take it as optional too.
 
 `PUT /v1/listings/{id}` takes no key: an edit writes the whole listing, so a retry writes the same content again. Endpoints without the header dedupe by what they write, such as one save per person and listing. Some keyed endpoints dedupe by content too: buying the same boost package again while one awaits payment on the listing answers that boost, so the seller picks the payment up again.

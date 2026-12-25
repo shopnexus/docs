@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 2
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/marketplace/cod-deal", "/en/marketplace/after-delivery", "/en/architecture/catalog"]
 ---
 
@@ -27,6 +27,16 @@ The seller can start from a photo or a short video, and AI writes the title and 
 
 On the price step, the app shows what similar items sold for and how fast. The seller checks the draft and posts it; nothing is published without them.
 
+<Flow
+  steps={[
+    { icon: "ri:camera-line", title: "Photo or video", detail: "With a note, or said out loud" },
+    { icon: "ri:sparkling-line", title: "AI drafts", detail: "Title, description, a category guess" },
+    { icon: "ri:edit-line", title: "Seller fills", detail: "Condition, specs and price" },
+    { icon: "ri:check-double-line", title: "Seller posts", detail: "Nothing goes out without them" },
+  ]}
+  caption="From a photo to a listing"
+/>
+
 A seller keeps up to 20 drafts. Each is kept for 30 days after its last change and shows on the seller's other devices. Before the first post, the seller sets up COD: their pickup address and a linked carrier account.
 
 ## No declared marks
@@ -36,6 +46,23 @@ A listing has no section where the seller declares marks, and AI never points ou
 ## After posting
 
 A new or edited listing with new photos is processed first and then becomes public. A photo that fails processing rejects the listing until the seller fixes it.
+
+```mermaid title="The life of a listing"
+stateDiagram-v2
+  state "On sale" as active
+  [*] --> Processing: posted
+  Processing --> active: photos ready
+  Processing --> Rejected: a photo failed
+  Rejected --> Processing: seller fixes it
+  active --> Processing: edited with new photos
+  active --> Hidden: seller hides it
+  Hidden --> active: seller shows it
+  active --> Reserved: an order ships
+  Reserved --> Sold: order completed
+  Reserved --> active: refused, returned or never picked up
+  Reserved --> Hidden: carrier lost the parcel
+  active --> Sold: marked as sold
+```
 
 A seller can have up to 20 listings at once that are processing, on sale, hidden, rejected or reserved. While a parcel for a listing is on its way, the listing is reserved: it stays visible, and the seller cannot edit, hide or delete it. If the carrier loses the parcel, the listing comes back hidden, and the seller shows it again once they have the item. A sale made outside the app is recorded with **Mark as sold**.
 

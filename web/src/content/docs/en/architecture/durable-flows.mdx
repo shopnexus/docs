@@ -7,11 +7,20 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/events", "/en/architecture/data", "/en/api/idempotency"]
 ---
 
 Most use cases are plain calls: a handler calls the module's service and the service talks to Postgres. A use case runs as a Restate flow only when it has several steps that must all happen after a crash, such as a write followed by a mail or a carrier call. Keeping the rest off Restate means reads and token refresh keep working while Restate is down. <Req id="ADR-0002" /> <Req id="NFR-DUR-01" />
+
+```mermaid title="How a use case runs"
+flowchart TD
+  U["A use case"] --> S{"Several steps that must all happen after a crash?"}
+  S -- no --> P["Plain call: handler, service, Postgres"]
+  S -- yes --> L{"Does it take long, like a listing read?"}
+  L -- no --> W["Restate flow, the request waits for its result"]
+  L -- yes --> A["Restate flow, the request answers 202 at once"]
+```
 
 ## Flows in the server
 
@@ -20,7 +29,7 @@ Most use cases are plain calls: a handler calls the module's service and the ser
 | account | Sign-in, sending an email code, adding an identity, reauthentication |
 | catalog | Posting, editing and publishing a listing, copying photos into a listing, embedding a listing, telling IndexNow |
 | media | Processing an upload, expiring uploads never attached, releasing photos a listing dropped |
-| deal | Asking for COD, shipping, confirming and cancelling an order, the order's timers, applying carrier updates |
+| deal | Asking for COD, accepting an offer, shipping, confirming and cancelling an order, the order's timers, applying carrier updates |
 | chat | Sending and publishing a message |
 | trust | The scam check after a message |
 | assist | Reading a photo or a video |
@@ -67,6 +76,18 @@ Internal flows and timers do keep a Restate key, because the key is the natural 
 - A step that can lose a race, such as a save that finds the row changed, returns that as a value. The flow then decides between steps: read again, or answer `try_again`.
 - The clock is read once per run through the journal, and IDs are minted from it before the step that inserts them. A retried insert lands the same row and does nothing the second time.
 - A business refusal, such as a reached listing cap or a suspended account, comes back as data in the result. Restate keeps only the code and message of a failed invocation, and the client needs the error's details.
+
+```mermaid title="What a step can end in"
+flowchart TD
+  S["Run a step"] --> R{"How it ended"}
+  R -- error --> T["A fault: Restate retries the step"]
+  T --> S
+  R -- "a value" --> J["Restate journals it"]
+  J --> D{"The flow decides on it, between steps"}
+  D -- "all well" --> N["Next step"]
+  D -- "lost a race" --> A["Read again, or answer try_again"]
+  D -- "business refusal" --> B["Return the refusal as data"]
+```
 
 ## A flow keyed by listing
 

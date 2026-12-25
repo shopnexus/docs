@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 3
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/api", "/en/api/authentication", "/en/api/idempotency"]
 ---
 
@@ -61,6 +61,18 @@ Every error answer has the same body:
 A resource the caller may not see answers 404, the same as one that does not exist. Another account's session, for example, is 404.
 
 `try_again` is shared by every module: the write lost a race with another write to the same record, and sending it again is safe. Each operation in the spec lists the codes it can return, so check the operation before handling a code.
+
+```mermaid title="What a client does with an error"
+flowchart TD
+  E["Error answer"] --> S{"Status or code"}
+  S -->|"401"| A["Refresh the token or sign in again"]
+  S -->|"428"| B["Do the step the code names, then repeat the call"]
+  S -->|"409 try_again"| C["Send it again"]
+  S -->|"429"| D["Wait details.retry_after seconds, then try again"]
+  S -->|"503"| F["Try again"]
+  S -->|"has fields"| G["Mark each field from its field_codes"]
+  S -->|"any other"| H["Show the app's own text for the code"]
+```
 
 The real cause of a 500 goes to the server log only and never into the body. An error from inside a durable flow reaches the client with the same code, fields and details as from a plain call.
 

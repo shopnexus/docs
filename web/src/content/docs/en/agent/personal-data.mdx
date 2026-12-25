@@ -7,7 +7,7 @@ order: 7
 audience: [developers, admins]
 type: concept
 readingTime: 6
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/internet", "/en/agent/tools", "/en/agent/runtime", "/en/agent/limits"]
 ---
 
@@ -58,6 +58,16 @@ Every value is compared in Unicode NFC. `0912 345 678` and `+84912345678` are on
 
 A turn holds at most 20 secrets in all, a member's and the guard's together. At its start the server sends the chat's own secrets, then the guard's values seen most recently, in half the room left, so values new in the turn still get a variable. A value found past the limit still reaches the model only as its mark, but no variable holds it: the agent can compare it, not use it in a command. A value under 8 bytes, such as a short email, is the same: the runtime hides nothing that short, so it is only a mark.
 
+```mermaid title="What the agent can do with a value the guard finds"
+flowchart TD
+  A["The guard finds a value"] --> B["The model reads only its mark"]
+  B --> C{"Shorter than 8 bytes?"}
+  C -->|"yes"| D["No variable: the agent can compare it, not use it"]
+  C -->|"no"| E{"Room among the turn's 20 secrets?"}
+  E -->|"no"| D
+  E -->|"yes"| F["A variable holds it: commands can use it, such as $PHONE_1"]
+```
+
 ## What it finds, and what it leaves
 
 Precision comes first: a missed match is a value the model reads, but a wrong one breaks the agent's work, so the guard leaves alone whatever the agent needs to name records and amounts. A JSON key decides when there is one; in free text, the form or the words before a number do.
@@ -87,6 +97,21 @@ The runtime hides any run of 12 bytes or more of a value, so a long street can a
 The agent writes a value's mark, `[hidden: BANK_ACCOUNT_1]`, where its answer means that value, as the console's conventions ask. The console draws each name as a chip with a shield. Pressing it opens **Hidden from the AI** with the value and **Copy**. Any member who may open the chat may reveal its values, as they may open the records the agent read. Each reveal is logged as a read of personal data, of the chat's record or of the chat when it is about none, and kept 90 days with the agent's reads.
 
 The server keeps each value sealed with the chat, under a key it uses for nothing else, and finds a value seen again by a keyed digest rather than its text. A value unseen for 90 days is erased with the sweep that blanks old command output; its name is not given again. Deleting an account erases the values of the chat about it, and its phones, emails and streets from every chat that hid them: before it erases the account, the account module hands them to the agent, which drops the values of the same digests. If that fails, the deletion stops and can be tried again.
+
+```mermaid title="Deleting an account whose values the agent hid"
+sequenceDiagram
+  participant A as Account module
+  participant G as Agent module
+  A->>G: the account's phones, emails and streets
+  alt the values are dropped
+    G->>G: drop the same values from every chat, and all of the chat about the account
+    G-->>A: done
+    A->>A: erase the account
+  else it fails
+    G-->>A: error
+    A->>A: stop, the deletion can be tried again
+  end
+```
 
 ## Settings and counts
 

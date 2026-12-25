@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 5
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/api/errors", "/en/api/authentication", "/en/api/idempotency", "/en/architecture/screens"]
 ---
 
@@ -32,6 +32,17 @@ flowchart LR
 7. **Spec check** validates path and query parameters, headers and the JSON body against the operation, and fills query defaults. A route the spec has but this server does not mount, such as a dev route in production, is a plain 404.
 8. **Sign-in guard** checks the access token's signature and expiry, then the per-caller rate limit applies. It reads no database, so a signed-out session's token works until it expires; a write checks the account itself, which is where `account_suspended` comes from. On a route anyone may call, a request without a token goes on signed out, and one with a token must carry a valid one. A dev stack's quick account gets 403 `quick_account` on the routes that cost money.
 9. The **handler** calls one service method and writes the result or the [error](/en/api/errors).
+
+A request can be turned away at several of these steps, always before the ones after it run:
+
+| Step | Refuses when | Answer |
+|---|---|---|
+| Rate limit | the address is past its tier | 429 `rate_limited` |
+| Spec check | the request does not match the operation, or the route is not mounted | 400 `invalid_request`, 404 |
+| Sign-in guard | the token is missing where one is needed, or not valid | 401 |
+| Sign-in guard | a quick account calls a route that costs money | 403 `quick_account` |
+| Sign-in guard | the caller is past the tier's own limit | 429 `rate_limited` |
+| Handler | a business rule refuses, such as a suspended account | that rule's code |
 
 ## Conventions
 

@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/modules", "/en/api/live-updates", "/en/architecture/search-and-discovery", "/en/architecture/trust"]
 ---
 
@@ -18,6 +18,21 @@ The screen module serves one `GET` per view of the app. The app reads a view in 
 Screen owns no table. Each view reads the other modules' services top to bottom and puts the answers side by side. No other module may depend on screen, so it adds no link between the others.
 
 A view makes a fixed number of service calls per page, whatever the page size. The services read a page's people, communes and listings in one query each.
+
+```mermaid title="Opening a chat, then keeping it fresh"
+sequenceDiagram
+  participant App
+  participant Screen
+  participant Mods as chat, deal, trust and others
+  App->>Screen: GET the chat view
+  Screen->>Mods: a fixed number of service calls
+  Mods-->>Screen: conversation, deals, messages, warning
+  Screen-->>App: one answer for the whole view
+  Mods-)App: stream update
+  App->>Screen: GET the same view again
+  Screen-->>App: the view as it is now
+  App->>Mods: load more, from the plain messages endpoint
+```
 
 Each piece of data has one read path. There is no resource that carries fields for one screen, and no second endpoint that returns the same thing. "Load more" uses the plain list endpoints, which return the same item shapes as the view: `/v1/sellers/{id}/listings`, `/v1/sellers/{id}/reviews` and `/v1/conversations/{id}/messages`.
 
@@ -52,7 +67,13 @@ The listing and sold-listing views take the listing's ID or the slug of its web 
 
 The seller summary carries the rating, the sold count, `reply_time`, `phone_verified`, the seller's shown Chợ Tốt rating as `external_reputation` and, while the seller is away, `away_until`. The phone number itself never appears. These figures are explained in [Trust](/en/architecture/trust#reputation). Each server process keeps the rating, sold count, reply time, phone flag and Chợ Tốt rating for a minute, so a new review or sale reaches other readers within a minute; the name, avatar and away mode are read fresh, and the seller reading their own listing gets everything fresh.
 
-The sold-listing view keeps an old link useful. It shows the title, price, category, condition, place, photos and when it sold, and leads to similar listings. It has no seller, description, specs or viewer fields, and counts no view. Any other status is 404. So is a listing ShopNexus hid after the sale, and a sold listing whose seller deleted their account: erasure keeps that listing for the buyer's order, not for the public. It is a separate view because the app reads the listing view's 404 as "maybe my own listing" and falls back to the seller's read.
+The sold-listing view keeps an old link useful. It shows the title, price, category, condition, place, photos and when it sold, and leads to similar listings. It has no seller, description, specs or viewer fields, and counts no view. Any other status is 404. So is a sold listing ShopNexus holds, and a sold listing whose seller deleted their account: erasure keeps that listing for the buyer's order, not for the public. It is a separate view because the app reads the listing view's 404 as "maybe my own listing" and falls back to the seller's read.
+
+| Listing is | Listing view | Sold-listing view | Seller's own `GET /v1/listings/{id}` |
+|---|---|---|---|
+| Active or reserved | Shown | 404 | Shown |
+| Sold | 404 | Shown, unless ShopNexus hid it or the seller deleted their account | Shown |
+| Processing, hidden or rejected | 404 | 404 | Shown |
 
 ### Seller
 

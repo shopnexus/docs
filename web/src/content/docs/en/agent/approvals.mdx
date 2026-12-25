@@ -7,7 +7,7 @@ order: 3
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-12-10
+updated: 2026-12-25
 related: ["/en/agent/tools", "/en/agent/control", "/en/architecture/console"]
 ---
 
@@ -66,6 +66,18 @@ Approving runs the stored request through the server's whole API, with the appro
 
 Approving does not depend on the turn: the turn may have ended long before, and the approval waits until someone decides it. It goes only when its chat is deleted.
 
+```mermaid title="The states of an approval"
+stateDiagram-v2
+  [*] --> pending: the agent asks for a change
+  pending --> pending: Approve refused, the asker or approver may not
+  pending --> approved: Approve, the request answers 2xx
+  pending --> failed: Approve, the request answers anything else
+  pending --> rejected: Reject, nothing runs
+  approved --> [*]
+  failed --> [*]
+  rejected --> [*]
+```
+
 ## What the agent learns
 
 Each decision reaches the agent once, as the outcome of the call that asked for it:
@@ -80,6 +92,16 @@ The runtime writes it as a notice that names the command and its input, and the 
 
 - **A turn is running.** The server hands the decision to that turn at once, as a steer, and the notice joins before its next model call. A turn that already answered goes on to read it.
 - **No turn is running.** The decision waits for the chat's next question or **Resume**, and the notice joins before that turn's first model call. A steer the runtime refused, because the turn had just ended there, is told this way too.
+
+```mermaid title="When a decision reaches the agent"
+flowchart TD
+  A["A member decides"] --> B{"Is a turn running in the chat?"}
+  B -->|"yes"| C["Sent to that turn as a steer"]
+  C -->|"taken"| D["Read before its next model call"]
+  C -->|"refused, the turn just ended"| E["Waits for the next question or Resume"]
+  B -->|"no"| E
+  E --> F["Read before that turn's first model call"]
+```
 
 The agent can also look: `shopnexus listAgentApprovals` lists the chat's approvals with their status.
 

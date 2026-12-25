@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: reference
 readingTime: 9
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/operations/cluster/bootstrap", "/en/operations/cluster/networking", "/en/operations/cluster/data", "/en/operations/cluster/secrets", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -55,6 +55,20 @@ kubectl -n shopnexus-dev get rs
 ```
 
 Every Application should be `Synced` and `Healthy`. `kubectl get rs` shows one ReplicaSet per server version: restate-operator keeps an old version until its invocations finish. A sync that hangs in wave 2 usually waits for a server version whose pods never get ready, so read the pods.
+
+```mermaid title="Where to look first"
+flowchart TD
+  A{"What does the<br/>Application show?"}
+  A -->|"Unknown, ComparisonError"| S["Seal the secrets,<br/>commit and push"]
+  A -->|"stuck in wave 2"| P{"What do the<br/>pods show?"}
+  A -->|"Healthy, a host fails"| E["Check DNS, then<br/>Traefik's install log"]
+  P -->|"ImagePullBackOff"| I["Make the GHCR<br/>package public"]
+  P -->|"OOMKilled or Pending"| O["Scale dev down"]
+  P -->|"/readyz answers 503"| R["Check Restate's pods<br/>and its network peers"]
+  P -->|"crash-loop"| L{"What does the log say?"}
+  L -->|"migrations pending"| M["Read the migrate job's log"]
+  L -->|"a variable is not set"| K["Seal again, commit and push"]
+```
 
 After a push, Argo CD polls the repository. To make it read `main` now:
 
@@ -177,6 +191,14 @@ ssh <host> 'bash -s restore dev ~/backups/shopnexus-dev-<date>' < infra/cluster/
 
 The restore stops the server and Restate, replaces both databases and the Restate and Garage volumes, starts them again and syncs the stack, which reruns `migrate`. It warns when the server runs other images than the backup's. Afterwards the waiting flows are back: `kubectl -n restate-dev exec restate-0 -- curl -s localhost:9070/query -H 'content-type: application/json' -d '{"query":"select target_service_name, status, count(*) from sys_invocation group by 1, 2"}'` lists them ([Postgres and Restate go together](/en/operations/cluster/data#postgres-and-restate-go-together)).
 
+<Flow steps={[
+  { icon: "ri:server-line", title: "Create the cluster", detail: "as in Bootstrap" },
+  { icon: "ri:key-2-line", title: "Apply from the backup", detail: "the controller's key, the Applications" },
+  { icon: "ri:refresh-line", title: "Wait for one sync", detail: "on the backup's images" },
+  { icon: "ri:database-2-line", title: "Restore", detail: "databases, Restate and Garage together" },
+  { icon: "ri:checkbox-circle-line", title: "Check the flows", detail: "the waiting ones are back" }
+]} caption="Rebuilding a cluster from a backup" />
+
 ## Failover drills
 
 Run the drills after a bring-up and after a change to the edge or the data services. The Postgres and agent drills run against prod, the isolation drill probes prod from dev, and the release and upload drills use dev.
@@ -228,12 +250,11 @@ grep -E "^OBJECT_STORE_(ACCESS|SECRET)_KEY=" infra/stack/secrets/dev.env > tmp/s
 echo smoke > tmp/smoke.txt
 docker run --rm --env-file <(sed -e 's/^OBJECT_STORE_ACCESS_KEY=/AWS_ACCESS_KEY_ID=/' -e 's/^OBJECT_STORE_SECRET_KEY=/AWS_SECRET_ACCESS_KEY=/' tmp/s3.env) \
   -e AWS_REGION=us-east-1 -v "$PWD/tmp:/w" amazon/aws-cli \
-  s3 cp /w/smoke.txt s3://shopnexus/media/smoke.txt --endpoint-url https://media.dev.shopnexus.id.vn
-curl -fsS https://media.dev.shopnexus.id.vn/shopnexus/media/smoke.txt
+  s3 cp /w/smoke.txt s3://shopnexus/smoke/smoke.txt --endpoint-url https://media.dev.shopnexus.id.vn
 rm tmp/s3.env
 ```
 
-Run it in bash: `<(...)` is bash process substitution. Expected: the upload succeeds, which shows the signature over `media.dev.shopnexus.id.vn` survives Caddy, Traefik and the media host's nginx, and `curl` prints `smoke`, because the `media/` prefix is public-read through Garage's web endpoint.
+Run it in bash: `<(...)` is bash process substitution. Expected: the upload succeeds, which shows the signature over `media.dev.shopnexus.id.vn` survives Caddy, Traefik and the media host's nginx, down to Garage. The key stays outside `media/`: that prefix is public to read, and the media host refuses every write to it.
 </Step>
 <Step title="Memory">
 ```bash
@@ -273,7 +294,7 @@ The server has no defaults. At start it exits with one line per variable that is
 In direct mode Traefik's log shows ACME errors about rate limits. Let's Encrypt's production endpoint limits how many certificates a domain gets per week, and repeated bring-ups use them up. Traefik uses the production endpoint by default. For repeated test bring-ups, add `caServer: https://acme-staging-v02.api.letsencrypt.org/directory` under `acme` in `infra/cluster/k3d-direct.yaml` before you create the cluster, and run the smoke test with `--insecure`. Behind a proxy, the proxy holds the certificates and this does not apply.
 </Accordion>
 <Accordion title="The host runs out of memory">
-Pods are `OOMKilled` or `Pending`, or the host swaps. `server-ai` is the largest pod, 6Gi requested in prod. Scale dev down when it is not in use: in `infra/stack/values-dev.yaml`, set `replicas.server`, `replicas.website`, `replicas.docs` and `replicas.console` to 0 and `agent.enabled` to false, which removes `agent` and `package-proxy`, then commit and push. `server-ai`, Bifrost, imgproxy, Grafana, pgweb and the data services keep one pod each. `kubectl scale` does not last, because Argo CD's self-heal puts the replica count from git back. Another fallback is a cluster with two agents.
+Pods are `OOMKilled` or `Pending`, or the host swaps. `server-ai` is the largest pod, 6Gi requested in each stack. Scale dev down when it is not in use: in `infra/stack/values-dev.yaml`, set `replicas.server`, `replicas.website`, `replicas.docs` and `replicas.console` to 0 and `agent.enabled` to false, which removes `agent`, `package-proxy` and `searxng`, then commit and push. `server-ai`, Bifrost, imgproxy, Grafana, pgweb and the data services keep one pod each. `kubectl scale` does not last, because Argo CD's self-heal puts the replica count from git back. Another fallback is a cluster with two agents.
 </Accordion>
 <Accordion title="Pods cannot pull ghcr.io/shopnexus images">
 Pods are in `ImagePullBackOff` and `kubectl describe pod` shows an unauthorized or denied error from `ghcr.io`. The cluster pulls without credentials, so every package it uses must be public: `ghcr.io/shopnexus/server` and `docs`, and `ghcr.io/shopnexus/clients/website` and `clients/console`. The agent runtime's image, `ghcr.io/den-agent/den`, is den's own public package. On GitHub, open the package, then <UI>Package settings</UI>, then <UI>Change visibility</UI>. A fork that pushes to another owner also changes the image names in the values files and `infra/argocd/stacks.yaml`.

@@ -7,7 +7,7 @@ order: 9
 audience: [developers, admins]
 type: concept
 readingTime: 5
-updated: 2026-12-10
+updated: 2026-12-25
 related: ["/en/agent/setup", "/en/agent/runtime", "/en/agent/tools", "/en/agent/web-search"]
 ---
 
@@ -42,6 +42,22 @@ A chat fixes each agent's skills at that agent's first turn in it: the skills th
 
 The model reads each skill's line, its name and when to use it, in the system prompt, and loads one with the runtime's `skill` tool when a question calls for it. Only then does the runtime ask the server for the skill's files: the server signs a GET on the object store for 15 minutes, and the runtime fetches the bundle, checks that its digest is the one the turn named and unpacks it read-only at `/skills/<name>` ([The runtime and its sandbox](/en/agent/runtime#skills)). A runtime keeps the bundles it fetched, so a skill already on its disk is not fetched again.
 
+```mermaid title="Loading a skill during a turn"
+sequenceDiagram
+  participant M as Model
+  participant R as Runtime
+  participant S as Server
+  participant G as Object store
+  M->>R: skill, with the name of one in its list
+  opt the bundle is not on the runtime's disk
+    R->>S: ask for the skill's files
+    S-->>R: a signed GET, good for 15 minutes
+    R->>G: fetch the bundle
+    R->>R: check its digest
+  end
+  R-->>M: its SKILL.md, with the files read-only under /skills
+```
+
 A member can pick skills for a question too: the ask box's `/` menu lists the skills the agent's next turn in this chat will have, and a question that starts with `/name` loads that skill before the model answers. The server takes `/name` off the question and keeps the choice with the message, and the chat shows it highlighted at the question's start. A question needs words after the choice: one that is only `/name` is refused with `422 agent_input_rejected`, and the console keeps **Send** off until there are words.
 
 ## The docs skill
@@ -52,6 +68,17 @@ The built-in `docs` skill is this site. It lets a staff member ask how the syste
 - **Only a change makes a new version.** A bundle of the same files has the same digest, so an hour with no docs change writes nothing. A changed bundle replaces the skill, and chats from then on read it.
 - **An outage keeps the last good one.** When the docs service does not answer or gives no English page, the job logs it and the skill stays as it was.
 - **It is on for the Console assistant** when the server first writes it, if it fits the assistant's skill list. If it does not, the skill is written but left off, the job logs a warning, and an admin frees room and turns it on under **Settings › Skills**. A new version that would put an agent with it on past its list is not written: the old version stays, and the job logs it. An admin can turn it on or off for any console agent like any skill, but cannot upload or remove it (`409 ai_skill_built_in`). A run that finds the skill changed by another run since it read it writes nothing, and the next run reads the newer one.
+
+```mermaid title="The docs skill's hourly run, once the skill exists"
+flowchart TD
+  A["Read the docs site's index and pages"] --> B{"Did it give English pages?"}
+  B -->|"no"| C["Log it, keep the last good version"]
+  B -->|"yes"| D{"Same digest as the current one?"}
+  D -->|"yes"| E["Write nothing"]
+  D -->|"no"| F{"Fits the skill list of each agent with it on?"}
+  F -->|"no"| G["Log it, keep the old version"]
+  F -->|"yes"| H["Write the new version for chats from then on"]
+```
 
 The model searches the pages with `rg`, reads the ones that match, and answers in the member's language. Each page's file starts with its public address, which the answer links. The console lists the pages an answer links under it as **From the docs**, apart from the web's **Sources** ([Web search](/en/agent/web-search#what-the-member-sees)).
 

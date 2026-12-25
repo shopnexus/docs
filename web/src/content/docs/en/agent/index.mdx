@@ -7,7 +7,7 @@ order: 1
 audience: [developers, admins]
 type: overview
 readingTime: 5
-updated: 2026-12-10
+updated: 2026-12-25
 related: ["/en/agent/a-question", "/en/agent/tools", "/en/agent/approvals", "/en/architecture/console"]
 ---
 
@@ -64,6 +64,19 @@ A turn may call a console operation when two things hold:
 - **The agent holds its capability.** Each console operation names one in the API spec, such as `tickets.read` or `accounts.suspend`. An admin picks an agent's capabilities in the AI settings.
 - **The member may use it.** Every call runs as the member who asked, so their role and the handler's own checks apply. An admin's turn reads monitoring; a moderator's turn does not even see those commands.
 
+```mermaid title="What becomes of a call"
+flowchart TD
+  A["The agent calls a console operation"] --> B{"Does the agent hold its capability?"}
+  B -->|"no"| X["Refused"]
+  B -->|"yes"| C{"May the member's role use it?"}
+  C -->|"no"| X
+  C -->|"yes"| D{"Does it change something?"}
+  D -->|"no"| E["Runs at once, as the member who asked"]
+  D -->|"yes"| F["Waits as a card in the chat"]
+  F -->|"Approve"| G["Runs as the member who approved"]
+  F -->|"Reject"| H["Nothing runs"]
+```
+
 [Commands and capabilities](/en/agent/tools) lists them and says how the server checks each call.
 
 ## The member's screen
@@ -84,6 +97,13 @@ A chat holds questions and their answers, and it comes in two kinds.
 
 - **Shared.** An account or a ticket has one chat, shared by every member who opens it, so the next shift sees what was asked. The first member to ask makes it. Only an admin renames or deletes a shared chat (`403 agent_forbidden` otherwise).
 - **Own.** A chat with no record belongs to the member who opened it, and nobody else sees it. **Ask the agent** on a report case, a feedback item, an order or a listing opens a new one with the record already mentioned; a report case is about an account, so it has no shared chat of its own. The member renames or deletes their own chats; an admin can too.
+
+| | Shared chat | Own chat |
+|---|---|---|
+| About | an account or a ticket | no record of its own; one can be mentioned |
+| How many | one per record | as many as the member opens |
+| Who sees it | every member who opens the record | the member who opened it |
+| Who renames or deletes it | an admin | its member, or an admin |
 
 A chat with a turn running cannot be deleted (`409 agent_turn_in_progress`). A chat with no activity for 180 days is deleted with everything in it. <Req id="NFR-PRIV-02" /> <Req id="UC-MOD-06" />
 

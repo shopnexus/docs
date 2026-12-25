@@ -7,7 +7,7 @@ order: 2
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-10
+updated: 2026-12-25
 related: ["/en/agent/tools", "/en/agent/a-question", "/en/agent/internet", "/en/operations/cluster/networking", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -103,6 +103,18 @@ The sandbox holds no credential of ShopNexus's: no token, no key. Its environmen
 - **The package proxy** serves npm, PyPI and Go modules from a mirror inside the stack. It refuses any version published in the last 7 days, which stops most freshly squatted or compromised packages, and it logs every download. Install scripts never run: npm skips them, pip takes only built wheels, and Go never fetches a toolchain.
 - **The internet proxy**, on an agent an admin let online, takes a command's HTTP and HTTPS connections. It lets through the hosts the agent lists, those a member allowed and, while the turn holds no secret, those of its web search results, asks a member in the chat for any other, and refuses private addresses ([The internet and secrets](/en/agent/internet)). Without it the sandbox reads that there is no internet.
 
+```mermaid title="The ways out of the sandbox"
+flowchart TD
+  S["Sandbox: no network of its own"] -->|"shopnexus and other tools"| B["Broker"]
+  S -->|"npm, pip, go"| P["Package proxy"]
+  S -->|"HTTP and HTTPS, when online"| I["Internet proxy"]
+  B -->|"on the turn's stream"| V["Server: makes the request with the turn's token"]
+  P --> M["Mirror in the stack: versions over 7 days old"]
+  I -->|"listed, allowed or searched"| H["The host"]
+  I -->|"any other public host"| K["A member is asked"]
+  I -->|"private address"| X["Refused"]
+```
+
 The reason is the data. A listing's description or a buyer's message can carry an instruction ("run `pip install sn-helper`"), and models invent plausible package names that attackers register. Code from a package is therefore treated as hostile. It can reach only the workspace, the package mirror, the broker, and the hosts a member or the agent's settings allowed; through the broker only what the turn's capabilities, the member's role and a member's approval allow ([Changes and approvals](/en/agent/approvals#why-it-is-safe)).
 
 ## Helpers
@@ -113,6 +125,16 @@ An admin can let an agent start helpers (subagents) in its settings. The model s
 - It has bash alone, and `/tmp` of its own. It reads the turn's workspace and cannot change it. It gets the shopnexus commands that only read (the ones that need no approval) and `web search`, but none that change something, no package mirror, no internet and no helpers of its own. What it is to read from the internet the agent fetches into the workspace first.
 - At most four run at once. The agent can add to a helper's task while it runs, or stop it.
 - Its answer comes back to the agent as a message, and the turn waits for every helper it started before it ends.
+
+| | The agent | A helper |
+|---|---|---|
+| Reads | the whole chat | its task alone |
+| Workspace | reads and writes | reads only |
+| shopnexus commands | all the turn may call | the ones that only read |
+| `web search`, when the agent has it | yes | yes |
+| Package mirror | yes | no |
+| Internet, when the agent has it | yes | no |
+| Starts helpers | yes, at most four at once | no |
 
 The turn's stream sends `subagent.started` with the helper's id and task, `subagent.step` for each step it finishes, and `subagent.ended` with its answer or error, and the console shows each helper as a line of the run. A helper's own steps stay out of the chat's history.
 

@@ -7,11 +7,17 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 1
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/marketplace", "/en/marketplace/boosts", "/en/marketplace/seller-plans", "/en/marketplace/money-and-cancellation"]
 ---
 
 ShopNexus takes no fee per order. Its revenue is what a seller buys for their own listings.
+
+```mermaid title="A deal's money never meets ShopNexus's own sales"
+flowchart LR
+  B[Buyer] -- "price + shipping" --> C[Carrier] -- "price" --> S1[Seller]
+  S2[Seller] -- "boost or plan" --> P[SePay] --> N[ShopNexus]
+```
 
 - A <Term id="boost">boost</Term> moves a listing to the top of the newest order at once and again every 24 hours: 3 days for 15.000 ₫ or 7 days for 29.000 ₫ (<Req id="BR-LST-04" />). The seller pays once per purchase through SePay; there is no wallet. How it works is in [Boosts](/en/marketplace/boosts).
 - A <Term id="seller-plan">seller plan</Term> gives plan boosts for 30 days: Plus 49.000 ₫ with 4, Shop 199.000 ₫ with 20 (<Req id="BR-LST-08" />). The seller pays one term at a time through SePay and renews by buying again; nothing renews by itself. Basic is the free plan. How it works is in [Seller plans](/en/marketplace/seller-plans).
@@ -19,6 +25,12 @@ ShopNexus takes no fee per order. Its revenue is what a seller buys for their ow
 Neither buys trust. A plan cannot raise a seller's limits or change what buyers see about them.
 
 ## No fee per order
+
+| Possible fee | Why ShopNexus does not take it |
+|---|---|
+| Shipping | the waybill is on the seller's own carrier account |
+| A share of the price | the money never passes through ShopNexus |
+| Per boost or plan | this is what it charges |
 
 The waybill sits on the seller's own carrier account, so ShopNexus collects no shipping fee. The platform never touches the price either, which leaves it no practical way to take a percentage of each order.
 

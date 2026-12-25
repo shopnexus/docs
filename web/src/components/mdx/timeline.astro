@@ -1,0 +1,32 @@
+---
+import { inline } from "../../lib/inline";
+import type { Tone } from "../../lib/tone";
+
+/** Two to six moments on one line, in order and not to scale; a column on a phone. */
+interface Props {
+  /** `at` is the moment, e.g. "3 days"; `detail` is one short line, `code` allowed. */
+  points: { at: string; title: string; detail?: string; tone?: Tone }[];
+  caption?: string;
+}
+
+const { points, caption } = Astro.props;
+if (points.length < 2 || points.length > 6) throw new Error(`<Timeline>: takes 2 to 6 points, not ${points.length}`);
+---
+
+<figure class="diagram time-fig">
+  <ol class="time" style={`--n:${points.length}`}>
+    {
+      points.map((p) => (
+        <li class:list={["time-point", `tone-${p.tone ?? "brand"}`]}>
+          <span class="time-at">{p.at}</span>
+          <span class="time-dot" aria-hidden="true" />
+          <div class="time-text">
+            <span class="flow-title">{p.title}</span>
+            {p.detail && <span class="flow-detail" set:html={inline(p.detail)} />}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

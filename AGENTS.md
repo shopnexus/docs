@@ -33,7 +33,8 @@ work: the server commit and the docs commit land together.
 - Write for a reader who opens one page to change one part. Tell a flow in
   order: who starts it, the steps, the state that changes, who reacts, what
   happens on failure or a race. A flow with three or more steps or states
-  gets a mermaid diagram or a `<Sequence>`.
+  gets a mermaid diagram, a `<Sequence>` or a `<Flow>`; deadlines and
+  lifetimes get a `<Timeline>`.
 - Keep pages above the code: modules, states, events, rules, endpoints and
   error codes a client handles. No Go names, file paths, env vars (except
   on operations pages), version pins, decision dates or "X until Y"

@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/architecture", "/en/architecture/events", "/en/architecture/data"]
 ---
 
@@ -75,8 +75,28 @@ Screen, erasure, beacon and monitoring own no table. Screen and beacon have only
 - A module that would need the reverse of an existing call gets it passed in, as deal passes itself to shipping, so no two modules import each other.
 </KeyRules>
 
+```mermaid title="Who may reach whom"
+flowchart TD
+  clients[Clients] --> screen[screen]
+  clients --> others[Other modules<br/>catalog, deal, chat and more]
+  screen -->|service calls| others
+  screen -->|unread counts| notification[notification]
+  others --> tables[(Each module's<br/>own tables)]
+  others -. events .-> bus[Event bus]
+  bus -. events .-> others
+  bus -. events .-> notification
+```
+
 A test refuses an import against the layer order or these rules. Because every call crosses a service contract, a module could later run in its own process behind a network client of the same contract. Moving its tables out of the shared database would be separate work.
 
 ## One binary, two roles
 
 The same binary runs in two roles. The API role serves HTTP and the Restate endpoint, and loads no model. The ai role serves only module ai's models and opens no database. Locally one process does both. In the cluster the ai role is its own deployment, so a model's memory and start time never hold up the API. The modules reach module ai through Restate, so they do not know where it runs.
+
+| | API role | ai role |
+|---|---|---|
+| Serves | The HTTP API and the Restate endpoint | Only module ai's models, reached through Restate |
+| Loads models | No | Yes |
+| Opens the database | Yes | No |
+| Locally | One process does both | One process does both |
+| In the cluster | The API pods | A deployment of its own |

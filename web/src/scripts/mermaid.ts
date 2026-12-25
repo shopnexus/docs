@@ -65,6 +65,57 @@ function themeVariables() {
   };
 }
 
+/** A diagram drawn smaller than this has text too small to read. */
+const READABLE = 0.8;
+/** The smallest scale; a wider diagram scrolls inside its figure. */
+const FLOOR = 0.7;
+/** The tallest a sideways flow may become when turned, in px. */
+const TALLEST = 1300;
+
+function sizeOf(svg: string): { width: number; height: number } {
+  const [, , width = 1, height = 1] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? "").split(/\s+/).map(Number);
+  return { width, height };
+}
+
+const withConfig = (config: object, source: string) => `%%{init: ${JSON.stringify(config)}}%%\n${source}`;
+
+/**
+ * The same diagram in forms that may suit a narrower column, best first: a sequence with
+ * its labels wrapped to its lanes, a flow turned the other way or packed tighter.
+ */
+function narrower(source: string, width: number): string[] {
+  if (/^\s*sequenceDiagram/.test(source)) {
+    const actors = source.match(/^\s*(?:participant|actor)\s/gm)?.length ?? 4;
+    const gap = 16;
+    const lane = Math.round(Math.max(110, Math.min(200, (width - 32) / actors - gap)));
+    const sequence = { wrap: true, width: lane, actorMargin: gap, diagramMarginX: 16, messageMargin: 26 };
+    return [withConfig({ sequence }, source)];
+  }
+  const turned = source
+    .replace(/^(\s*(?:flowchart|graph)\s+)(LR|TD|TB)\b/, (_, head, way) => head + (way === "LR" ? "TD" : "LR"))
+    .replace(/^(\s*direction\s+)LR\b/m, "$1TB");
+  if (turned === source) return [];
+  const flowchart = { wrappingWidth: 120, nodeSpacing: 16, padding: 8 };
+  return [turned, withConfig({ flowchart }, source), withConfig({ flowchart }, turned)];
+}
+
+/** Draws source to fit width: as written when that is readable, else in the first form that is, else in the widest-scaled one. */
+async function draw(m: Mermaid, id: string, source: string, width: number): Promise<string> {
+  let best = (await m.render(id, source)).svg;
+  let scale = width / sizeOf(best).width;
+  if (scale >= READABLE) return best;
+  for (const [i, form] of narrower(source, width).entries()) {
+    const { svg } = await m.render(`${id}-${i}`, form);
+    const size = sizeOf(svg);
+    const next = width / size.width;
+    if (next <= scale || size.height * Math.min(1, next) > TALLEST) continue;
+    best = svg;
+    scale = next;
+    if (scale >= READABLE) break;
+  }
+  return best;
+}
+
 async function renderAll() {
   const figures = [...document.querySelectorAll<HTMLElement>("[data-diagram]")];
   if (figures.length === 0) return;
@@ -76,13 +127,22 @@ async function renderAll() {
     theme: "base",
     themeVariables: themeVariables(),
     securityLevel: "strict",
-    flowchart: { curve: "basis", padding: 14, nodeSpacing: 36, rankSpacing: 44, htmlLabels: true },
-    sequence: { actorMargin: 56, boxMargin: 8, mirrorActors: false, showSequenceNumbers: true },
+    flowchart: { curve: "basis", padding: 14, nodeSpacing: 36, rankSpacing: 36, htmlLabels: true },
+    sequence: {
+      actorMargin: 56,
+      boxMargin: 8,
+      mirrorActors: false,
+      showSequenceNumbers: true,
+      messageFontSize: 14,
+      noteFontSize: 14,
+    },
   });
   for (const [i, figure] of figures.entries()) {
     const source = figure.querySelector<HTMLElement>("[data-diagram-src]")?.textContent ?? "";
     try {
-      const { svg } = await m.render(`diagram-${pass}-${i}`, source);
+      const style = getComputedStyle(figure);
+      const width = figure.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+      const svg = await draw(m, `diagram-${pass}-${i}`, source, width);
       if (pass !== run) return;
       let canvas = figure.querySelector<HTMLElement>(".diagram-canvas");
       if (!canvas) {
@@ -91,6 +151,7 @@ async function renderAll() {
         figure.prepend(canvas);
       }
       canvas.innerHTML = svg;
+      canvas.style.setProperty("--least", `${Math.round(sizeOf(svg).width * FLOOR)}px`);
       figure.dataset.rendered = "";
     } catch (error) {
       console.error("diagram failed to render", error);

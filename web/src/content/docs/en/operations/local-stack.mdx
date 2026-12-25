@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 8
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/get-started/quick-start", "/en/operations/testing", "/en/operations/configuration", "/en/operations/monitoring"]
 ---
 
@@ -40,6 +40,24 @@ The dev and prod stacks each sit behind one Caddy that routes by host, as the cl
 
 Dev answers on port 56481 and prod on 56480, for example `http://api.shopnexus.localhost:56481`. Bifrost and the console agent have no host, because only the server and the agent call them.
 
+```mermaid title="How a request moves through a local stack"
+flowchart TD
+  B["Browser"] -->|"*.shopnexus.localhost"| C["Caddy, routes by host"]
+  C --> W["Website, docs, console"]
+  C --> S["Server"]
+  C --> I["imgproxy and its cache"]
+  W -->|"the website, for its pages"| S
+  I --> G["Garage"]
+  S --> G
+  S --> D["Postgres"]
+  S <--> R["Restate"]
+  S --> X["SearXNG"]
+  S --> A["Console agent"]
+  S --> F["Bifrost"]
+  A --> F
+  A -->|"presigned URLs"| G
+```
+
 ## What a stack runs
 
 | Part | What it is |
@@ -61,6 +79,20 @@ Before the server starts, one-off jobs prepare the stack:
 - The first start writes the server's keys into the stack's keys volume: the JWT key, the console key, the OTP key, the carrier token key and Restate's identity key. Bifrost's admin password and encryption key join them. Keys already there stay.
 - Bifrost's database is created, migrations apply and the object store's bucket is prepared.
 - Module ai's model files are fetched into the stack's models volume, about 5 GB the first time. Files already there stay.
+
+```mermaid title="What must finish before the server starts"
+flowchart TD
+  K["Keys written to<br/>the keys volume"] --> M["Migrations applied"]
+  K --> O["Bucket prepared"]
+  K --> R["Restate healthy"]
+  K --> B["Bifrost healthy"]
+  D["Bifrost's database created"] --> B
+  M --> S["Server starts"]
+  O --> S
+  R --> S
+  B --> S
+  F["Model files fetched"] --> S
+```
 
 ### Dev and prod
 
@@ -99,6 +131,28 @@ docker compose exec server-dev grep GATEWAY_ADMIN_PASSWORD /keys/.env
 
 No agent runtime runs here. `AGENT_URL` points at `127.0.0.1:8090`, so console agent questions fail unless a runtime listens there. `SEARXNG_URL` points at the dev stack's SearXNG on `127.0.0.1:56483`, so a web search fails while the dev stack is down.
 
+```mermaid title="The server alone, and what it borrows from the dev stack"
+flowchart TD
+  P["Android app"] -->|"adb reverse 8080"| S["Server on the host :8080"]
+  P -->|"adb reverse 56490"| G
+  subgraph own["Started by make run"]
+    D["Postgres :56432"]
+    R["Restate :56580, :56570"]
+    G["Garage :56490, :56492"]
+    O["Grafana :56300"]
+  end
+  subgraph dev["Needs make dev"]
+    B["Bifrost :56482"]
+    X["SearXNG :56483"]
+  end
+  S --> D
+  S <--> R
+  S --> G
+  S --> O
+  S --> B
+  S --> X
+```
+
 The app's `run.sh` forwards ports 8080 and 56490 from the phone to the computer with `adb reverse`. `make down` in `server/` stops these containers and keeps the database.
 
 ## Development data
@@ -136,6 +190,14 @@ A load goes through the server's own rules, not raw inserts, so the rows look li
 - each sold item becomes an agreed deal and a COD order that GHTK shipped and delivered and the buyer confirmed, with the listing held for that order and then sold;
 - reviews and their replies are written in the order they were posted;
 - search vectors are copied from the pack where they match the stack's models; `--vectors recompute` leaves them to the server and `--vectors none` skips them.
+
+<Flow steps={[
+  { icon: "ri:user-add-line", title: "People", detail: "sign up with a phone number" },
+  { icon: "ri:image-line", title: "Photos", detail: "processed uploads with thumbnails" },
+  { icon: "ri:price-tag-3-line", title: "Listings", detail: "created, then published" },
+  { icon: "ri:truck-line", title: "Sold items", detail: "a deal and a delivered COD order" },
+  { icon: "ri:star-line", title: "Reviews", detail: "with replies, in posted order" }
+]} caption="What a pack becomes, each through the server's own rules" />
 
 A load publishes no events, apart from the review events a review writes. Nothing else reacts, so no notifications go out.
 

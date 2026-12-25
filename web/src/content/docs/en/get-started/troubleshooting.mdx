@@ -7,9 +7,23 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 3
-updated: 2026-12-22
+updated: 2026-12-25
 related: ["/en/get-started/quick-start", "/en/operations/configuration", "/en/api/errors"]
 ---
+
+## Where to look first
+
+```mermaid title="From the symptom to the section"
+flowchart LR
+  A{Where?} -- "server exits" --> B[Read its log]
+  B -- "variables" --> S1[A setting is missing]
+  B -- "migrations" --> S2[Apply them]
+  B -- "restate" --> S3[Check its container]
+  A -- "API error" --> C[Take its trace_id]
+  C --> L[Find its log lines]
+  A -- "app cannot connect" --> D[Server on the host?<br/>Ports forwarded?]
+  A -- "a test cannot connect" --> T[Start the test stack]
+```
 
 ## Server
 

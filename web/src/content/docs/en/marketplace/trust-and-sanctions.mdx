@@ -7,11 +7,20 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 3
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/marketplace/after-delivery", "/en/marketplace/moderation", "/en/architecture/trust"]
 ---
 
 Since the platform judges no case, trust is a set of facts people can see before they deal. There are no points, tiers or badges to earn or buy.
+
+```mermaid title="Where trust comes from"
+flowchart LR
+  O[Completed and failed orders] --> F[Figures people see]
+  R[Reviews from both sides] --> F
+  A[How soon the seller answers] --> F
+  C[Linked Chợ Tốt rating] --> F
+  F --> D[Each person decides whether to deal]
+```
 
 ## What people see
 
@@ -58,6 +67,16 @@ When a buyer refuses a parcel, the seller pays shipping both ways. The limit of 
 
 ## Scam warnings
 
+<Flow
+  steps={[
+    { icon: "ri:message-3-line", title: "A message arrives", detail: "In a chat between two people" },
+    { icon: "ri:eye-off-line", title: "Details hidden", detail: "Phone and bank numbers, emails, links" },
+    { icon: "ri:search-eye-line", title: "Checked for signs", detail: "Pay first, leave the app, OTP…" },
+    { icon: "ri:alert-line", title: "Only you are warned", detail: "Under the other person's message", tone: "warning" },
+  ]}
+  caption="From a message to a warning"
+/>
+
 ShopNexus reads chats for common scam signs: a request to pay first, to move off the app, a strange link, a request for an OTP or card number, pretending to be ShopNexus, a bank or a carrier, a fake payment proof, or pressure to hurry. When the other person shows one, the app warns you under their message. It may add that their account is less than 7 days old, or that the price is at least 30% below similar listings. Phone numbers, bank numbers, emails and links are hidden before the check reads the chat.
 
 You can dismiss a warning. It comes back only if a new sign appears. The person the warning is about never sees it.
@@ -70,6 +89,13 @@ Nothing is sanctioned automatically. Staff act on reports, and only for banned o
 - Suspend an account, with a reason and possibly an end date.
 
 A suspended person can still sign in, but the app and the website show one screen only: why the account is suspended, until when (or until further notice), a button to contact support and a button to sign out. From there they can open a support ticket and answer in their tickets. The account writes nothing new: no listings, messages, offers, COD requests, reviews, reports, follows or profile changes. A withdrawn offer, a decline or a cancel of an order under way still goes through.
+
+| While suspended | |
+|---|---|
+| Still works | signing in, opening and answering support tickets, withdrawing an offer, declining, cancelling an order under way |
+| Stops | new listings, messages, offers, COD requests, reviews, reports, follows and profile changes |
+| Listings on sale | gone for everyone else, back as they were when the suspension ends |
+| Orders under way | go on |
 
 While the suspension lasts, the person's listings on sale disappear for everyone else: they are not in searches or on the seller's page, and a link to one opens nothing. An order already under way goes on. When the suspension ends or staff lift it, the listings are back at once, as they were.
 

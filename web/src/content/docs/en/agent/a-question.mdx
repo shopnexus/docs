@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 7
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/control", "/en/agent/files", "/en/agent/internet", "/en/agent/runtime", "/en/agent/limits", "/en/api/live-updates"]
 ---
 
@@ -42,7 +42,7 @@ The server checks the console session and reads the picked console agent, the Co
 </Step>
 
 <Step title="The turn opens">
-The turn opens `running`, under the chat's lock, so a chat has at most one running turn. It holds the member who asked, the agent and its model, a copy of the agent's capabilities, and a deadline (60 seconds unless the agent sets another). The server mints a turn token for it and stores only its hash. The token works while the turn runs and until its deadline passes.
+The turn opens `running`, under the chat's lock, so a chat has at most one running turn. It holds the member who asked, the agent and its model, a copy of the agent's capabilities, and a deadline, 30 minutes later. The server mints a turn token for it and stores only its hash. The token works while the turn runs and until its deadline passes.
 </Step>
 
 <Step title="The server writes the message">
@@ -76,6 +76,21 @@ The runtime streams the run to the server as server-sent events: text and reason
 
 <Step title="The console follows">
 The console opens `GET /v1/console/agent/turns/{id}/events`. The server replays the stored events, then sends new ones as they come, each with its sequence number as the event's id. A reloaded page asks from the last number it saw with `Last-Event-ID`. After 15 quiet seconds the server sends a keep-alive and reads the table again, in case a notice was missed. The stream ends after `turn.finished` or `turn.paused`, or 10 seconds after the turn stopped running with nothing new. Closing the tab ends only the stream; the turn goes on.
+
+```mermaid title="Following a turn, with a reload on the way"
+sequenceDiagram
+  participant C as Console
+  participant S as Server
+  C->>S: GET …/turns/{id}/events
+  S-->>C: the stored events, each with its number
+  S-->>C: new events as they come
+  Note over C: the page reloads
+  C->>S: GET …/events, Last-Event-ID the last number seen
+  S-->>C: the events after that number
+  S-->>C: a keep-alive after 15 quiet seconds
+  S-->>C: turn.finished or turn.paused
+  Note over C,S: the stream ends
+```
 </Step>
 
 <Step title="The result closes the turn">
@@ -125,3 +140,11 @@ Opening a chat and sending a question take an optional `Idempotency-Key` header.
 Each server replica follows the runs it started. When a replica stops, it cancels them; the runtime ends each run as its stream closes, and the turn fails with "the server stopped while the turn ran". Every minute, the server fails turns still running a minute past their deadline, such as those of a replica that died. Either way the finished steps stay, and the turn can be resumed.
 
 When the runtime itself shuts down, it takes no new turn and waits a while for the running ones to end. It then pauses those still running: each ends `paused` once its commands finish, and a member resumes it.
+
+| What goes away | What ends the turn | The turn ends |
+|---|---|---|
+| A server replica that stops | The replica cancels the runs it follows | `failed`, "the server stopped while the turn ran" |
+| A server replica that dies | The check every minute, once the turn is a minute past its deadline | `failed` |
+| The runtime, shutting down | The runtime pauses what still runs after its wait | `paused` |
+
+In all three the finished steps stay and a member can resume the turn.

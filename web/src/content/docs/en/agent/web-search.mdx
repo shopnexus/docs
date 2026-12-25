@@ -7,7 +7,7 @@ order: 8
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/internet", "/en/agent/setup", "/en/agent/personal-data", "/en/agent/runtime"]
 ---
 
@@ -78,6 +78,19 @@ Each result's host is kept with the turn's run, in the server's memory, until th
 | A private address | Refused, whatever a search returned |
 
 A result's host is allowed only for the run that searched. A paused turn that resumes, or the chat's next turn, asks again for a host it did not search for again. Only the exact host counts: a result on `ghtk.vn` does not allow `www.ghtk.vn` or `api.ghtk.vn`.
+
+```mermaid title="Whether a page's host needs a member"
+flowchart TD
+  A["The agent fetches a page"] --> B{"A private address?"}
+  B -->|"yes"| X["Refused"]
+  B -->|"no"| C{"Listed for the agent, or allowed for the chat?"}
+  C -->|"yes"| G["Goes"]
+  C -->|"no"| D{"Returned by this run's search, on 443 or 80?"}
+  D -->|"no"| M["A member is asked"]
+  D -->|"yes"| E{"Does the turn hold a secret?"}
+  E -->|"yes"| M
+  E -->|"no"| H["Goes and is recorded, until the run ends"]
+```
 
 ## What the member sees
 

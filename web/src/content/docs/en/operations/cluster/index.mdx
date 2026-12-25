@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/operations", "/en/operations/cluster/bootstrap", "/en/operations/cluster/networking", "/en/operations/cluster/data", "/en/operations/cluster/releases", "/en/operations/cluster/secrets"]
 ---
 
@@ -65,7 +65,7 @@ k3d runs every node as a Docker container on one host, so the agents share one k
 | Images | `:main`, by digest | the digests a release of the umbrella pinned, `vX.Y.Z` |
 | Agent image | the den release the server builds against | the same, set by hand |
 | Carriers | GHTK and GHN fake | off until a partner contract |
-| Boost payment (SePay) | fake | off until the SePay merchant goes live |
+| Boost payment (SePay) | SePay's sandbox | off until the SePay merchant goes live |
 | Console agent | on | off (`agent.enabled`) |
 
 <Callout type="note" title="Before the first prod release">
@@ -106,6 +106,18 @@ Each row is one workload that the chart in `infra/stack` renders into a stack na
 - `imgproxy` resizes photos from Garage, and `imgproxy-cache` (nginx) keeps each answer. The website's host sends `/_img` to the cache. The media host goes to the same nginx, which hands the bucket to Garage.
 - `garage-webui` is Garage's web UI, at `s3.<domain>` behind the console's sign-in.
 - `lgtm` is Grafana with Loki, Tempo and Prometheus, and receives the server's telemetry. `pgweb` reads the stack's database. Both sit behind the console's sign-in ([Monitoring](/en/operations/monitoring)).
+
+```mermaid title="Around the console agent"
+flowchart LR
+  S["server"] -->|"each turn"| A["agent"]
+  S -->|"web search"| X["searxng"]
+  X -->|":443"| E["Search engines"]
+  A -->|"model calls"| B["bifrost"]
+  A -->|"packages"| P["package-proxy"]
+  A -->|"presigned URLs"| G["garage"]
+  A -->|"traces"| L["lgtm"]
+  A -->|"hosts the turn may reach"| I["The internet"]
+```
 
 Restate replicates each partition to `min(2, replicas)` nodes, which is 1 copy in dev and 2 in prod. Postgres runs the image `paradedb/paradedb:0.26.4-pg18`; Bifrost keeps its own database `bifrost` on the same CloudNativePG cluster. The Service `server-api` (8080) selects the current server version only, and restate-operator creates a Service per server version for port 9080.
 

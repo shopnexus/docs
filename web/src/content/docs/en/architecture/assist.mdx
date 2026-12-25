@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-22
+updated: 2026-12-25
 related: ["/en/architecture/catalog", "/en/architecture/media", "/en/architecture/ai", "/en/architecture/durable-flows", "/en/architecture/search-and-discovery"]
 ---
 
@@ -99,9 +99,31 @@ The photo read reads one photo, the app's cover: one image, no speech to text. T
 
 Before the read the app asks for a note, what the photo cannot show (capacity, age, what comes with it), and the seller may leave it empty. The note is at most 500 characters, is taken as the seller's own words, and is kept like a phone's transcript: never logged, returned or journaled, cleared when the read ends. Without a note the description says only what the photo shows, in at most 300 characters. With one it starts with the note's facts in the seller's voice, then the photo, in at most 600. The description reads as the seller's listing text about the item, never as a report on the photo: it does not mention the photo, what it fails to show, or anything else in the frame. The title takes facts only from the photo or the note and leaves the condition out; the condition comes from the note as in the video read. The draft never names a fault the note does not name.
 
+The two reads side by side:
+
+| | Video read | Photo read |
+|---|---|---|
+| Source | one video of 3 to 35 s | one photo, the app's cover |
+| Cap in 24 hours | 30 | 60 |
+| The upload | held until the read ends | not held |
+| The seller's own words | the phone's transcript (at most 1,000 characters) or speech to text | an optional note, at most 500 characters |
+| What the model sees | up to 8 frames | the photo |
+| Photos in the draft | up to 6 frames, the sharpest first | that photo |
+| Description | at most 1,500 characters, empty without speech | at most 300 characters, or 600 with a note |
+
 ## Watching a read
 
 `GET /v1/listing-reads/{id}/events` is a server-sent event stream: event `read` with the read, event `text` with the title and description as the model writes them (at most every 100 ms), and `read` again when it ends. The text crosses processes on a Postgres notification channel. Each message holds the whole text so far, so a lost one costs nothing. The stream sends a keep-alive every 15 s and closes at the latest 30 s after the read's deadline.
+
+<Timeline
+  caption="The life of a read, counted from its start."
+  points={[
+    { at: "Start", title: "202, state reading", detail: "the stream can open" },
+    { at: "2 min", title: "Deadline", detail: "a read still running fails with `unavailable`", tone: "warning" },
+    { at: "2 min 30 s", title: "Stream closes", detail: "at the latest", tone: "neutral" },
+    { at: "24 hours", title: "Read deleted", detail: "`listing_read_not_found` from then on", tone: "neutral" },
+  ]}
+/>
 
 ## Price guide
 
@@ -165,6 +187,21 @@ Each import checks that the link still names its profile (`not_yours`) and that 
 It then copies the first 10 photos into the seller's uploads. A photo is fetched only from Chợ Tốt's image host, without redirects, at most 15 MB, and only if its first bytes say JPEG, PNG or WebP. A missing or non-image photo is skipped; one the host does not answer gets two tries. Last, it posts through catalog with the import's ID as the idempotency key.
 
 A post refused as `invalid_listing` keeps the import as a draft with the fields to review, its photos kept for 30 days. Any other refusal skips it.
+
+```mermaid title="How one import ends"
+flowchart TD
+  A["Import starts"] --> B{"Link still names the profile, and may the seller post?"}
+  B -- no --> S["Skipped"]
+  B -- yes --> F["Read the listing, guess the category, fill the draft"]
+  F -- "real estate, or no item" --> U["Unsupported"]
+  F -- "three attempts failed" --> S
+  F -- filled --> P["Copy the first 10 photos"]
+  P -- "no photo found" --> U
+  P -- copied --> C{"Post through catalog"}
+  C -- posted --> L["Listed"]
+  C -- "invalid_listing" --> D["Draft, kept 30 days for the seller"]
+  C -- "any other refusal" --> S
+```
 
 The drafts stay in module chotot, since a listing draft's body is each client's own JSON, which the server cannot write. `GET /v1/me/chotot/drafts` lists them, last saved first, each with `expires_at`, from ShopNexus alone, so the Drafts tab of Your listings shows them beside the listing drafts while Chợ Tốt is down; without a link it lists none. The seller finishes one with `POST /v1/me/chotot/drafts/{list_id}/listing`. `DELETE /v1/me/chotot/drafts/{list_id}` forgets the import, so the listing is `importable` again, and always answers 204; the photos expire on their own. The link's `imported` counts listings only, not drafts.
 

@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/events", "/en/architecture/chat", "/en/api/live-updates", "/en/architecture/sessions", "/en/architecture/deal", "/en/architecture/trust"]
 ---
 
@@ -107,6 +107,15 @@ Two races are guarded:
 - **A late event.** An event older than the recipient's newest notice of the key, read or unread, writes nothing and pushes nothing. A delayed delivery can neither bring back old text nor reappear as a new unread notice.
 - **A redelivered event.** The notice records the event's ID, so a second delivery writes nothing.
 
+```mermaid title="What an event does to the list"
+flowchart TD
+  E[Event for a recipient and key] --> D{Already delivered, or older than<br/>their newest notice of the key?}
+  D -- yes --> N[Writes nothing, pushes nothing]
+  D -- no --> U{Unread notice<br/>with this key?}
+  U -- yes --> B[Replace it: same ID,<br/>back to the top]
+  U -- no --> R[Add a new row]
+```
+
 Notices last bumped more than 90 days ago are deleted. The cleanup runs when the recipient gets a new notice, and also clears up to 100 old notices of anyone, so silent accounts are cleaned too.
 
 ## Reading the list
@@ -156,11 +165,33 @@ Without FCM credentials the server only logs pushes, and production refuses to s
 - Quiet hours use Vietnam time, as HH:MM, and may cross midnight. A push held back by quiet hours is dropped, not delayed; the notice stays in the list. `from` equal to `to` is 400 `invalid_quiet_hours`.
 - An account that never saved settings reads the defaults, and reading them saves nothing.
 
+```mermaid title="Whether a notice is pushed"
+flowchart TD
+  N[Notice in the list] --> S{Its switch is off?}
+  S -- yes --> L[Stays in the list only]
+  S -- "no, or it has no switch" --> Q{Inside quiet hours?}
+  Q -- yes --> L
+  Q -- no --> T{Session of the token<br/>still active?}
+  T -- no --> X[Delete the token]
+  T -- yes --> F[Send through FCM]
+  F -- token refused --> X
+  F -- "rate limit or outage" --> R[Retry for up to an hour]
+```
+
 ## Mail
 
 Only two groups are mailed. Order notices (COD requested, shipped, completed, failed, parcel lost, cancelled) are mailed while `order_emails` is on. Suspension and unsuspension notices are always mailed. Every other notice matters for minutes only, and mailing it would teach mail providers to file ShopNexus mail, sign-in codes included, as spam.
 
 Mail ignores the push switches and quiet hours. An account without an email address (phone only, or erased) gets no mail. The send runs in its own step keyed by event, recipient and notice, so it is sent once; a refusal is logged and dropped, other failures retry for an hour. Advertising mail, if it ever comes, must start switched off and ask for consent.
+
+The three ways side by side:
+
+| | List | Push | Mail |
+|---|---|---|---|
+| Carries | Every notice, no chat messages | Notices and chat messages | Order and account notices |
+| Switched off by | Nothing | The group's switch, if it has one | `order_emails`, for order notices only |
+| In quiet hours | Listed | Dropped, not delayed | Sent |
+| Needs | An account | A push token of an active session | An email address |
 
 ## Languages
 

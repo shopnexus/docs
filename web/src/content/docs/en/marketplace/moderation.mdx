@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 2
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/marketplace/trust-and-sanctions", "/en/architecture/trust", "/en/architecture/console"]
 ---
 
@@ -18,6 +18,14 @@ Staff handle only these cases:
 - Valid requests from the authorities.
 - Support tickets.
 
+| What happened | Who settles it |
+|---|---|
+| Price or condition is not as hoped | the buyer and the seller, at the door |
+| A refused parcel, a slow answer | nobody; it shows in the figures |
+| Banned or fake goods, an organised scam | staff, from reports |
+| A request from the authorities | staff |
+| A problem with the service | staff, in a support ticket |
+
 The number of these cases does not grow with the number of orders. Price and condition are between the buyer and the seller. A refused parcel or a slow answer goes into the [figures](/en/marketplace/trust-and-sanctions) people see, not into a case.
 
 ## Reporting
@@ -27,6 +35,21 @@ Anyone signed in can report a listing or an account, with a reason (banned goods
 You have one open report per listing or account. Reporting it again updates your report. You can undo a report, and you can see your reports and whether each is still open or resolved.
 
 ## How staff handle reports
+
+```mermaid title="From a report to an outcome"
+flowchart TD
+  R1[Report on a listing] --> C[One case per person]
+  R2[Report on the account] --> C
+  C --> S{Staff read the case}
+  S -- "no violation" --> D[Dismissed]
+  S -- "bad listing" --> H[Hide the listing, with a reason]
+  S -- "bad account" --> U[Suspend the account, with a reason]
+  D --> X[Case closed]
+  H --> X
+  U --> X
+  X -. "reopened by staff" .-> S
+  X -. "next report about the person" .-> N[A new case]
+```
 
 Staff work in a separate web console, on accounts of their own. The reports about one person form one case. A staff member reads the case, then either dismisses it as no violation or acts on it: hides a listing with a reason (a banned item, a fake, a scam, a duplicate or spam, or another reason a note explains), or suspends the account with a reason and, if it is temporary, an end date. A closed case can be reopened, and the next report about the person opens a new case.
 

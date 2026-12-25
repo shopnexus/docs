@@ -7,7 +7,7 @@ order: 4
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/architecture/modules", "/en/architecture/durable-flows", "/en/api/idempotency"]
 ---
 
@@ -27,6 +27,19 @@ A few tables are not aggregates. Notification settings and quick replies are one
 ## What one commit holds
 
 A change is sent as one batch: the save, its [events](/en/architecture/events), the updates for the [live socket](/en/api/live-updates) and, for console actions, the audit entry. They commit or roll back together, in one round trip. A change to many rows of the same shape is one statement over the list, never one statement per row.
+
+```mermaid title="One commit"
+flowchart LR
+  subgraph B["One batch, one round trip"]
+    S["The save"]
+    E["Its events"]
+    U["Live socket updates"]
+    A["Audit entry, for console actions"]
+  end
+  C["A change"] --> B
+  B -- "all of it" --> O["Committed"]
+  B -- "any part fails" --> R["None of it is written"]
+```
 
 A batch is split only where the result of one statement decides what the next write is.
 
@@ -102,6 +115,16 @@ In the cluster the old server version keeps running while its Restate invocation
 - A **contract** file (`migrations/contract/`) drops what the new code no longer uses: the old column, the trigger, a `SET NOT NULL` after the check is validated. It is optional.
 
 Every server process keeps a row in `platform.server_processes` with the contract files its binary embeds, refreshed every 30 seconds and deleted when it stops; a row silent for 2 minutes counts as gone. Every 30 seconds each server applies the pending contracts in order, under the migration lock, and stops at the first one that a live process lacks. So a contract waits for every older build, including a version that is still draining or a pod still delivering events, and runs on its own once they are gone. In the local stack the old container is gone as soon as the new one starts, so a contract runs within a minute. A contract that fails rolls back and is tried again on the next round; it never stops the server from starting. Once a contract has run, a rollback to a version that used what it dropped is no longer possible.
+
+<Flow
+  caption="Dropping a column over one deploy."
+  steps={[
+    { icon: "ri:add-line", title: "Expand runs", detail: "only adds; the old version still works" },
+    { icon: "ri:rocket-line", title: "New server starts", detail: "both versions share the schema" },
+    { icon: "ri:hourglass-line", title: "Old version drains", detail: "its row goes, or is silent for 2 minutes", tone: "neutral" },
+    { icon: "ri:delete-bin-line", title: "Contract runs", detail: "drops the old column; no rollback past it", tone: "warning" },
+  ]}
+/>
 
 The Rollout row of the Server dashboard follows a deploy: the contracts still pending and the processes holding them, Restate attempts per pod (an old pod's line falls to 0 once drained, and the pod goes about 5 minutes later), and the gate's log lines. An old version with no attempts at all still holds a contract while it keeps a suspended invocation, such as one in a long sleep. The alert *Contract held* fires after 12 hours.
 

@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 3
-updated: 2026-12-21
+updated: 2026-12-25
 related: ["/en/marketplace/money-and-cancellation", "/en/marketplace/listings", "/en/architecture/deal", "/en/architecture/shipping"]
 ---
 
@@ -55,7 +55,27 @@ stateDiagram-v2
 
 A completed order closes the deal. After a failure or a cancel, the deal goes back to negotiating.
 
+Each ending leaves the buyer, the listing and the reviews in a different place:
+
+| Ending | The buyer pays | The listing | Reviews |
+|---|---|---|---|
+| Received | the price plus shipping, at the door | sold to this buyer | both sides |
+| Refused or returned | nothing | on sale again | both sides |
+| Lost by the carrier | nothing | hidden until the seller has the item | none |
+| Cancelled before shipping | nothing | was never reserved | none |
+
 ## Deadlines
+
+<Timeline
+  points={[
+    { at: "Offer", title: "3 days to answer", detail: "Then it lapses", tone: "neutral" },
+    { at: "Order", title: "3 days to ship", detail: "Then it is cancelled", tone: "warning" },
+    { at: "Shipped", title: "3 days to pick up", detail: "Then it and its waybill are cancelled", tone: "warning" },
+    { at: "On its way", title: "30 days", detail: "Then ShopNexus asks the carrier about it", tone: "neutral" },
+    { at: "Delivered", title: "3 days", detail: "Then the order completes on its own" },
+  ]}
+  caption="How long each stage may wait"
+/>
 
 - Either side can cancel an order until the seller ships it.
 - A seller who does not ship within 3 days loses the order: it is cancelled.

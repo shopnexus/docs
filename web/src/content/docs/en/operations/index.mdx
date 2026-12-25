@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: overview
 readingTime: 4
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/releases", "/en/operations/configuration", "/en/operations/local-stack"]
 ---
 
@@ -60,6 +60,13 @@ The agent runtime is den, an image built outside ShopNexus (`ghcr.io/den-agent/d
 
 The docs have a second deployment outside the cluster. Every push to the docs repository's `main` runs `.github/workflows/pages.yml`, which builds the Astro site with Bun and publishes it on GitHub Pages at https://shopnexus.github.io/docs/. That build sets `DOCS_BASE` to the Pages path prefix. The image in each stack is built with `DOCS_BASE=/` and serves the site at the root of `docs.<domain>`. Both builds leave out the internal tabs (Developers and Delivery), which only a build with `DOCS_INTERNAL=true` includes.
 
+| | GitHub Pages | Each stack in the cluster |
+|---|---|---|
+| Built by | `pages.yml`, on a push to the docs' `main` | the docs image's build, on the same push |
+| Address | `https://shopnexus.github.io/docs/` | `https://docs.<domain>/` |
+| `DOCS_BASE` | the Pages path prefix | `/` |
+| Changes on | every push | dev: every push; prod: a release |
+
 ## Production checks in the server
 
 The server refuses to start with `APP_ENV=prod` when:
@@ -72,3 +79,10 @@ The server refuses to start with `APP_ENV=prod` when:
 - `PAYMENT_SEPAY` is `fake`.
 
 It also refuses to start in any environment while migrations are pending, which is why the `migrate` Job runs before the server in each stack. The chart sets `APP_ENV` from `appEnv` in the values file and `LOG_FORMAT=json` in both stacks. Each stack's values file sets the test numbers, the mail sender, each carrier's mode and SePay's: dev runs the fake carriers, the fake SePay page, test numbers and mail to the log, and prod turns test numbers off, sends mail through Resend and turns both carriers and SePay off. The other server variables are on the [Configuration](/en/operations/configuration) page.
+
+| Setting | dev | prod |
+|---|---|---|
+| `APP_ENV` | `dev` | `prod` |
+| PNV test numbers | on | off |
+| Mail | written to the log | sent through Resend |
+| GHTK and GHN | fake | off |

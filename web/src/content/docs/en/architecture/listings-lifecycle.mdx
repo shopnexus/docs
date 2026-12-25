@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/catalog", "/en/architecture/media", "/en/architecture/deal", "/en/marketplace/listings"]
 ---
 
@@ -95,6 +95,22 @@ A linked [Chợ Tốt](/en/architecture/assist) copy whose source price changed 
 
 When two edits race, the loser gets `try_again`. Its new photos are already attached, so the next try passes. A tidy step 24 hours later releases any the listing still does not show.
 
+```mermaid title="What one edit does"
+flowchart TD
+  E["PUT /v1/listings/{id}"] --> S{Sold, deleted<br/>or reserved?}
+  S -- yes --> C[listing_state_conflict]
+  S -- no --> R{Another edit<br/>saved first?}
+  R -- yes --> T[try_again]
+  R -- no --> P{New photo, or<br/>was rejected?}
+  P -- no --> K[Saved, same status]
+  P -- yes --> W[Saved as processing]
+  W --> F{All new photos ready?}
+  F -- no --> J[Rejected, with the reason]
+  F -- yes --> H{Held by the console?}
+  H -- no --> A[Active]
+  H -- yes --> I[Hidden]
+```
+
 A listing remembers its last price change after it first went on sale. A drop of at least 5 % within the last 7 days shows as a price drop, with the old price struck through. A later raise ends it, and a raise under 7 days old is not a base to drop from.
 
 ## Reservation and sale
@@ -105,10 +121,10 @@ The [deal module](/en/architecture/deal) reserves a listing for one order while 
 
 ## Console holds
 
-`POST /v1/console/listings/{id}/hide` hides an active or seller-hidden listing and holds it, with a reason (`banned`, `fake`, `scam`, `spam` or `other`, which needs a note) and an optional note the seller sees. While held, the listing reads `held: true`, `held_reason` and `held_note` to its seller, the seller's unhide is `listing_held` (409), and a publish after an edit leaves it hidden. The seller gets a `listing_held` notice that opens their listings, where the card says why ShopNexus hid it and leads to a support ticket instead of offering Show listing. `…/unhide` lifts the hold, clears the reason and puts the listing back on sale. Both write an audit entry in the listing's transaction, the hide with its reason and note. Policy is in [Moderation](/en/marketplace/moderation).
+`POST /v1/console/listings/{id}/hide` hides an active or seller-hidden listing and holds it, with a reason (`banned`, `fake`, `scam`, `spam` or `other`, which needs a note) and an optional note the seller sees. While held, the listing reads `held: true`, `held_reason` and `held_note` to its seller, the seller's unhide is `listing_held` (409), and a publish after an edit leaves it hidden. The seller gets a `listing_held` notice that opens their listings, where the card says why ShopNexus hid it and leads to a support ticket instead of offering Show listing. `…/unhide` lifts the hold, clears the reason and puts a listing that is still hidden back on sale. Both write an audit entry in the listing's transaction, the hide with its reason and note. Policy is in [Moderation](/en/marketplace/moderation).
 
 ## Deletion and events
 
 `listing.deleted`, whether from the seller or account erasure, releases every photo except a processed cover: orders, deals and chats still show its thumbnail. A deleted listing keeps its sale date, so sold counts do not drop.
 
-Each change emits its event in its own transaction: `listing.published`, `.rejected`, `.updated`, `.hidden`, `.unhidden`, `.reserved`, `.released`, `.sold`, `.unsold`, `.deleted`. Search, notifications and IndexNow react; see [Events](/en/architecture/events).
+Each change emits its event in its own transaction: `listing.published`, `.rejected`, `.updated`, `.hidden`, `.held`, `.unhidden`, `.reserved`, `.released`, `.sold`, `.unsold`, `.deleted`. `.held` follows `.hidden` when a console member hid the listing, for the notice to its seller. Search, notifications and IndexNow react; see [Events](/en/architecture/events).

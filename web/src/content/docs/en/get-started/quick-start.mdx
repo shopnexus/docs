@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: tutorial
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/get-started/troubleshooting", "/en/operations/local-stack", "/en/operations/configuration"]
 ---
 
@@ -18,6 +18,16 @@ related: ["/en/get-started/troubleshooting", "/en/operations/local-stack", "/en/
 </Prereqs>
 
 ## The whole system
+
+<Flow
+  steps={[
+    { icon: "ri:git-branch-line", title: "Clone", detail: "With its submodules" },
+    { icon: "ri:key-2-line", title: "Add keys", detail: "For the model calls" },
+    { icon: "ri:play-circle-line", title: "Start", detail: "`make dev`" },
+    { icon: "ri:window-line", title: "Open", detail: "Website, API, console" },
+    { icon: "ri:database-2-line", title: "Fill", detail: "Demo data and an admin" },
+  ]}
+/>
 
 <Steps>
 <Step title="Clone">
@@ -51,6 +61,11 @@ The database starts empty. `docker compose exec server-dev go run ./cmd/devseed`
 `make down` stops the stacks and keeps their data. `make prod` runs the images the cluster runs instead, on port 56480, and `make test` runs the server's tests.
 
 ## The Android app
+
+| Flavor | Runs against | Needs |
+|---|---|---|
+| `live` (default) | a server at `127.0.0.1:8080` | `make run` in `server/` |
+| `demo` | sample data and a simulated seller and carrier | nothing, works offline |
 
 From `clients/app-android/`, with a phone connected over adb:
 

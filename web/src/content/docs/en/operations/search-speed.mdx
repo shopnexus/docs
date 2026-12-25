@@ -106,6 +106,21 @@ ROLLBACK;
 
 A change to search has to keep the results and lower the time. Check both on the same data.
 
+```mermaid title="From a change to a proven one"
+flowchart TD
+  Q["Real queries, every sort"] --> W["Warm up, discard the first round"]
+  W --> B["Send each query to the old<br/>and the new version in turn"]
+  B --> S{"Same listings,<br/>same order?"}
+  S -- yes --> P{"p95 lower?"}
+  S -- no --> M{"Meant to alter<br/>results?"}
+  M -- yes --> E["make search-eval<br/>scores the ranking"]
+  M -- no --> X["Find the reason, fix"]
+  X --> W
+  E --> P
+  P -- yes --> D["Deploy, then compare<br/>the access lines"]
+  P -- no --> N["Not faster: back to the plan"]
+```
+
 1. **Take real queries.** Use a mix of head terms, short phrases and whole listing titles. Titles alone hide what people feel, and head terms alone hide the expensive case.
 2. **Run both versions side by side.** Send each query to the old and the new version in turn, not one version after the other. Other load on the database then falls on both.
 3. **Warm up first.** Discard the first round. A cold index reads from disk and is ten times slower or more.

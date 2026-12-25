@@ -7,7 +7,7 @@ order: 1
 audience: [developers, admins]
 type: reference
 readingTime: 6
-updated: 2026-12-10
+updated: 2026-12-25
 related: ["/en/agent/approvals", "/en/agent/runtime", "/en/agent/files-sent", "/en/agent/setup", "/en/api/playground"]
 ---
 
@@ -30,6 +30,17 @@ A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or
 
 `shopnexus` is one tool source of the runtime, the console's operations ([The runtime and its sandbox](/en/agent/runtime#ways-out)). The server sends the turn's tools with the turn, made from the operations the turn may call, so a change to the API needs no new build. The command holds no token: it talks to a socket the runtime serves, the runtime hands the call to the server, and the server makes the request with the turn's token.
 
+<Flow
+  steps={[
+    { icon: "ri:terminal-box-line", title: "The model runs it", detail: "`shopnexus` in bash, with no token" },
+    { icon: "ri:braces-line", title: "The runtime checks", detail: "the input against the tool's schema" },
+    { icon: "ri:server-line", title: "The server calls", detail: "its own API, with the turn's token" },
+    { icon: "ri:shield-check-line", title: "The gate checks", detail: "token, operation, spec, member" },
+    { icon: "ri:list-check-3", title: "The answer prints", detail: "as JSON, once it matches the answer's schema" },
+  ]}
+  caption="One shopnexus command that reads, from bash to its answer."
+/>
+
 ## The files command
 
 `files send file=<path> name?=<name>` sends a file of the workspace into the chat, where it shows under the answer for a member to download. It is a tool source of its own, `files`, which every console agent has: it changes no console data, so no capability or role gates it and no member approves it. The model reads back the file's name, size and type ([Files the agent sends](/en/agent/files-sent)).
@@ -39,6 +50,13 @@ A field is `name=value`, typed by the tool's schema (`limit=10` is a number), or
 An agent with web search has a third source, `web`, with one tool: `web search query="…"` prints the top results of a search, each with its title, URL and a snippet. It changes nothing, so no capability or role gates it. A query with personal data or a secret is refused, and while the turn holds no secret its commands reach the hosts of its results without asking ([Web search](/en/agent/web-search)).
 
 An agent with connectors has one more source per connector, named by it, such as `wiki`: the tools of that remote MCP server which an admin left on. A tool the server marks read-only runs at once; any other waits for a member's approval like a console change ([Connectors](/en/agent/connectors)).
+
+| Source | Which agents have it | Needs a capability | Waits for a member |
+|---|---|---|---|
+| `shopnexus` | every console agent | yes, one per operation | every change |
+| `files` | every console agent | no | never |
+| `web` | those with web search on | no | never |
+| A connector's, such as `wiki` | those with the connector on | no | every tool not marked read-only |
 
 ## The tool list
 
@@ -90,6 +108,20 @@ A turn keeps the role its member had when its run started. A resume by the same 
 ## The gate
 
 Every request with a turn token passes the same checks, in order:
+
+```mermaid title="The gate, check by check"
+flowchart TD
+  A{"Token of a running turn?"} -->|"no"| A1["401 agent_token_invalid"]
+  A -->|"yes"| B{"Operation granted?"}
+  B -->|"no"| B1["403 agent_operation_forbidden"]
+  B -->|"yes"| C{"Request fits the spec?"}
+  C -->|"no"| C1["400 invalid_request"]
+  C -->|"yes"| D{"Member active, role high enough?"}
+  D -->|"no"| D1["401 unauthenticated or 403 console_forbidden"]
+  D -->|"yes"| E{"A read?"}
+  E -->|"yes"| F["Runs as the member"]
+  E -->|"no"| G["Becomes an approval request"]
+```
 
 <Steps>
 <Step title="The token">

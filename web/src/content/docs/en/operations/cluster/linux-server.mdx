@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins]
 type: how-to
 readingTime: 6
-updated: 2026-11-27
+updated: 2026-12-25
 related: ["/en/operations/cluster/bootstrap", "/en/operations/cluster/networking", "/en/operations/cluster/runbook"]
 ---
 
@@ -27,6 +27,20 @@ The table `inet firewall` holds the host's own rules, and the script `/usr/local
 | Open connections | 256 | IPv4 address, IPv6 `/64` |
 
 A connection over either limit is dropped. A drop in `web_guard` is final; every other packet goes on to `gate`. Addresses in `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7` and `fe80::/10`, and packets from `lo`, are not limited: Docker's networks use those ranges, and a request from the LAN to the public address comes back through the router's hairpin NAT with the router's address `192.168.1.1`.
+
+```mermaid title="A new connection to port 80 or 443"
+flowchart TD
+  N["New TCP connection<br/>to port 80 or 443"] --> L{"From lo, the LAN or<br/>a Docker network?"}
+  L -- yes --> G{"gate: port in<br/>allowed_tcp?"}
+  L -- no --> R{"Address over 50 new a second,<br/>past a burst of 100?"}
+  R -- yes --> D["Dropped"]
+  R -- no --> C{"Address over<br/>256 open?"}
+  C -- yes --> D
+  C -- no --> G
+  G -- no --> D
+  G -- yes --> P["Caddy"]
+  P --> T["Traefik in the cluster"]
+```
 
 The limits are high because Vietnamese mobile carriers put many subscribers behind one CGNAT address. Ports 80 and 443 belong to Caddy, so the guard covers every site on the server.
 

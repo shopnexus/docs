@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 4
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/operations/local-stack", "/en/operations/cluster/secrets", "/en/get-started/troubleshooting"]
 ---
 
@@ -26,6 +26,16 @@ Some variables mean something when empty: no OTLP export, no previous JWT key, n
 | The cluster | The chart reads the same `server.env` into a ConfigMap and adds each stack's own values. Keys and credentials come from [Sealed Secrets](/en/operations/cluster/secrets). |
 
 A variable is either in `server.env` or in the per-stack settings, never both: `infra/check.sh` and the chart's render fail when a key is in both places. A new variable goes into `.env.example` and into one of those places in the same change.
+
+```mermaid title="Where a new variable goes"
+flowchart TD
+  N["New server variable"] --> EX["server/.env.example,<br/>with a development value"]
+  EX --> K{"Generated key<br/>or credential?"}
+  K -- yes --> KV["Compose: the stack's keys volume<br/>Cluster: Sealed Secrets"]
+  K -- no --> S{"Same value in<br/>every stack?"}
+  S -- yes --> SE["infra/stack/env/server.env,<br/>read by Compose and the chart"]
+  S -- no --> P["Per-stack settings:<br/>the Compose file and the chart"]
+```
 
 The generated keys are the JWT signing key, the console key, the OTP key, the carrier token key and Restate's identity key. A key already set stays. The key that seals the console agent's conversation secrets is derived from the carrier token key, so a new carrier token key makes sellers link their carriers again and loses those secrets too.
 
@@ -67,3 +77,16 @@ Tests read their own file, `.env.test`, which points at the test stack. Its vari
 - `PAYMENT_SEPAY=fake`, whose dev page would let anyone mark a payment paid.
 
 In every environment the server also refuses to start while migrations are pending. A process with `SERVER_ROLE=ai` runs module ai alone, with no database, so of these checks it makes only the one on the identity key.
+
+```mermaid title="What the server checks at start"
+flowchart TD
+  A["Server process starts"] --> V{"Every variable set and valid?"}
+  V -- no --> X1["Exits, one line per<br/>wrong variable"]
+  V -- yes --> R{"SERVER_ROLE=ai?"}
+  R -- "yes, checks only<br/>the identity key" --> AI["Runs module ai alone,<br/>with no database"]
+  R -- no --> P{"APP_ENV=prod with a<br/>development setting?"}
+  P -- yes --> X2["Refuses to start"]
+  P -- no --> M{"Migrations pending?"}
+  M -- yes --> X2
+  M -- no --> OK["Serves"]
+```

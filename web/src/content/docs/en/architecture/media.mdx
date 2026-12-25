@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/catalog", "/en/architecture/listings-lifecycle", "/en/architecture/assist", "/en/operations/configuration"]
 ---
 
@@ -43,7 +43,35 @@ Expired, consumed and released uploads never attach again.
 
 `POST /v1/uploads` takes a type and size: JPEG, PNG or WebP up to 15 MB, or MP4 or QuickTime up to 50 MB. It returns a PUT URL valid 15 minutes that signs both. The client uploads straight to the store; file bytes never pass through the API.
 
+```mermaid title="One photo, from the phone to its public copy"
+sequenceDiagram
+  participant App
+  participant Holder as Holder (such as a listing)
+  participant Media
+  participant Store as Object store
+  App->>Media: POST /v1/uploads (type, size)
+  Media-->>App: PUT URL, valid 15 minutes
+  App->>Store: PUT the file
+  App->>Holder: post, naming the upload
+  Holder->>Media: attach
+  Media->>Store: is it there, with that type and size?
+  Holder->>Media: process
+  Media->>Store: write the photo and thumbnail
+  Media->>Store: delete the original
+  Media-->>Holder: ready, or failed with the reason
+```
+
 A waiting upload expires 24 hours after creation, and a job then deletes it with its object. A listing draft can extend its photos to 30 days from now, all or none. Nothing shortens an expiry, so a photo two drafts share lives until the later one ends. The expiry job reschedules itself when it finds the expiry moved.
+
+<Timeline
+  points={[
+    { at: "Created", title: "Waiting", detail: "The client gets its PUT URL" },
+    { at: "15 minutes", title: "PUT URL ends", detail: "The file must be in the store by now", tone: "neutral" },
+    { at: "24 hours", title: "Expires", detail: "Not attached and not in a draft: deleted", tone: "warning" },
+    { at: "30 days", title: "Draft photo expires", detail: "Counted from the draft's last extension", tone: "warning" },
+  ]}
+  caption="How long an upload waits for a holder"
+/>
 
 ## Attaching
 

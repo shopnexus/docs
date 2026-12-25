@@ -66,6 +66,15 @@ A guest's address may run 2 searches with `q` a second, in bursts of 30, then ge
 
 A search with words that is the same for everyone (no hides or blocks of the viewer, no query vectors, no radius or `nearest` sort) is kept for a minute by each server process, up to 10,000 searches: the guests' searches and the raw words of signed-in people without hides or blocks. A listing put on sale shows in them within that minute. A listing that leaves sale drops out at once, since the cards keep active listings only.
 
+| A search with `q` | Signed in | Guest |
+|---|---|---|
+| Model reads the query | Yes, up to 200 calls a UTC day, then raw words | Never |
+| Lists | BM25, text vectors, photo vectors, boosts | BM25 on the raw words |
+| Chips | Applied, each can be turned off | Shown locked when a cached answer exists |
+| Device accessories | The model demotes them; sunk on raw words | Sunk |
+| Kept in search history | Yes | No |
+| Limit of 2 searches a second, in bursts of 30 | Does not apply | Applies, per address |
+
 ## Ranking
 
 BM25 scores the phrases. A matching short title scores about 1 to 7 points, and the boosts are in the same points:
@@ -102,6 +111,21 @@ Each list takes at most 500 listings under the person's filters. A listing joins
 | `photo` | | | 1.0 | |
 
 RRF fuses ranks, not scores, and the vector lists ignore price. A text search therefore weighs the boosts list most: lighter, a price chip barely moved a page.
+
+```mermaid title="How a text search becomes one page"
+flowchart TD
+  Q[Query, read by the model] --> P[Phrases]
+  Q --> W[Rewrite in Vietnamese]
+  Q --> V[What the item looks like]
+  Q --> S[Boosts]
+  P --> L1["BM25<br/>weight 1.0"]
+  W --> L2["Text vectors<br/>weight 1.0"]
+  V --> L3["Photo vectors<br/>weight 0.5"]
+  S --> L4["Boosts list<br/>weight 2.5"]
+  L1 & L2 & L3 -. listings found .-> L4
+  L1 & L2 & L3 & L4 --> R[Fuse by rank, k = 60]
+  R --> G[Page of listings]
+```
 
 `like` takes a listing on sale or reserved. It ranks with that listing's text vector, the mean of its photo vectors, its title as a phrase, and boosts for its subcategory and a price band of ±30 %, and leaves the source out. <Req id="FR-DSC-02" />
 

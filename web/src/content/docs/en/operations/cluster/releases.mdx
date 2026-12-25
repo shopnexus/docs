@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [developers, admins]
 type: how-to
 readingTime: 10
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/data", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -161,6 +161,18 @@ The workflow checks the version, then runs the plan and finds each image's diges
 | `infra/argocd/stacks.yaml` | `targetRevision: v0.2.0` on `stack-prod` |
 
 Run `git pull` in your umbrella checkout afterwards, because the workflow has committed on `main`.
+
+```mermaid title="From the Release workflow to stack-prod"
+flowchart TD
+  V{"Version X.Y.Z, new and<br/>higher than the last?"} -- no --> S["Stops, nothing tagged"]
+  V -- yes --> D{"An image on GHCR for<br/>every component?"}
+  D -- no --> S
+  D -- yes --> T["Tag every image X.Y.Z"]
+  T --> W["Write digests to values-prod.yaml<br/>and the tag to stacks.yaml"]
+  W --> C["Commit release X.Y.Z on main,<br/>tag it vX.Y.Z, push both"]
+  C --> R["root points stack-prod at vX.Y.Z"]
+```
+
 </Step>
 
 <Step title="Watch stack-prod sync">
@@ -197,6 +209,14 @@ Before the first release, `values-prod.yaml` names `0.1.0` for the four images a
 
 Fix the bug on the component's `main`, check it on dev, bump that submodule in the umbrella and push. `infra/release-plan.sh` should show only that image rolling. Release the next patch version.
 
+<Flow steps={[
+  { icon: "ri:bug-line", title: "Fix", detail: "on the component's `main`" },
+  { icon: "ri:test-tube-line", title: "Check on dev", detail: "it follows `main`" },
+  { icon: "ri:git-commit-line", title: "Bump", detail: "that submodule only" },
+  { icon: "ri:file-list-3-line", title: "Read the plan", detail: "one image rolls" },
+  { icon: "ri:rocket-line", title: "Release", detail: "the next patch version" }
+]} caption="A hotfix, from the fix to prod" />
+
 ## Roll back prod
 
 Revert the release commit on the umbrella's `main` and push. The revert puts `values-prod.yaml` and `stacks.yaml` back to the previous release, so `stack-prod` returns to the previous `vX.Y.Z` and its digests. Those images are still in GHCR, because cleanup keeps every version tag.
@@ -216,6 +236,12 @@ The revert leaves the submodule pointers and the tag `v0.2.0` in place. The next
 Non-secret settings live in `infra/stack/values.yaml`, the two stack files and the shared `infra/stack/env/*.env`. Secrets go through the seal command ([Secrets](/en/operations/cluster/secrets)).
 
 `stack-dev` renders `infra/stack` at the umbrella's `main`, so dev gets a change on push. `stack-prod` renders it at the release tag, so a change to the chart or its values reaches prod with the next release. The Application definitions in `infra/argocd` come from `main` through `root` and reach both stacks on push.
+
+| What you change | Reaches dev | Reaches prod |
+|---|---|---|
+| A component's code | on a push to its `main`, once its image is built | with the next release |
+| The chart or its values, `infra/stack` | on a push to the umbrella's `main` | with the next release |
+| Application definitions, `infra/argocd` | on a push to the umbrella's `main` | on the same push |
 
 <Steps>
 <Step title="Edit the values file">

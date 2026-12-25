@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-12-10
+updated: 2026-12-25
 related: ["/en/architecture/sign-in", "/en/architecture/sessions", "/en/architecture/chat", "/en/architecture/console", "/en/architecture/deal"]
 ---
 
@@ -46,6 +46,19 @@ A ticket is a question for ShopNexus, and each one is its own chat between the p
 2. Open the support chat, then insert the ticket, which refers to it. If the insert finds a ticket the key or the order already has, the flow drops the new chat and returns that ticket.
 3. Send the first message through chat; it may have no text. If chat refuses it (a photo that is not the person's upload), the flow withdraws the ticket and its chat, and a retry gets the same refusal.
 
+```mermaid title="Opening a ticket"
+flowchart TD
+  R["Request with its key"] --> L{"Past 10 tickets in 24 hours?"}
+  L -- yes --> E["429 too_many_tickets, nothing opened"]
+  L -- no --> C["Open the support chat"]
+  C --> I{"Does the key or the order already have a ticket?"}
+  I -- yes --> D["Drop the new chat, return that ticket"]
+  I -- no --> T["Insert the ticket"]
+  T --> M{"Does chat take the first message?"}
+  M -- no --> W["Withdraw the ticket and its chat, answer the refusal"]
+  M -- yes --> O["Ticket is open"]
+```
+
 ```mermaid title="Ticket status"
 stateDiagram-v2
   [*] --> open
@@ -79,7 +92,7 @@ Staff set the status, reply once, heart, and group duplicates under one root. A 
 flowchart TD
   R[DELETE /v1/accounts/me] --> A{Signed in within 15 min?}
   A -- no --> A1[428 reauth_required]
-  A -- yes --> O{Order requested or shipped, either side?}
+  A -- yes --> O{Order pending or shipped, either side?}
   O -- yes --> O1[409 orders_open]
   O -- no --> S{Suspended?}
   S -- yes --> S1[403 account_suspended]
@@ -96,7 +109,7 @@ The account row stays as a tombstone, because orders, reviews and messages point
 
 On `account.deleted`, each module clears its own rows, and running twice changes nothing:
 
-- catalog deletes unsold listings and drafts; deal ends open deals and cancels requested orders;
+- catalog deletes unsold listings and drafts; deal ends open deals and cancels pending orders;
 - discovery deletes saves, hides, search history, watches and listing-view marks;
 - notifications delete notices and push tokens; chat deletes quick replies and reply samples; assist deletes listing reads;
 - shipping drops the linked carrier accounts; the Chợ Tốt link goes with its code and imports;

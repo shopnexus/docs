@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/ai", "/en/operations/cluster/secrets", "/en/operations/cluster/data", "/en/operations/cluster/runbook", "/en/agent/setup", "/en/architecture/search-and-discovery"]
 ---
 
@@ -91,6 +91,16 @@ The pod's annotations carry a checksum of `config.json`, `start.sh`, `env/bifros
 
 The server's reconciler writes Bifrost's governance objects. It runs after every AI settings write, as a Restate job every 5 minutes, and as the same job when a caller finds no key for itself (at most once a minute), which is also how a fresh stack gets its first keys. It holds a Postgres advisory lock, so two replicas never create the same key twice. The design is on [AI layer](/en/architecture/ai).
 
+```mermaid title="One team per agent, one key per caller"
+flowchart LR
+  T1["Team console-agent<br/>100 USD a month"] --> K1["Key of console-agent<br/>its rate limit"]
+  K1 --> M1["upstream/<br/>claude-sonnet-5-5"]
+  T2["Team embed-text<br/>30 USD a month"] --> K2["Key of server-embed-index<br/>its rate limit"]
+  T2 --> K3["Key of server-embed-search<br/>its rate limit"]
+  K2 --> M2["openrouter/<br/>baai/bge-m3"]
+  K3 --> M2
+```
+
 <Steps>
 <Step title="List what the server owns">
 It lists the teams, the virtual keys that carry `metadata.owner = "server"` and the pricing overrides named `server:<provider>/<model>`.
@@ -111,6 +121,23 @@ It reads every server-owned key's value into the server's memory.
 
 Bifrost generates the key values. No caller key is stored in git, in a Secret or in the server's database. The server hands its own modules their key from memory. When Bifrost refuses a key as unknown, disabled or not allowed the model, the server reads the keys again (at most every 10 s) and retries once if the key changed. A provider's own 401 or 403 passes through. The console agent's runtime gets the agent's model and key with each turn; see [Agents and settings](/en/agent/setup#what-a-turn-takes).
 
+```mermaid title="A key Bifrost no longer knows"
+sequenceDiagram
+  participant M as Server module
+  participant K as Server's keys in memory
+  participant B as Bifrost
+  M->>K: key for this caller
+  K-->>M: key
+  M->>B: model call
+  B-->>M: refused, key unknown, disabled or not allowed the model
+  M->>K: read the keys again
+  K->>B: admin API
+  B-->>K: current keys
+  K-->>M: a changed key
+  M->>B: the same call, once more
+  B-->>M: answer
+```
+
 Bifrost's own UI shows the server's teams and keys. An edit made there is overwritten at the next reconcile.
 
 ## Prices and spend
@@ -126,6 +153,16 @@ The console reads spend by agent and by day from Bifrost's logs and shows it on 
 - A spent OpenRouter credit: the upstream's 402 comes through.
 
 The server's search does not fail when the model does. `Search` in `server/internal/discovery/service/search.go` gives the model 4 seconds. On any error it logs `the model did not read the query` at warn level with the error and searches the raw words alone. The page then has no chips and no boosts for category, price, place or freshness. A query the model read in the last 7 days comes from the server's cache and keeps its understanding.
+
+```mermaid title="Search when the model does not answer"
+flowchart TD
+  Q["A query for the model to read"] --> C{"Read in the<br/>last 7 days?"}
+  C -- yes --> U["Search with its understanding:<br/>chips and boosts"]
+  C -- no --> M{"Model answers<br/>within 4 seconds?"}
+  M -- yes --> U
+  M -- no --> W["Log a warning"]
+  W --> R["Search the raw words alone:<br/>no chips, no boosts"]
+```
 
 ## OpenRouter and the text vectors
 

@@ -1,0 +1,183 @@
+/* <Flow> and <Timeline>: a row of steps inside a .diagram figure. */
+.flow-fig,
+.time-fig {
+  padding: 24px 12px 20px;
+}
+.tone-brand {
+  --tone: var(--brand);
+  --tone-text: var(--brand-text);
+  --tone-soft: var(--brand-soft);
+  --tone-line: var(--brand-line);
+}
+.tone-warning {
+  --tone: var(--warning);
+  --tone-text: var(--warning);
+  --tone-soft: var(--warning-soft);
+  --tone-line: var(--warning-line);
+}
+.tone-neutral {
+  --tone: var(--text-soft);
+  --tone-text: var(--text-sub);
+  --tone-soft: var(--bg-subtle);
+  --tone-line: var(--stroke-sub);
+}
+.flow,
+.time {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flow-step,
+.time-point {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 0 8px;
+  text-align: center;
+}
+.flow-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tone-soft);
+  border: 1px solid var(--tone-line);
+  color: var(--tone-text);
+}
+.flow-text,
+.time-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 10px;
+}
+.flow-title {
+  font-size: 13.5px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.flow-detail {
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--text-sub);
+}
+.flow-detail code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+/* The arrow sits between two icons, in the gap their columns leave. */
+.flow-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 21px;
+  left: calc(50% + 30px);
+  width: calc(100% - 64px);
+  height: 2px;
+  background: var(--stroke-strong);
+}
+.flow-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: calc(150% - 36px);
+  border: 5px solid transparent;
+  border-left: 7px solid var(--stroke-strong);
+  border-right: 0;
+}
+.time-at {
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--tone-text);
+}
+.time-dot {
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  margin-top: 8px;
+  border-radius: 999px;
+  border: 3px solid var(--bg-page);
+  background: var(--tone);
+  box-shadow: 0 0 0 1.5px var(--tone);
+}
+.time-point:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 32px;
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--stroke-sub);
+}
+
+/* On a phone the row becomes a column with the line on the left. */
+@media (max-width: 640px) {
+  .flow,
+  .time {
+    grid-template-columns: 1fr;
+  }
+  .flow-step,
+  .time-point {
+    align-items: flex-start;
+    padding: 0 4px 18px 60px;
+    text-align: left;
+    min-height: 62px;
+  }
+  .flow-step:last-child,
+  .time-point:last-child {
+    padding-bottom: 0;
+  }
+  .flow-ico {
+    position: absolute;
+    left: 4px;
+    top: 0;
+  }
+  .flow-text {
+    margin-top: 3px;
+  }
+  .flow-step:not(:last-child)::before {
+    top: 48px;
+    bottom: 8px;
+    left: 25px;
+    width: 2px;
+    height: auto;
+  }
+  .flow-step:not(:last-child)::after {
+    top: auto;
+    bottom: 3px;
+    left: 21px;
+    border: 5px solid transparent;
+    border-top: 7px solid var(--stroke-strong);
+    border-bottom: 0;
+  }
+  .time-point {
+    padding-left: 36px;
+    min-height: 0;
+  }
+  .time-text {
+    margin-top: 2px;
+  }
+  .time-dot {
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    margin: 0;
+  }
+  .time-point:not(:last-child)::before {
+    top: 10px;
+    bottom: -8px;
+    left: 12px;
+    width: 2px;
+    height: auto;
+  }
+}

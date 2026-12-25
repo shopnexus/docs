@@ -11,6 +11,7 @@ import Callout from "./callout.astro";
 import Card from "./card.astro";
 import Cards from "./cards.astro";
 import DoDont from "./do-dont.astro";
+import Flow from "./flow.astro";
 import Kbd from "./kbd.astro";
 import KeyRules from "./key-rules.astro";
 import Prereqs from "./prereqs.astro";
@@ -22,6 +23,7 @@ import Steps from "./steps.astro";
 import Tab from "./tab.astro";
 import Tabs from "./tabs.astro";
 import Term from "./term.astro";
+import Timeline from "./timeline.astro";
 import UI from "./ui-label.astro";
 
 /** Global MDX components — content files use these without imports. */
@@ -33,6 +35,7 @@ export const components = {
   Card,
   Cards,
   DoDont,
+  Flow,
   Glossary: GlossaryList,
   Kbd,
   KeyRules,
@@ -49,6 +52,7 @@ export const components = {
   Tab,
   Tabs,
   Term,
+  Timeline,
   UI,
   UseCases,
 };

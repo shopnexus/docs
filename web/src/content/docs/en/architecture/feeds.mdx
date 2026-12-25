@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/search-and-discovery", "/en/architecture/screens", "/en/architecture/catalog", "/en/architecture/deal"]
 ---
 
@@ -52,9 +52,27 @@ flowchart LR
 
 Each stream lists its active listings nationwide, newest first, where a [boost](/en/architecture/boosts-and-payments)'s bump counts as new. The k-th listing of a stream takes the slot (k − ½) / weight, and the page orders by slot, then the later of publish and bump time, then ID. The square root keeps one interest read many times from crowding out the rest. One interest alone fills half the page and the newest listings the other half; two equal interests take a third each. A guest, or an account with no signals, gets the newest listings. For you also leaves out the viewer's own listings, and a seller's listings with the same title show once, so a listing posted twice takes one slot. The search ranks three pages of listings for that, and the server reads the rows of only as many as the page keeps.
 
+For example, a person with one interest at 4 points and another at 1 gets these slots:
+
+| Stream | Weight | Slots of its first listings | Of the 20 cards |
+|---|---|---|---|
+| Interest with 4 points | 2 | 0.25, 0.75, 1.25, 1.75 | 8 |
+| Interest with 1 point | 1 | 0.5, 1.5, 2.5, 3.5 | 4 |
+| Everything else | 2, the heaviest | 0.25, 0.75, 1.25, 1.75 | 8 |
+
 ### Recently viewed
 
 `viewed` reads the same 100 opened listings. It takes the latest day among them and the subcategory most of that day's listings belong to; on a tie, the subcategory of the newest listing. Its cards are that subcategory's active listings the person has not opened, newest first, with the same exclusions as For you. It is absent for a guest, with no opened listing in the window, or when no such listing exists.
+
+<Flow
+  steps={[
+    { icon: "ri:history-line", title: "Opened listings", detail: "The newest 100 in 30 days" },
+    { icon: "ri:calendar-line", title: "Latest day", detail: "Only what was opened that day" },
+    { icon: "ri:folder-line", title: "Main subcategory", detail: "Most of that day's listings; a tie goes to the newest" },
+    { icon: "ri:layout-grid-line", title: "Up to 10 cards", detail: "Active, not opened yet, newest first" },
+  ]}
+  caption="How Recently viewed picks its cards"
+/>
 
 ## Listing views
 

@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/marketplace/boosts", "/en/architecture/seller-plans", "/en/marketplace/revenue", "/en/architecture/feeds", "/en/architecture/durable-flows", "/en/operations/configuration"]
 ---
 
@@ -132,6 +132,16 @@ Relevance, nearby and price sorts do not move. A bump is not a publication: watc
 
 Each tick is a delayed Restate call naming the boost and the tick's time. The first tick is sent before the boost is saved `active`, keyed by both, so a crash loses none and a repeat is dropped. Each later tick is sent by the tick before it, after its save, and Restate's journal sends it once. A tick whose time is not the boost's next one does nothing. A tick bumps the listing only while it is on sale. A hidden, reserved or held listing skips that day, and the package gets no extra day for it (<Req id="BR-LST-06" />). The tick at `ends_at` ends the boost and notifies the seller.
 
+<Timeline
+  caption="A 3-day package on a listing that stays on sale."
+  points={[
+    { at: "Payment lands", title: "Active, first bump", detail: "`started_at`" },
+    { at: "24 hours", title: "Second bump", detail: "skipped if the listing is off sale" },
+    { at: "48 hours", title: "Third bump", detail: "skipped if the listing is off sale" },
+    { at: "72 hours", title: "Ended", detail: "`ends_at`; no bump, the seller gets a notice", tone: "neutral" },
+  ]}
+/>
+
 ## No refunds
 
 ShopNexus refunds nothing (<Req id="BR-LST-07" />). Days lost to a hidden, reserved or sold listing are not refunded or added. The paths that could have needed a refund are closed instead:
@@ -151,6 +161,18 @@ ShopNexus refunds nothing (<Req id="BR-LST-07" />). Days lost to a hidden, reser
 | `expired` | Not paid within 15 minutes |
 
 A payment is `pending`, `paid`, `failed` or `expired`. A payment that failed or expired may still turn `paid` when the money arrives late; its boost then starts.
+
+```mermaid title="Boost status"
+stateDiagram-v2
+  [*] --> awaiting_payment: seller buys
+  [*] --> active: paid with a plan boost
+  awaiting_payment --> active: payment succeeded
+  awaiting_payment --> failed: payer cancelled
+  awaiting_payment --> expired: 15 minutes unpaid
+  failed --> active: money arrives late
+  expired --> active: money arrives late
+  active --> ended: its days ran out
+```
 
 ## Notices
 

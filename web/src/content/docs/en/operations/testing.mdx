@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 5
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/operations/local-stack", "/en/architecture/durable-flows", "/en/architecture/data"]
 ---
 
@@ -28,6 +28,16 @@ The tests run against their own Postgres (ParadeDB), Restate and Garage, apart f
 | Garage | S3 56491, web (public media) 56492, admin 56493 |
 
 Restate signs every request to a test endpoint with a test identity key committed in the server repo, and the tests read its public half, as the server does in production. Test packages share one Restate server, so each test registers its services under a fresh name prefix and removes them when it ends.
+
+```mermaid title="How parallel tests share one stack"
+flowchart LR
+  T["Migrated template<br/>database"] -->|"clone"| A["Database of test A"]
+  T -->|"clone"| B["Database of test B"]
+  TA["Test A"] --> A
+  TB["Test B"] --> B
+  TA -->|"services with prefix A"| R["One shared Restate"]
+  TB -->|"services with prefix B"| R
+```
 
 ## Running the tests
 
@@ -54,6 +64,22 @@ The test stack is one set of containers per machine, shared by every checkout an
 ### Retries
 
 A [durable flow](/en/architecture/durable-flows) must survive a step that commits and then fails. A store wrapper makes one step commit and then fail once with a retryable error. Restate retries the step, and the test checks that no row is duplicated, no message is counted twice and a compensation ran at most once.
+
+```mermaid title="A step that commits and then fails once"
+sequenceDiagram
+  participant T as Test
+  participant R as Restate
+  participant H as Flow step
+  participant P as Postgres
+  T->>R: start the flow
+  R->>H: run the step
+  H->>P: commit the change
+  H-->>R: retryable error, made by the wrapper
+  R->>H: run the same step again
+  H->>P: the same change again
+  H-->>R: done
+  T->>P: check that nothing was written twice
+```
 
 ### End to end
 
@@ -82,6 +108,16 @@ Every test and subtest runs in parallel, and the linter enforces it. A test that
 
 A push or pull request on the server runs one check job: golangci-lint, `go vet`, govulncheck, and sqlfluff on the migrations the push adds. The image is built only after it passes. The tests need the test stack, so they are not part of CI; run them before you push.
 
+What checks a change to the server, and when:
+
+| Check | Pre-push hook | CI | `make test` in `server/` |
+|---|---|---|---|
+| gitleaks | yes | yes | no |
+| golangci-lint and `go vet` | yes | yes | yes |
+| sqlfluff on added migrations | yes | yes | no |
+| govulncheck | no | yes | no |
+| Every Go test, with the race detector | no | no | yes |
+
 In `clients`, the website's job runs `astro check` and its unit tests, and the console's runs oxlint, the type check and vitest; each image is built only after its job passes. The Android jobs are below.
 
 Every repo also runs the shared Security workflow: actionlint and zizmor on the workflows, and gitleaks on the commits a push adds.
@@ -100,13 +136,20 @@ The hook first runs gitleaks on the commits the push adds: a secret that reached
 
 | Repo | Checks |
 |---|---|
-| server | golangci-lint at the version CI pins, `go vet`, sqlfluff on the migrations the push adds |
+| server | golangci-lint at the version CI pins, `go vet`, sqlfluff and squawk on the migrations the push adds, and the rollout test on the test stack when it changes one |
 | clients | oxlint and the type check for the console, `astro check` for the website, Spotless and detekt for the app |
 | docs | Biome and `astro check` |
 | den | golangci-lint at the version CI pins, `go vet` |
 | umbrella | `infra/check.sh`, with `server` and `agent` at the commits the push points them to |
 
-Every repo also runs actionlint when a workflow changes. Tests stay in CI and `make test`, since they need the test stack or take minutes. A push takes 10 to 40 seconds longer. The app's check needs `JAVA_HOME` set to a JDK 21. `git push --no-verify` skips the hook once.
+Every repo also runs actionlint when a workflow changes. Other tests stay in CI and `make test`, since they need the test stack or take minutes. A push takes 10 to 40 seconds longer. The app's check needs `JAVA_HOME` set to a JDK 21. `git push --no-verify` skips the hook once.
+
+<Flow steps={[
+  { icon: "ri:key-2-line", title: "gitleaks", detail: "on the commits the push adds" },
+  { icon: "ri:git-branch-line", title: "Clean worktree", detail: "the pushed commit, nothing uncommitted" },
+  { icon: "ri:shield-check-line", title: "Static checks", detail: "for the paths that changed" },
+  { icon: "ri:upload-line", title: "Push", detail: "goes out only when all pass" }
+]} caption="What git push runs first" />
 
 ## Android app
 

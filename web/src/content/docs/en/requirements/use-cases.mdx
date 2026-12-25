@@ -7,11 +7,20 @@ groupOrder: 1
 audience: [everyone]
 type: reference
 readingTime: 8
-updated: 2026-11-16
+updated: 2026-12-25
 toc: false
 related: ["/en/requirements", "/en/requirements/rules"]
 ---
 
 Use cases are grouped as in the thesis report. The code and test links point to the server commit in `registry/trace.json`.
+
+```mermaid title="How to read a use case"
+flowchart TD
+  P[Precondition] --> M[Main flow, step 1, 2, 3…]
+  M --> G[Postcondition, goal reached]
+  M -- "splits at a step" --> A[A1, A2: another way]
+  A --> G
+  M -- "splits at a step" --> E[E1, E2: stops with an error code]
+```
 
 <UseCases />

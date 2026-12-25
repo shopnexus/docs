@@ -7,7 +7,7 @@ order: 4
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/files-sent", "/en/agent/a-question", "/en/agent/control", "/en/agent/runtime", "/en/agent/limits"]
 ---
 
@@ -58,5 +58,16 @@ The files sit under a private prefix of the object store. The media host serves 
 ## How long a file lasts
 
 A sent file lasts as long as its chat. When the chat is deleted, by a member or after its idle time ([Limits and failures](/en/agent/limits)), its files can no longer be opened and the sweep deletes them within the hour.
+
+<Timeline
+  points={[
+    { at: "Upload", title: "Its uploader's alone", detail: "they can still delete it", tone: "neutral" },
+    { at: "24 hours", title: "Deleted if never sent", detail: "no message named it", tone: "warning" },
+    { at: "Sent", title: "The chat's file", detail: "lasts as long as the chat" },
+    { at: "Chat deleted", title: "No longer opens", detail: "from that moment", tone: "warning" },
+    { at: "Within the hour", title: "Deleted for good", detail: "by the file sweep", tone: "warning" },
+  ]}
+  caption="An attached file's life on the server."
+/>
 
 The runtime keeps its copy in the chat's workspace, which the server keeps until the chat is deleted or has saved nothing for 30 days ([The runtime and its sandbox](/en/agent/runtime#the-workspace)). A later turn does not fetch the files again, so after that the agent may find them gone; the member attaches them again.

@@ -7,7 +7,7 @@ order: 6
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/setup", "/en/agent/runtime", "/en/agent/a-question", "/en/agent/limits"]
 ---
 
@@ -52,6 +52,18 @@ Only a member's own chats read them. A chat about a record is every member's, so
 
 The message is stored as it was sent, notes included, so a later turn replays the same history and the provider's cache keeps working. The conversation's messages in the console never show the notes themselves.
 
+```mermaid title="When a member's message carries the notes"
+flowchart TD
+  A["A member sends a message"] --> B{"Is the chat their own?"}
+  B -->|"no, about a record"| C["No notes"]
+  B -->|"yes"| D{"The chat's first message?"}
+  D -->|"yes"| E["Carries the notes, when there are any"]
+  D -->|"no"| F{"Notes changed since the set the model goes by?"}
+  F -->|"no"| G["Carries nothing new"]
+  F -->|"yes, some left"| H["Carries the new set"]
+  F -->|"yes, none left"| I["Says once that there are none"]
+```
+
 ## A member's own
 
 **Memory** in the member's menu lists the member's notes, oldest first, with what they take of the 4 KB budget. A member forgets one note or all of them there; the API is `GET` and `DELETE /v1/console/agent/memory`, `DELETE /v1/console/agent/memory/{id}` and `POST /v1/console/agent/memory/{id}/restore`.
@@ -61,5 +73,13 @@ The message is stored as it was sent, notes included, so a later turn replays th
 | Forget | Marks the note forgotten. The next message of each chat carries the set without it. |
 | Restore | Keeps a note forgotten in the last 24 hours again, if it fits the budget (`409 agent_memory_full` otherwise). |
 | After 24 hours | The agent's hourly sweep deletes a forgotten note for good (`404 agent_memory_note_not_found`). |
+
+```mermaid title="The states of a note"
+stateDiagram-v2
+  [*] --> kept: the agent saves it
+  kept --> forgotten: the agent or the member forgets it
+  forgotten --> kept: Undo or Restore within 24 hours, if it fits
+  forgotten --> [*]: the hourly sweep, after 24 hours
+```
 
 A member sees and changes only their own notes. Turning memory off on an agent stops its turns from reading or saving notes; the notes stay for the agents that still have it on.

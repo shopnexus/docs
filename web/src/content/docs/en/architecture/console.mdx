@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 6
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/sign-in", "/en/agent", "/en/marketplace/moderation"]
 ---
 
@@ -53,11 +53,33 @@ flowchart LR
 
 Each call is charged to the email's lock before anything is checked, in one statement, so parallel guesses cannot pass the check together. A wrong password or code keeps the charge; any other answer takes it back. Five kept charges lock the email for 15 minutes (`login_locked`), whether or not the email is a member's. A finished sign-in clears the count. Refused sign-ins go to the security log with the email and IP address.
 
+```mermaid title="The lock on an email"
+flowchart TD
+  C["Sign-in call"] --> H["Charge the email's lock, before any check"]
+  H --> L{"Is the email locked?"}
+  L -- yes --> X["login_locked"]
+  L -- no --> P{"Password and code"}
+  P -- "one is wrong" --> K["The charge stays"]
+  K --> F{"Fifth kept charge?"}
+  F -- yes --> Z["Email locked for 15 minutes"]
+  F -- no --> A["The member may try again"]
+  P -- "any other answer" --> B["The charge is taken back"]
+  P -- "sign-in finished" --> O["The count is cleared"]
+```
+
 ## Session
 
 A finished sign-in sets the `console_session` cookie: a random token, `HttpOnly`, `Secure`, `SameSite=Strict`, scoped to `/v1/console`, for 8 hours and never extended. The server stores only its hash. There is no access token and no refresh, so all console tabs share one session.
 
 A session is live while it is not revoked, is younger than 8 hours, its member is active and its credentials version equals the member's. A password change, a password or TOTP reset and a disable raise the version, which ends every session of the member at once, the caller's own included. Enabling a member again brings no session back. Sign-out revokes the one session.
+
+| What happens | Sessions that end |
+|---|---|
+| Sign-out | this session, so every console tab of this browser |
+| 8 hours after the sign-in | that session |
+| The member changes their password | all of the member's, this one included |
+| An admin resets the password or TOTP | all of the member's |
+| An admin disables the member | all of the member's; enabling again brings none back |
 
 ## How a console request is checked
 

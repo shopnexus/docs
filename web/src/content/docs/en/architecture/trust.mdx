@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-10
+updated: 2026-12-25
 related: ["/en/marketplace/trust-and-sanctions", "/en/marketplace/moderation", "/en/architecture/deal", "/en/architecture/chat", "/en/architecture/console", "/en/architecture/screens"]
 ---
 
@@ -31,6 +31,17 @@ There is one review per order and role. `PUT /v1/orders/{order_id}/review` takes
 ### Blind until both sides write
 
 A review stays hidden until the other side reviews too, or until 7 days after the order closed, whichever comes first. This stops one side from answering the other's stars. The reveal time is written when the review is created. When the second review lands, both become visible at once, in one transaction. No timer runs; a review is visible once its reveal time has passed.
+
+<Timeline
+  points={[
+    { at: "Order closes", title: "Both sides may review", detail: "The 7 days start" },
+    { at: "First review", title: "Hidden", detail: "Its writer may still edit or delete it", tone: "neutral" },
+    { at: "Second review", title: "Both show at once", detail: "Neither can be changed any more" },
+    { at: "7 days", title: "A lone review shows", detail: "It can no longer be changed either" },
+    { at: "Later", title: "A new review shows at once", detail: "Final as soon as it is posted", tone: "neutral" },
+  ]}
+  caption="When reviews of one order become visible"
+/>
 
 A hidden review shows in full only to its reviewer. Lists and ratings skip it. The subject's order view shows only that it exists and when it will show.
 
@@ -129,6 +140,13 @@ Staff act on the account in the console, and the console closes the case with re
 
 - **Hide a listing.** A hidden-by-staff listing is held: the seller cannot show it again (`listing_held`), and an edit or "unmark sold" leaves it hidden. Only staff lift the hold.
 - **Suspend the account**, with a reason and an optional end. A suspended account stays signed in, but writes nothing new (listings, messages, offers, COD requests, reviews, reports, follows, profile changes). It can still withdraw, decline, cancel, open or answer a support ticket, and sign out (<Req id="BR-MOD-02" />). `GET /v1/accounts/me` carries the reason and the end, and the app and the website show only a locked screen with them, a way to support and sign-out. While the suspension is in force, the account's active listings read as hidden to everyone else: searches, feeds, the seller's page and the sitemap leave them out, a direct read is `not_found`, and deals, chats, saves and notices treat them as hidden. Nothing about the listings is written, so they show again the moment the suspension is lifted or ends. A reserved listing keeps its order.
+
+| | Hide a listing | Suspend the account |
+|---|---|---|
+| Reaches | One listing | The person and all their active listings |
+| Others see | That listing hidden | Every active listing hidden |
+| The seller can still | Edit it, but not show it | Withdraw, decline, cancel, use support, sign out |
+| Ends | When staff lift the hold | When staff lift it, or at its end date |
 
 Both are audited. Staff take on only banned and fake goods, organised scams and requests from authorities; price and condition stay between the two people (<Req id="BR-MOD-01" />). There are no automatic sanctions.
 

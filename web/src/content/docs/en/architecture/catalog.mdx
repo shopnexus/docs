@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/listings-lifecycle", "/en/architecture/media", "/en/architecture/search-and-discovery", "/en/marketplace/listings"]
 ---
 
@@ -42,6 +42,18 @@ Regions are the 34 provinces and 3,321 communes after the 2025 merger, each comm
 
 A listing stores its commune and one point, which distance is measured from. When the app sends the seller's GPS, the server blurs it at once and keeps it only within 30 km of the chosen commune's point (else `invalid_listing` on `gps`). Without GPS the point is the commune's; an edit that changes the commune and sends no GPS moves the point to the new commune. See [Search and discovery](/en/architecture/search-and-discovery#filters-and-position).
 
+```mermaid title="Which point a listing stores"
+flowchart TD
+  G{"Did the app send GPS?"}
+  G -- yes --> B["Blur it at once"]
+  B --> K{"Within 30 km of the commune's point?"}
+  K -- yes --> P["Store the blurred point"]
+  K -- no --> X["invalid_listing on gps"]
+  G -- no --> N{"New listing, or an edit that changes the commune?"}
+  N -- yes --> C["Store the commune's point"]
+  N -- no --> S["Keep the stored point"]
+```
+
 `GET /v1/regions/nearest?lat=&lng=` returns the commune nearest the phone. Past 30 km from every commune it is `no_commune_near` (404). The point is neither stored nor logged.
 
 ## Seller pages
@@ -61,6 +73,17 @@ A listing stores its commune and one point, which distance is measured from. Whe
 The website caches these for an hour.
 
 With an IndexNow key on an https site, a worker queues each listing on every listing event except reservation, release and rejection. A minute after the first add, a flush posts up to 10,000 current addresses. A 429 or 5xx is retried 5 times from 10 seconds, doubling; then the batch is dropped and logged. Listing changes never wait on it.
+
+<Flow
+  caption="A listing change on its way to IndexNow."
+  steps={[
+    { icon: "ri:file-add-line", title: "Listing event", detail: "all but reservation, release and rejection" },
+    { icon: "ri:list-check-2", title: "Queued", detail: "a minute from the first add" },
+    { icon: "ri:send-plane-line", title: "One post", detail: "up to 10,000 current addresses" },
+    { icon: "ri:refresh-line", title: "On 429 or 5xx", detail: "5 retries, from 10 s, doubling", tone: "neutral" },
+    { icon: "ri:delete-bin-line", title: "Still failing", detail: "dropped and logged", tone: "warning" },
+  ]}
+/>
 
 ## Search vectors
 

@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 2
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/marketplace/boosts", "/en/marketplace/revenue", "/en/architecture/seller-plans"]
 ---
 
@@ -24,6 +24,16 @@ A <Term id="seller-plan">seller plan</Term> gives a seller plan boosts to spend 
 ## Paying and renewing
 
 The seller pays for one 30-day term at a time, on SePay's payment page, from the app or the website, the same way as a [boost](/en/marketplace/boosts#paying). Nothing renews by itself and nothing is charged later. The term starts when SePay confirms the payment.
+
+<Timeline
+  points={[
+    { at: "Day 0", title: "Payment confirmed", detail: "The term starts with its plan boosts" },
+    { at: "Any day", title: "Spend plan boosts", detail: "Each starts a 3-day boost at once" },
+    { at: "Before day 30", title: "Renew, or not", detail: "A renewal starts when this term ends", tone: "neutral" },
+    { at: "Day 30", title: "The term ends", detail: "Boosts left over are lost", tone: "warning" },
+  ]}
+  caption="One term of a plan"
+/>
 
 To renew, the seller buys the same plan again. They can do it any time before the term ends, and the new term starts when the paid one ends, so no day is lost. To change plan, the seller waits for the paid term to end: another plan cannot be bought while one is paid or awaits payment.
 

@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/sessions", "/en/architecture/account", "/en/api/authentication", "/en/architecture/console"]
 ---
 
@@ -65,6 +65,15 @@ Provider keys are cached and fetched again at most once a minute, when they expi
 - A code lasts 5 minutes and takes 5 guesses: `invalid_code` with `attempts_left`, then `code_locked`. A newer code replaces the old one (`code_expired`).
 - The code is derived from the challenge, so none is stored, and the mail goes out with the challenge as idempotency key. A retried step or request mails once and spends no extra quota <Req id="NFR-DUR-01" />.
 
+<Timeline
+  points={[
+    { at: "Mailed", title: "Code works", detail: "5 guesses, then `code_locked`" },
+    { at: "45 seconds", title: "A new code may be asked for", detail: "It replaces this one; at most 5 an hour per email", tone: "neutral" },
+    { at: "5 minutes", title: "Code expires", detail: "The person asks for another", tone: "warning" },
+  ]}
+  caption="The life of one emailed code"
+/>
+
 ## Adding an identity
 
 `POST /v1/accounts/me/identities` takes a proof of the kind the account lacks. A held kind is 409 `identity_kind_taken`; a value another account holds is 409 `identity_taken`. A retry answers with the identities.
@@ -73,7 +82,7 @@ Adding an identity and mailing an add-email code need a sign-in within 15 minute
 
 ## What needs a phone
 
-Posting a listing, opening a deal, opening a chat, starting an AI listing read, importing from Chợ Tốt and buying a boost need a phone identity, otherwise 403 `phone_required` <Req id="BR-ACC-03" />. Replying, requesting COD and everything else need none. A delivery address's phone is not an identity.
+Posting a listing, opening a deal, opening a chat, starting an AI listing read, importing from Chợ Tốt and buying a boost or a seller plan need a phone identity, otherwise 403 `phone_required` <Req id="BR-ACC-03" />. Replying, requesting COD and everything else need none. A delivery address's phone is not an identity.
 
 ## Quick accounts on dev stacks
 

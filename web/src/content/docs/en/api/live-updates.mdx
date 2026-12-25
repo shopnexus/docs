@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: how-to
 readingTime: 6
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/chat", "/en/architecture/notifications", "/en/architecture/deal", "/en/architecture/sessions", "/en/architecture/screens"]
 ---
 
@@ -51,6 +51,18 @@ sequenceDiagram
 ```
 
 **On connect** the server sends every update after `since`, in seq order, then `{"type":"ready","seq":N}`. Without `since` it starts from now. If the log no longer holds the update after `since` (older than 30 days), or `since` is ahead of the log, it sends `{"type":"reset","seq":N}` instead of the updates: the app reloads everything and keeps `N`.
+
+```mermaid title="What a connecting app gets"
+flowchart TD
+  C["App connects"] --> S{"Sends since?"}
+  S -- no --> N["Start from now"]
+  S -- yes --> L{"Does the log still follow on from since?"}
+  L -- yes --> U["Every update after since, in order"]
+  L -- "no: over 30 days old, or ahead of the log" --> R["reset with seq N"]
+  U --> Y["ready with seq N"]
+  N --> Y
+  R --> A["App reloads everything and keeps N"]
+```
 
 **After ready** each change arrives as one frame, in seq order, with no duplicate and no gap:
 
@@ -109,6 +121,16 @@ Two views stream as server-sent events instead, because they show text as a mode
 ## How delivery works
 
 Writing an update also rings a bell that every server instance hears once the transaction commits. Each instance's hub hands the ring to the open sockets of that account. The log is the truth; the ring only says something new is there.
+
+```mermaid title="From a change to an open app"
+flowchart TD
+  T["Change and its update commit together"] --> L[("Update log")]
+  T -->|ring| H["Hub in every server instance"]
+  H -->|ring| S["Open sockets of that account"]
+  M["A ring was missed: slow socket, lost listener or failed probe"] --> S
+  S -->|"read after the last seq sent"| L
+  S -->|"update frames in seq order"| A["App"]
+```
 
 A ring can be missed, and the log covers every way it can be:
 

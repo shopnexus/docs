@@ -7,13 +7,23 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 7
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/deal", "/en/marketplace/cod-deal", "/en/architecture/account", "/en/architecture/screens", "/en/architecture/durable-flows"]
 ---
 
 Every shipment goes out on the seller's own account at GHTK or GHN. ShopNexus never ships on an account of its own and never touches the COD money: the carrier collects it from the buyer and pays it to the seller (<Req id="BR-DEAL-05" />).
 
 The shipping module owns the sellers' carrier accounts, one client per carrier, the carriers' webhooks, the tracking timeline and the seller's saved pickup. Deal calls shipping to create, track and cancel a shipment. Shipping never imports deal; it reaches the few reads it needs through an interface it declares. The order's states and timers are on [Deal](/en/architecture/deal).
+
+```mermaid title="Who talks to whom for one shipment"
+flowchart LR
+  deal[Deal] -->|create, track, cancel| ship[Shipping]
+  ship -->|seller's own account| carrier[GHTK or GHN]
+  carrier -->|webhooks, poll answers| ship
+  ship -->|newest step and fee| deal
+  carrier -->|COD money| seller[Seller]
+  buyer[Buyer] -->|pays at the door| carrier
+```
 
 ## Linking a carrier account
 
@@ -55,6 +65,20 @@ The pickup comes from one of three places, exactly one per request:
 
 Naming two is `invalid_shipment` on `pickup_from`. Sending none keeps the carrier's default point, except at a GHN shop linked by phone. The order copies the pickup, so later edits leave it as it was.
 
+```mermaid title="Where the carrier picks the parcel up"
+flowchart TD
+  R[Shipment request] --> N{Pickups named?}
+  N -- two --> X[invalid_shipment]
+  N -- "carrier's point" --> C[That pickup point]
+  N -- "seller's address" --> A[That address]
+  N -- saved pickup --> S{One saved?}
+  N -- none --> G{GHN shop linked<br/>by phone?}
+  G -- no --> D[Carrier's default point]
+  G -- yes --> S
+  S -- yes --> P[Saved pickup]
+  S -- no --> E[pickup_not_configured]
+```
+
 The waybill collects the item's price as COD and sets the recipient to pay the shipping fee. At GHN it also marks the parcel as open to inspection without trying it on (<Req id="BR-DEAL-02" />). The shipper's note follows the kind of the buyer's address: a home says so, and a work address asks for delivery in office hours. The carrier's order reference is the ShopNexus order code, so a retried create finds the first one instead of making a second waybill.
 
 The fee is the carrier's newest, and null while the carrier has told none. It comes from the create's answer when there is one, then from the newest fee each report and poll carries.
@@ -83,6 +107,17 @@ Each carrier's status maps to a shared step (`ready_to_pick` through `delivered`
 | `failed` | Returning, returned | Fails the order and releases the listing. |
 | `lost` | Cancelled, lost | Fails an order already picked up and hides the listing for its seller; leaves one waiting for pickup to its timeout. The transit timer sets it too. |
 
+```mermaid title="Shipment status"
+stateDiagram-v2
+  [*] --> pending_pickup: shipment made
+  pending_pickup --> pending_pickup: pickup attempt failed
+  pending_pickup --> in_transit: picked up
+  in_transit --> in_transit: delivery attempt failed
+  in_transit --> delivered: buyer has it
+  in_transit --> failed: on its way back
+  in_transit --> lost: carrier cancelled or lost it
+```
+
 ### Reports
 
 Reports arrive two ways (<Req id="FR-DEAL-04" />):
@@ -95,6 +130,20 @@ Shipping keeps everything the carriers report in `shipment_events`, by carrier a
 A webhook's events are kept even for a code no order has yet. An early `ready_to_pick` can race the save of the shipment, and GHTK's poll returns only the current status, so that step would otherwise be lost. Only the order's move waits; the next report moves it.
 
 Every report of a known code sends its orders the timeline's newest step, its time and the newest fee, whatever this report added. A resend that keeps nothing new still moves an order whose first move failed, and a late step changes nothing (<Req id="NFR-IDEM-01" />).
+
+```mermaid title="One carrier report"
+flowchart TD
+  W[Webhook] --> K{Secret matches?}
+  K -- no --> X[404]
+  K -- yes --> E{Repeats a kept event?}
+  P[Poll, every 2 hours] --> E
+  E -- no --> T[Keep it in the timeline]
+  E -- yes --> D[Drop it]
+  T --> O{An order has<br/>this code?}
+  D --> O
+  O -- not yet --> N[The next report moves it]
+  O -- yes --> M[Send the order the newest<br/>step, its time and the fee]
+```
 
 ## Saved pickup
 

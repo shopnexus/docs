@@ -7,7 +7,7 @@ groupOrder: 3
 audience: [developers]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/sign-in", "/en/api/authentication", "/en/architecture/notifications"]
 ---
 
@@ -24,6 +24,16 @@ A key ID in the token header names the signing key. During a key change the prev
 ## Refresh
 
 The server stores only the refresh token's hash. A session ends 60 days after sign-in or after 30 days unused. Each refresh replaces the token and keeps the previous hash to spot a replay.
+
+<Timeline
+  points={[
+    { at: "Sign-in", title: "Session starts", detail: "The app gets both tokens" },
+    { at: "15 minutes", title: "Access token expires", detail: "The app refreshes; sensitive actions now ask for the proof again", tone: "neutral" },
+    { at: "30 days unused", title: "Idle session ends", detail: "Any refresh before that keeps it going", tone: "warning" },
+    { at: "60 days", title: "Session ends", detail: "However often it was used", tone: "warning" },
+  ]}
+  caption="How long a session and its tokens last"
+/>
 
 ```mermaid title="Refresh"
 flowchart TD

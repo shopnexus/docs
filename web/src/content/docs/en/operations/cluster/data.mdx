@@ -7,7 +7,7 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 10
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/operations/cluster", "/en/operations/cluster/bootstrap", "/en/operations/cluster/releases", "/en/operations/cluster/secrets", "/en/operations/cluster/runbook"]
 ---
 
@@ -202,6 +202,17 @@ The browser and the app upload straight to Garage with presigned PUT URLs. The s
 
 The Ingress sends only `media.<domain>/shopnexus/` (and `/robots.txt` and `/healthz`) to `imgproxy-cache`. Its nginx sends `GET /shopnexus/media/*` to Garage's web endpoint, with the bucket name `shopnexus` as the `Host` header, and everything else under `/shopnexus/` to the S3 API with the client's host kept for the signature. So `uploads/` stays private, and other buckets and the admin API are not reachable from the internet. imgproxy reads photos from `http://imgproxy-cache/shopnexus/media/`; resized photos come from `imgproxy` through the website's `/_img` path.
 
+```mermaid title="What the media host does with a request"
+flowchart TD
+  R["Request to media.#lt;domain#gt;"] --> P{"Path?"}
+  P -->|"GET /shopnexus/media/*"| W["Garage's web endpoint :3902,<br/>no credentials"]
+  P -->|"the rest of /shopnexus/"| S{"Valid presigned URL?"}
+  P -->|"/robots.txt, /healthz"| N["Answered by nginx"]
+  P -->|"anything else"| X["Not served"]
+  S -- yes --> G["Garage's S3 API :3900"]
+  S -- no --> F["Refused by Garage"]
+```
+
 <Callout type="warning" title="Host header">
 The signature covers the host `media.<domain>`. A proxy in front of Traefik that rewrites the `Host` header breaks every upload with a signature error. On the author's server the shared Caddy must pass `Host` through unchanged; see [Edge and network](/en/operations/cluster/networking).
 </Callout>
@@ -253,6 +264,14 @@ What is not covered:
 - dev's Postgres and Restate, which run one instance each.
 - Garage on any stack: one replica, one volume.
 - The SealedSecrets controller's key and the files the seal command keeps. [Secrets](/en/operations/cluster/secrets#files-to-back-up) lists them; back them up by hand.
+
+| What is lost | prod | dev |
+|---|---|---|
+| The Postgres primary pod | the replica is promoted | down until the pod is back |
+| A Garage pod | down until it is back on the same volume | the same |
+| One agent | Restate runs on with its other nodes; a pod whose volume is there waits | a pod whose volume is there waits |
+| Rows, by a bad write | gone from both instances | gone |
+| The host disk | everything is lost | everything is lost |
 
 ### Postgres and Restate go together
 

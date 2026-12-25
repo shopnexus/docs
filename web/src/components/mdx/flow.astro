@@ -1,0 +1,34 @@
+---
+import { Icon } from "astro-icon/components";
+import { inline } from "../../lib/inline";
+import type { Tone } from "../../lib/tone";
+
+/** Two to five steps in a row, each an icon with an arrow to the next; a column on a phone. */
+interface Props {
+  /** `icon` is a Remix icon, e.g. "ri:truck-line"; `detail` is one short line, `code` allowed. */
+  steps: { icon: string; title: string; detail?: string; tone?: Tone }[];
+  caption?: string;
+}
+
+const { steps, caption } = Astro.props;
+if (steps.length < 2 || steps.length > 5) throw new Error(`<Flow>: takes 2 to 5 steps, not ${steps.length}`);
+---
+
+<figure class="diagram flow-fig">
+  <ol class="flow" style={`--n:${steps.length}`}>
+    {
+      steps.map((s) => (
+        <li class:list={["flow-step", `tone-${s.tone ?? "brand"}`]}>
+          <span class="flow-ico">
+            <Icon name={s.icon} width="20" height="20" aria-hidden="true" />
+          </span>
+          <div class="flow-text">
+            <span class="flow-title">{s.title}</span>
+            {s.detail && <span class="flow-detail" set:html={inline(s.detail)} />}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

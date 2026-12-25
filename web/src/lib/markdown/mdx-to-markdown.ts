@@ -170,6 +170,14 @@ function component(node: JsxNode): Node[] {
       });
       return md([a.caption ? `**${str(a.caption)}**` : "", steps.join("\n")].filter(Boolean).join("\n\n"));
     }
+    case "Flow":
+    case "Timeline": {
+      const lines = list(a.steps ?? a.points).map((x, i) => {
+        const s = x as Record<string, Value>;
+        return `${i + 1}. ${s.at ? `${str(s.at)}: ` : ""}**${str(s.title)}**${s.detail ? `: ${str(s.detail)}` : ""}`;
+      });
+      return md([a.caption ? `**${str(a.caption)}**` : "", lines.join("\n")].filter(Boolean).join("\n\n"));
+    }
     case "Statuses":
       return md(
         list(a.items)

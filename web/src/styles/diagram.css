@@ -14,11 +14,12 @@
 }
 .diagram-canvas {
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   min-width: min-content;
 }
 .diagram-canvas svg {
   max-width: 100%;
+  min-width: var(--least, 0);
   height: auto;
 }
 .diagram-canvas svg .node rect,

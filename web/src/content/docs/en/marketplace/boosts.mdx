@@ -7,12 +7,11 @@ groupOrder: 1
 audience: [everyone]
 type: concept
 readingTime: 2
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/marketplace/listings", "/en/marketplace/seller-plans", "/en/marketplace/revenue", "/en/architecture/boosts-and-payments"]
 ---
 
 A <Term id="boost">boost</Term> is a package a seller buys for one of their listings on sale (<Req id="UC-LST-03" />). It moves the listing to the top of the newest listings as soon as it is paid, then again every 24 hours until the package ends.
-
 | Package | Price | Moves up |
 |---|---|---|
 | 3 days | 15.000 ₫ | 3 times |
@@ -20,9 +19,27 @@ A <Term id="boost">boost</Term> is a package a seller buys for one of their list
 
 <Req id="BR-LST-04" />
 
+<Timeline
+  points={[
+    { at: "Paid", title: "Moves up", detail: "At once" },
+    { at: "24 hours", title: "Moves up again" },
+    { at: "48 hours", title: "Moves up again" },
+    { at: "72 hours", title: "Package ends", detail: "The seller gets a notice", tone: "neutral" },
+  ]}
+  caption="A 3-day package"
+/>
+
 A seller on Plus or Shop can pay with a plan boost instead: the 3-day package then starts at once, for nothing ([Seller plans](/en/marketplace/seller-plans#plan-boosts)).
 
 ## What moves
+
+| Where | Moved by a boost |
+|---|---|
+| Search and category pages, sorted newest | yes |
+| Home's For you and Recently viewed | yes |
+| The seller's profile | yes |
+| Sorted by relevance, nearby or price | no |
+| Watches and followers' notices | no |
 
 Only lists sorted by newest change order: search and category pages sorted newest, Home's For you and Recently viewed, and the seller's profile. Relevance, nearby and price sorts stay as they are. The card keeps its posted time and shows **Boosted**. A bump is not a new listing, so it sends nothing to people who watch a search or follow the seller.
 
@@ -31,6 +48,17 @@ Only lists sorted by newest change order: search and category pages sorted newes
 Only the seller, for a listing on sale, while their account may write and has a phone. A listing has one package at a time: buying again while one runs, or another package while one awaits payment, is refused (<Req id="BR-LST-05" />). The app offers **Boost listing** only when a purchase would go through.
 
 ## Paying
+
+```mermaid title="From buying to running"
+flowchart TD
+  B[Seller buys a package] --> P[Pays on SePay's page]
+  B -- "plan boost" --> A[Package starts, listing moves up]
+  P -- "SePay confirms" --> A
+  P -- "not paid in 15 minutes" --> L[Lapses, nothing charged]
+  P -- "seller cancels" --> X[Closes, nothing charged]
+  A --> D[Moves up every 24 hours]
+  D --> E[Package ends]
+```
 
 The seller pays on SePay's payment page, once per purchase, from the app or the website. SePay is the only method for now; the app and the website show MoMo, ZaloPay and VNPay as coming soon. ShopNexus keeps no balance or wallet (<Req id="ADR-0006" />). The package starts when SePay confirms the payment to ShopNexus, never on the strength of the page the browser comes back to, and its days count from then. An unpaid purchase lapses after 15 minutes, and ShopNexus then closes it at SePay so it takes no payment. One the seller cancels on SePay's page closes when the seller comes back. Either way the seller is told and nothing is charged.
 

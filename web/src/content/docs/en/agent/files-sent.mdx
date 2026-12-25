@@ -7,7 +7,7 @@ order: 2
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/files", "/en/agent/answers", "/en/agent/runtime", "/en/agent/tools", "/en/agent/limits"]
 ---
 
@@ -57,6 +57,18 @@ The server:
 7. answers the call with the name, size and type, which the model reads.
 
 The turn and the call make the file's key, so a call the runtime runs again, after a crash or while the first run still works, keeps one file: the second run answers with the first's file and adds `file.sent` again, which the console shows once. A file that could not be stored, or whose bytes miss their digest, fails the call, and the model reads that it may try again.
+
+```mermaid title="What the server does with one files send"
+flowchart TD
+  A["files send"] --> B{"Did a run of this call already send a file?"}
+  B -->|"yes"| C["Answer with that file, add file.sent again"]
+  B -->|"no"| D{"A directory, empty or over 50 MB?"}
+  D -->|"yes"| E["Refuse, with a line the model reads"]
+  D -->|"no"| F["Read its type, store the bytes"]
+  F --> G{"Stored, and matching the digest?"}
+  G -->|"no"| H["Fail the call: the model may try again"]
+  G -->|"yes"| I["Record it, add file.sent, answer with name, size and type"]
+```
 
 ## In the chat
 

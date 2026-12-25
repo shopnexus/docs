@@ -7,7 +7,7 @@ order: 5
 audience: [developers, admins]
 type: concept
 readingTime: 6
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/setup", "/en/agent/runtime", "/en/agent/approvals", "/en/operations/cluster/networking"]
 ---
 
@@ -63,13 +63,40 @@ The stream sends `egress.answered`, and the card becomes one line in the run. An
 </Step>
 
 <Step title="An ask nobody answers expires">
-When the turn ends first, or no member answers within 10 minutes, the ask becomes `expired`, and the agent reads why as a decline. A turn's deadline is at most 5 minutes, so in practice the turn's end comes first.
+When the turn ends first, or no member answers within 10 minutes, the ask becomes `expired`, and the agent reads why as a decline.
 </Step>
 </Steps>
+
+```mermaid title="The states of an ask"
+stateDiagram-v2
+  [*] --> asked: a command reaches a host not allowed yet
+  asked --> allowed: Allow once, or Allow in this chat
+  asked --> declined: Decline
+  asked --> expired: the turn ends, or 10 minutes pass
+  allowed --> [*]
+  declined --> [*]
+  expired --> [*]
+```
+
+| Answer | How long it holds | What the agent gets |
+|---|---|---|
+| **Allow once** | until the turn ends, or until it holds a new secret | the connection |
+| **Allow in this chat** | every later turn, until a member takes the host back | the connection |
+| **Decline** | the rest of the turn | the reason, if the member gave one |
 
 ## Secrets
 
 A secret is a name and a value that a member gives a chat: a key for an outside API, a password for a file. The key button in the ask box opens the chat's secrets. A member adds one with its name and value, replaces a value, or removes a secret. The value is never shown again once added.
+
+<Flow
+  steps={[
+    { icon: "ri:key-2-line", title: "A member adds it", detail: "a name and a value, never shown again" },
+    { icon: "ri:lock-2-line", title: "The server seals it", detail: "encrypted, bound to the chat and the name" },
+    { icon: "ri:terminal-box-line", title: "Commands use it", detail: "as `$NAME` in the turn's sandbox" },
+    { icon: "ri:eye-off-line", title: "The model reads a mark", detail: "`[hidden: NAME]` wherever the value would show" },
+  ]}
+  caption="A secret's way from the member to the agent's commands."
+/>
 
 <Steps>
 <Step title="The server keeps it sealed">

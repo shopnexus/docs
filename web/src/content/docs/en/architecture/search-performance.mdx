@@ -29,6 +29,16 @@ That statement has three costs:
 
 The rules below each remove one of them.
 
+What some of them saved when measured:
+
+| Rule | Before | After |
+|---|---|---|
+| [One plan for every query](#one-plan-for-every-query) | 7 to 13 ms of planning each time | Planned once per connection and query text |
+| [Suspended sellers from a partial index](#the-lookup) | Over 2 ms | 0.05 ms |
+| [Newest first from a btree index](#searches-that-skip-the-full-text-index), 7,000 listings | 45 ms | 0.1 ms |
+| [Radius checked after a full scan](#where-the-radius-is-checked), 7,700 matches | 117 ms | 27 ms |
+| [Short lists in a hybrid search](#hybrid-search), the BM25 list | 172 ms at 500 listings | 44 ms at 100 |
+
 ## Which path a search takes
 
 ```mermaid title="From a search to its scan"
@@ -53,6 +63,7 @@ flowchart TD
 | Top-K scan | Words sorted by relevance or newest, and the BM25 list of a hybrid search | stops at the best few |
 | Full scan | Words sorted by price or distance, and browsing by price or distance | reads every match |
 | Hybrid | A signed-in search or similar listings | several short lists |
+| Photo vectors alone | A search by photo | one vector scan |
 
 ## The top-K scan
 
@@ -64,11 +75,31 @@ A page shows 20 listings out of thousands of matches. ParadeDB can keep only the
 
 When one of these fails, ParadeDB does not report it. It falls back to a scan that scores every match and gives them all to Postgres to sort. The results are the same and the search is slower, so only the query plan shows it.
 
+```mermaid title="Does a statement keep its top-K scan?"
+flowchart TD
+  S[Word search] --> A{Sorts by score or<br/>freshness alone?}
+  A -- yes --> L{Has a limit?}
+  L -- yes --> C{Scan can check every<br/>condition row by row?}
+  C -- yes --> T[Top-K scan:<br/>stops at the best few]
+  A -- no --> F[Full scan: every match<br/>goes to Postgres to sort]
+  L -- no --> F
+  C -- no --> F
+```
+
 ### Ties
 
 A page must be stable: two listings with one score must not swap between page 1 and page 2. The usual fix is to add the listing's ID to the sort, but that second key turns the top-K scan off.
 
 The search therefore sorts twice. The inner query keeps the best `offset + limit + 20` by score alone. The outer query sorts those few by score and then ID, and cuts the page. The 20 extra listings are a margin: a group of ties at the cut rarely reaches past it.
+
+<Flow
+  steps={[
+    { icon: "ri:filter-3-line", title: "Inner query", detail: "Best `offset + limit + 20` by score alone, a top-K scan" },
+    { icon: "ri:sort-desc", title: "Outer query", detail: "Sorts those few by score, then ID" },
+    { icon: "ri:scissors-cut-line", title: "Cut the page", detail: "Skips `offset`, keeps `limit`" },
+  ]}
+  caption="Two sorts keep pages stable and the scan short"
+/>
 
 Prices tie far more often, because sellers round them. A margin would not hold, so the price sorts read every match.
 

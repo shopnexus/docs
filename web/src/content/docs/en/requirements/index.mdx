@@ -7,13 +7,37 @@ groupOrder: 1
 audience: [everyone]
 type: overview
 readingTime: 2
-updated: 2026-11-27
+updated: 2026-12-25
 related: ["/en/requirements/use-cases", "/en/requirements/rules"]
 ---
 
 The IDs come from one file, `docs/registry/requirements.yaml`. The thesis report and these pages read it, and `make trace` in the umbrella repository checks that the server's code, tests and API spec and these docs name only IDs it holds.
 
+```mermaid title="One registry, many readers"
+flowchart TD
+  R[(Registry of IDs)] --> T[make trace]
+  C[Server code and tests] --> T
+  O[API spec] --> T
+  D[Docs pages] --> T
+  T -- "unknown or old ID" --> E[Fails]
+  T -- "all known" --> J[Trace of who names what]
+  J --> P[These pages]
+  R --> P
+  R --> Y[Thesis report]
+```
+
 ## IDs
+
+```mermaid title="How the kinds relate"
+flowchart LR
+  FR[Functional requirement] --> UC[Use case]
+  UC --> BR[Business rules it follows]
+  UC --> NFR[Quality it must meet]
+  UC --> ADR[Decisions behind it]
+  UC --> M[Main flow]
+  UC --> A[A flows reach the goal another way]
+  UC --> E[E flows end without it]
+```
 
 | Kind | Form | Example |
 |---|---|---|

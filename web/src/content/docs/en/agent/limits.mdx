@@ -7,7 +7,7 @@ order: 3
 audience: [developers, admins]
 type: reference
 readingTime: 5
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/agent/control", "/en/agent/setup", "/en/operations/cluster/llm-gateway"]
 ---
 
@@ -61,6 +61,17 @@ The stream sends `compacted`, and the next step stores the summary as a marker: 
 
 A compaction that fails is not fatal: `compacted` carries its error, the turn goes on, and the runtime tries again before a later call. Only when the model still refuses the history as too long does the turn end with `context_full`, which is now rare. The console then offers **Sum up the chat**, a compaction the member asks for, and the member asks again ([Compact and ask aside](/en/agent/control#compact-and-ask-aside)).
 
+```mermaid title="How a compaction goes"
+flowchart TD
+  A["The next model call would reach the size limit"] --> B["One model call sums up the history"]
+  B --> C{"Did the summary succeed?"}
+  C -->|"yes"| D["A marker joins the history, later calls start from it"]
+  C -->|"no"| E["The turn goes on with the history as it was"]
+  E --> F{"Does the model refuse it as too long?"}
+  F -->|"no"| G["The runtime tries again before a later call"]
+  F -->|"yes"| H["The turn ends failed, context_full"]
+```
+
 ## Rate limits
 
 When Bifrost keeps refusing a model call for its rate limit, the runtime waits as long as the gateway says, at most 90 seconds (20 when it does not say), and asks again, up to 3 times in a turn. Each wait sends a `rate_limit` event with when it asks again, and the console shows that the model is busy and when it tries again. A turn whose calls are still refused after that ends `failed` with the stop reason `rate_limit`, keeping what it found; the member resumes it in a moment.
@@ -68,6 +79,18 @@ When Bifrost keeps refusing a model call for its rate limit, the runtime waits a
 ## Budgets
 
 Each agent has a monthly budget in USD, set on its page in the AI settings. Bifrost enforces it on the agent's team and resets it on the first of the month (UTC). A budget spent midway makes Bifrost answer 402; the runtime does not retry it, and the turn ends `failed` with the stop reason `budget`. The ask box then stays locked for that agent until the budget resets or an admin raises it; the rest of the console works on. <Req id="UC-MOD-08" />
+
+```mermaid title="What a failed model call leads to"
+flowchart TD
+  A["A model call fails before its answer starts"] --> B{"What came back?"}
+  B -->|"402"| C["failed, budget"]
+  B -->|"429, 5xx or a dropped connection"| D["Tried twice more, after 1 and 2 seconds"]
+  D -->|"answered"| E["The turn goes on"]
+  D -->|"still the gateway's rate limit"| F["Wait at most 90 seconds, ask again, up to 3 times"]
+  F -->|"answered"| E
+  F -->|"still refused"| G["failed, rate_limit"]
+  D -->|"any other failure"| H["failed, with the error"]
+```
 
 ## How a turn ends
 

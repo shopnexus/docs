@@ -7,7 +7,7 @@ order: 10
 audience: [developers, admins]
 type: concept
 readingTime: 4
-updated: 2026-12-10
+updated: 2026-12-25
 related: ["/en/agent/approvals", "/en/agent/tools", "/en/agent/skills", "/en/agent/setup"]
 ---
 
@@ -42,6 +42,22 @@ Each turn reads the connectors its agent has on, so a connector turned on or off
 
 The model reads the connector's tools that are on with the rest of its commands ([Commands and capabilities](/en/agent/tools)) and calls them the same way. A result's images and files become files in the workspace, kept as files of the chat.
 
+<Sequence
+  caption="A connector's read-only tool in a turn. The org's token stays with the server."
+  actors={[
+    { id: "agent", label: "Runtime", icon: "ri:robot-2-line", note: "Runs the model's commands" },
+    { id: "server", label: "Server", icon: "ri:server-line", note: "Holds the token and the MCP session" },
+    { id: "mcp", label: "Connector", icon: "ri:plug-line", note: "A remote MCP server on a public address" },
+  ]}
+  steps={[
+    { from: "server", to: "mcp", label: "Ping the session", detail: "before the turn uses it; connects again if the ping fails" },
+    { from: "agent", to: "server", label: "Hand over the call", detail: "the tool and its input" },
+    { from: "server", to: "mcp", label: "Call the tool", detail: "with the org's token" },
+    { from: "mcp", to: "server", label: "Answer", detail: "text, images, files", back: true },
+    { from: "server", to: "agent", label: "Return the result", detail: "images and files become files in the workspace", back: true },
+  ]}
+/>
+
 - **A tool the server marks read-only** (`readOnlyHint`) runs at once, and a [subagent](/en/agent/runtime) may call it too.
 - **Any other tool waits for a member.** The call becomes an approval in the chat, marked as the connector's, with the tool's input, and the call answers the runtime `awaiting`, as a console change does ([Changes and approvals](/en/agent/approvals)).
 
@@ -50,6 +66,19 @@ The model reads the connector's tools that are on with the rest of its commands 
 A member approves or rejects the call on the chat's approvals card. Any member who may open the chat may decide. Approving checks, now, that the member the agent worked for is still active, that the connector is still there and on for the chat's agent, and that the tool is still on; otherwise it is `409 agent_approval_connector_off` and the approval stays pending, so it can only be rejected. A server that cannot be reached is `503 agent_unavailable`, and the approval stays pending too.
 
 The server then claims the approval and runs the call outside any database transaction, for at most two minutes, even if the member closes the page. The tool's answer makes the approval `approved`, its error `failed`, and the agent reads the outcome as it reads a console change's. While the call runs the approval still shows as pending, and another approve or reject is `409 agent_approval_decided`. A claimed approval is never run twice: one whose answer was lost, such as when a replica stopped during the call, is failed by the next approve or reject after three minutes with "the call's outcome is not known", and the agent is told so.
+
+```mermaid title="A connector's call, from the card to its outcome"
+flowchart TD
+  A["The call waits as pending"] -->|"Reject"| R["rejected: nothing runs"]
+  A -->|"Approve"| B{"Asker active, connector and tool still on?"}
+  B -->|"no"| C["409: stays pending, can only be rejected"]
+  B -->|"yes"| D{"Connector's server reachable?"}
+  D -->|"no"| E["503: stays pending"]
+  D -->|"yes"| F["Claimed: the call runs, at most 2 minutes"]
+  F -->|"answer"| G["approved"]
+  F -->|"error"| H["failed"]
+  F -->|"answer lost"| I["failed by the next approve or reject after 3 minutes"]
+```
 
 ## Endpoints
 

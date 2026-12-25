@@ -13,9 +13,32 @@ related: ["/en/operations/search-speed", "/en/operations/local-stack", "/en/oper
 
 Every stack has one Grafana with Loki, Tempo and Prometheus behind it, the `otel-lgtm` image. The server sends it logs, traces and metrics over <Term id="otlp">OTLP</Term>/HTTP. The website and the app send their own measurements to the server, which turns them into metrics and log lines as well. This covers <Req id="NFR-OBS-01" />.
 
+```mermaid title="Where each signal goes"
+flowchart TD
+  C["Website and app"] -->|"client events"| S["Server"]
+  A["Console agent runtime"] -->|"spans"| T
+  S -->|"log lines"| L["Loki"]
+  S -->|"traces"| T["Tempo"]
+  S -->|"metrics"| P["Prometheus"]
+  subgraph lgtm["otel-lgtm, one per stack"]
+    L --> G["Grafana"]
+    T --> G
+    P --> G
+  end
+  G --> D["Dashboards"]
+  G --> N["Alerts"]
+```
+
 ## From a failed call to its logs
 
 Every response has a `Trace-Id` header, and an error body repeats it as `trace_id`. Search that id in Grafana and you get the request's trace in Tempo and its log lines in Loki.
+
+<Flow steps={[
+  { icon: "ri:error-warning-line", title: "A call fails", detail: "`Trace-Id` header, `trace_id` in the body", tone: "warning" },
+  { icon: "ri:search-line", title: "Search the id", detail: "in Grafana" },
+  { icon: "ri:node-tree", title: "Read the trace", detail: "Tempo: which span was slow or failed" },
+  { icon: "ri:file-list-3-line", title: "Read the lines", detail: "Loki: what the server logged" }
+]} caption="One id leads from the client to the cause" />
 
 If `OTEL_EXPORTER_OTLP_ENDPOINT` is empty, nothing leaves the process. Spans still get ids, so the header, the error bodies and the log lines still match.
 
@@ -180,6 +203,18 @@ sequenceDiagram
 2. The browser opens the callback on the app's host. One statement marks the ticket used and creates a dashboard session, so a second callback with the same ticket is refused. The cookie is for that host only and lasts as long as the console session has left.
 3. The redirect follows `rd` only when it is a plain path on the same host; anything else goes to `/`.
 4. On every later request Traefik's forwardAuth asks the server. It answers 200 with the member's email and role, which Grafana reads to sign the member in as `Admin` (an admin) or `Viewer` (a moderator). A GET without a session is sent to the console's `/dashboards/open` to get a ticket; any other method gets 401. A role below the floor, or a host the server does not know, gets 403.
+
+```mermaid title="What forwardAuth answers on each request"
+flowchart TD
+  R["Request to a dashboard host"] --> H{"Host known?"}
+  H -- no --> F["403"]
+  H -- yes --> S{"Live session<br/>for this host?"}
+  S -- "no, a GET" --> O["Sent to the console<br/>to get a ticket"]
+  S -- "no, another method" --> U["401"]
+  S -- yes --> L{"Role reaches<br/>the app's floor?"}
+  L -- no --> F
+  L -- yes --> K["200 with email and role,<br/>request goes to the app"]
+```
 
 A dashboard session has no end of its own. It lives exactly as long as its console session, so signing out of the console or being removed from staff ends every dashboard at the next request. The floor is read on every request too, so a floor an admin raises shuts out a moderator who already has the dashboard open.
 

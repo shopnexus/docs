@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 5
-updated: 2026-12-23
+updated: 2026-12-25
 related: ["/en/architecture/boosts-and-payments", "/en/marketplace/seller-plans", "/en/marketplace/boosts"]
 ---
 
@@ -53,6 +53,16 @@ On `payment.succeeded` for a `plan` payment, the term becomes `active` and gets 
 
 - a first purchase starts when the payment landed;
 - a renewal starts when the seller's last paid term of the same plan ends, so renewing early loses no day.
+
+<Timeline
+  points={[
+    { at: "Day 0", title: "First term starts", detail: "The moment its payment landed" },
+    { at: "Day 20", title: "Pays for the same plan again", detail: "The new term waits its turn", tone: "neutral" },
+    { at: "Day 30", title: "Renewal starts", detail: "The first term ends and its unused plan boosts lapse" },
+    { at: "Day 60", title: "Renewal ends", detail: "Back to Basic unless paid again", tone: "warning" },
+  ]}
+  caption="An example: a seller who renews 10 days early"
+/>
 
 ```mermaid title="A plan term"
 stateDiagram-v2

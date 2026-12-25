@@ -7,13 +7,24 @@ order: 3
 audience: [developers, admins]
 type: reference
 readingTime: 5
-updated: 2026-11-27
+updated: 2026-12-25
 related: ["/en/operations/monitoring", "/en/agent/limits", "/en/architecture/console"]
 ---
 
 An admin asks the agent why the system is slow, or whether someone is calling it far more than usual. The agent answers from the same Prometheus and Loki that hold the stack's own telemetry ([Monitoring](/en/operations/monitoring)). It reads them only through four console endpoints, under the `monitoring.read` capability. <Req id="UC-MOD-13" /> <Req id="FR-MOD-07" />
 
 The server runs every query, so the limits and the masking live in one place, and the agent's sandbox keeps no network path to Prometheus or Loki. The agent writes its own PromQL and LogQL; the server limits what a query may cost rather than which questions it may ask. <Req id="ADR-0007" />
+
+<Flow
+  steps={[
+    { icon: "ri:shield-user-line", title: "Role", detail: "only an admin's turn may ask" },
+    { icon: "ri:filter-3-line", title: "Limits", detail: "range, step, series and lines are capped" },
+    { icon: "ri:database-2-line", title: "Prometheus or Loki", detail: "the query runs, 15 seconds at most" },
+    { icon: "ri:eye-off-line", title: "Masking", detail: "emails, phones and tokens leave the log lines" },
+    { icon: "ri:robot-2-line", title: "The agent", detail: "reads series or masked lines" },
+  ]}
+  caption="What the server puts between the agent and the telemetry."
+/>
 
 ## Who may ask
 

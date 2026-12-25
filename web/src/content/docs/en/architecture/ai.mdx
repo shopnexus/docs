@@ -7,11 +7,20 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/assist", "/en/architecture/search-and-discovery", "/en/architecture/trust", "/en/operations/cluster/llm-gateway", "/en/agent/setup", "/en/agent/limits"]
 ---
 
 The server uses two kinds of model. Remote models (chat models and the text embedding model) are reached only through Bifrost, the stack's AI gateway. Self-hosted models (speech to text, photo vectors and video frames) run on CPU inside the server binary as module ai. Nothing in the server calls a model provider directly. <Req id="ADR-0004" />
+
+```mermaid title="How a model is reached"
+flowchart LR
+  S["Server modules"] -->|"key per caller"| B["Bifrost gateway"]
+  C["Console assistant, runs apart"] -->|"key per run"| B
+  B --> P["Model providers: chat and text embedding"]
+  S -->|"through Restate"| A["Module ai, on CPU"]
+  A --> M["Speech to text, photo vectors, video frames"]
+```
 
 ## Who calls what
 
@@ -94,6 +103,19 @@ Bifrost makes the key values. No caller key is stored in git, a secret or the se
 - A caller the ring lacks waits for a read (at most one every 10 s) and asks for a reconcile. A failed read is not tried again for 5 s.
 - When Bifrost refuses the key itself (unknown, turned off, or not allowed that model or provider), the ring reads again, at most every 10 s, and the call runs once more if the key changed. A provider's own 401 or 403 passes through.
 
+```mermaid title="Finding the key for a call"
+flowchart TD
+  K["A call needs its caller's key"] --> H{"In the key ring?"}
+  H -- yes --> U["Call Bifrost with it"]
+  H -- no --> R["Read the keys from Bifrost, ask for a reconcile"]
+  R --> U
+  U --> Q{"Does Bifrost refuse the key?"}
+  Q -- no --> O["Bifrost handles the call"]
+  Q -- yes --> A{"Read again: did the key change?"}
+  A -- yes --> N["Run the call once more"]
+  A -- no --> F["The call fails"]
+```
+
 ## AI settings
 
 Admins change the AI policy in the console under `/v1/console/settings/*`. Providers are read-only there.
@@ -108,6 +130,18 @@ Admins change the AI policy in the console under `/v1/console/settings/*`. Provi
 - **Spend** is read from Bifrost's logs: each UTC day's total and spend by agent, for a range of at most 366 days (`ai_spend_range_invalid` 422). Bifrost's totals may trail by about a minute. Each agent also shows the budget spent this month and when it resets, or nothing when Bifrost cannot be read.
 
 A change saves the database row first, checking its write ID (`try_again` 409 when someone else changed it), records it in the console audit log in the same transaction, then reconciles. If Bifrost cannot be reached, the answer is `ai_gateway_unavailable` 503, the row stays, and the next periodic reconcile applies it. A request Bifrost refuses is `ai_gateway_refused` 422. A create sent again finds its own agent and reconciles instead of answering `ai_agent_taken`.
+
+```mermaid title="Saving an AI setting"
+flowchart TD
+  C["Admin saves a change"] --> W{"Is the write ID still current?"}
+  W -- no --> T["409 try_again"]
+  W -- yes --> S["Save the row and its audit entry together"]
+  S --> R{"Reconcile with Bifrost"}
+  R -- done --> O["Saved and in force"]
+  R -- unreachable --> U["503 ai_gateway_unavailable"]
+  R -- refused --> X["422 ai_gateway_refused"]
+  U --> P["The row stays, the next periodic reconcile applies it"]
+```
 
 ## When a model or a budget fails
 

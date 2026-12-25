@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-21
+updated: 2026-12-25
 related: ["/en/marketplace/cod-deal", "/en/architecture/shipping", "/en/architecture/chat", "/en/architecture/durable-flows", "/en/architecture/catalog"]
 ---
 
@@ -42,6 +42,23 @@ The moves are:
 - The side that made an open price withdraws it.
 
 An open price expires 3 days after it was made, with a system move `offer_expired` (<Req id="UC-DEAL-02" />). The offer's address copy lives only while the offer is open; the seller sees its commune and province as `ship_to`, and both sides see `expires_at`.
+
+```mermaid title="The open price while negotiating"
+stateDiagram-v2
+  none: No open price
+  offer: Buyer's offer open
+  counter: Seller's counter open
+  order: Agreed, order pending
+  [*] --> none
+  none --> offer: buyer offers
+  offer --> counter: seller counters
+  counter --> offer: buyer offers again
+  offer --> order: seller accepts
+  counter --> order: buyer asks for COD at the counter
+  none --> order: buyer asks for COD at the listed price
+  offer --> none: declined, withdrawn or 3 days
+  counter --> none: declined, withdrawn or 3 days
+```
 
 Amounts are whole đồng in multiples of 1,000 (<Req id="BR-DEAL-03" />). An offer is at least half the listed price, rounded up to 1,000, and below the counter or the listed price. A counter is above the offer and below the listed price. The deal view carries `offer_range`, the amounts the viewer's next offer may take, so the rule lives only in the server.
 
@@ -178,6 +195,18 @@ The timers are delayed Restate sends. Each names its order, reads the deal when 
 
 A pickup timeout leaves the order cancelled even when the carrier already has the parcel or no longer knows it. The order shows the next deadline as `due_at`: the seller timer while pending, the pickup timer while the parcel waits for pickup, and the complete timer once delivered. It is computed, not stored.
 
+<Timeline
+  caption="The three deadlines an order shows as its due time."
+  points={[
+    { at: "Order placed", title: "Pending", detail: "the seller has 3 days to ship" },
+    { at: "+3 days", title: "Not shipped", detail: "cancelled, `seller_timeout`", tone: "warning" },
+    { at: "Shipped", title: "Waits for pickup", detail: "the carrier has 3 days" },
+    { at: "+3 days", title: "Not picked up", detail: "cancelled, `pickup_timeout`", tone: "warning" },
+    { at: "Delivered", title: "Waits for the buyer", detail: "3 days to confirm" },
+    { at: "+3 days", title: "Completed", detail: "by the system", tone: "neutral" },
+  ]}
+/>
+
 ## Carrier reports
 
 Every carrier report, from a webhook, the poll or the dev endpoint, goes through one entry point with the carrier, the tracking code, the status, its time and the newest fee. It moves every shipped order with that code and changes nothing on a closed order. An unknown code changes nothing: the webhook still answers 200, and only the dev endpoint answers 404 `shipment_not_found`. How statuses map to the order is on [Shipping](/en/architecture/shipping#tracking).
@@ -186,3 +215,16 @@ Every carrier report, from a webhook, the poll or the dev endpoint, goes through
 - A carrier failure or return fails the order at once and releases the listing (<Req id="BR-DEAL-08" />). A parcel lost after the pickup fails it with the shipment `lost` and hides the listing (<Req id="BR-DEAL-11" />). A parcel cancelled or lost before the pickup moves nothing, so the pickup timer cancels the order.
 - A delivered report starts the complete timer, and a report into transit starts the transit timer.
 - A report's fee replaces the order's fee without a move, unless the report is older than the stored one. A closed order keeps its fee.
+
+```mermaid title="What a report does to a shipped order"
+flowchart LR
+  R["Carrier report"] --> N{"Newer than the stored one?"}
+  N -- no --> X["Status stays as it is"]
+  N -- yes --> S{"What it says"}
+  S -- "same status" --> T["Only the time moves"]
+  S -- "in transit" --> I["30-day transit timer starts"]
+  S -- "delivered" --> D["3-day complete timer starts"]
+  S -- "failed or returned" --> F["Order fails, listing released"]
+  S -- "lost after pickup" --> L["Order fails as lost, listing hidden"]
+  S -- "cancelled or lost before pickup" --> P["Nothing moves, the pickup timer cancels the order"]
+```

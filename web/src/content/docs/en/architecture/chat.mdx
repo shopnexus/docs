@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-09
+updated: 2026-12-25
 related: ["/en/architecture/deal", "/en/architecture/notifications", "/en/api/live-updates", "/en/architecture/trust", "/en/architecture/media", "/en/architecture/account"]
 ---
 
@@ -117,6 +117,20 @@ A message that is added still processing, or that fails, logs its update to the 
 
 `message.sent` drives the push to the other member ([Notifications](/en/architecture/notifications)) and the scam check ([Trust](/en/architecture/trust)) <Req id="FR-TRS-04" />.
 
+```mermaid title="What follows a sent message"
+flowchart TD
+  subgraph T["One transaction"]
+    C["Conversation: last message, archives, ignored box"]
+    R["Reply-time sample"]
+    U["Live update for each member who can see it"]
+    E["message.sent event"]
+  end
+  M["A message becomes sent"] --> T
+  E --> N["Notifications: push to the other member"]
+  E --> S["Trust: scam check, pair chats only"]
+  E --> K["Support: the ticket of a support chat"]
+```
+
 ### Deal messages
 
 Each move on a deal of the pair (an offer, an accept, a COD request, a shipment and so on) writes a deal message into the conversation, so the thread tells the deal's story in line with the talk. Clients cannot send one. A deal message has no text and no photos, only the deal and the move.
@@ -128,6 +142,16 @@ A deal message is a sent message for everything that reads messages, with three 
 - It counts as unread for every member who did not make the move. A move by the system is made by ShopNexus, so it counts for both.
 
 The reply rate and reply time on a seller's profile leave deal messages out, so they still measure answers in chat.
+
+| | A message someone writes | A deal message |
+|---|---|---|
+| Written by | a person | the server, one per move |
+| Holds | text, photos or both | the deal and the move |
+| Moves the conversation's last message | yes | yes |
+| Brings back an archived conversation | yes | no |
+| Push | from `message.sent` | from the deal's own notice |
+| Unread for | the other member | every member who did not make the move |
+| Counts in reply rate and reply time | yes | no |
 
 ## Read state and the inbox
 

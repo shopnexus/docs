@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers]
 type: reference
 readingTime: 2
-updated: 2026-11-27
+updated: 2026-12-25
 related: ["/en/api", "/en/architecture/search-and-discovery", "/en/architecture/screens"]
 ---
 
@@ -25,6 +25,22 @@ A page looks like this:
 `next_cursor` is there only when more items follow. When it is missing, the list is done. `items` is always an array, empty when there is nothing.
 
 The cursor is the ID of the last item on the page, and the next page lists the items after it. IDs are UUIDv7 and grow with time, so items created while the user scrolls do not shift the pages they already loaded. They show up on the next reload from the top.
+
+<Sequence
+  caption="Paging a list of 50 items while a new one is added."
+  actors={[
+    { id: "client", label: "Client", icon: "ri:smartphone-line" },
+    { id: "server", label: "Server", icon: "ri:server-line" },
+  ]}
+  steps={[
+    { from: "client", to: "server", label: "First page", detail: "`limit=20`, no cursor" },
+    { from: "server", to: "client", label: "Items 1 to 20", detail: "`next_cursor` is the ID of item 20", back: true },
+    { from: "client", to: "server", label: "Next page", detail: "`cursor` = item 20; a new item was added meanwhile" },
+    { from: "server", to: "client", label: "Items 21 to 40, nothing shifted", detail: "`next_cursor` is the ID of item 40", back: true },
+    { from: "client", to: "server", label: "Last page", detail: "`cursor` = item 40" },
+    { from: "server", to: "client", label: "Items 41 to 50", detail: "no `next_cursor`: the list is done", back: true },
+  ]}
+/>
 
 A list sorted by something other than age, such as suspended accounts by the end of their suspension, keeps the same ID cursor. The server reads the sort value of the cursor's item and lists what comes after it.
 
