@@ -3,6 +3,8 @@
  * only on pages that have a diagram, and every diagram is drawn again when the theme flips,
  * because Mermaid bakes its colours into the SVG.
  */
+import { compactQuestions, dress } from "./diagram-look";
+
 type Mermaid = typeof import("mermaid").default;
 
 // The prebuilt bundle carries its own copy of langium's dependencies. The package entry
@@ -127,18 +129,19 @@ async function renderAll() {
     theme: "base",
     themeVariables: themeVariables(),
     securityLevel: "strict",
-    flowchart: { curve: "basis", padding: 14, nodeSpacing: 36, rankSpacing: 36, htmlLabels: true },
+    fontSize: 14,
+    // Changes a label's width, so Mermaid must know it while it lays out.
+    themeCSS: ".nodeLabel { font-weight: 550; }",
+    flowchart: { curve: "basis", padding: 16, nodeSpacing: 32, rankSpacing: 40, htmlLabels: true },
     sequence: {
       actorMargin: 56,
       boxMargin: 8,
       mirrorActors: false,
       showSequenceNumbers: true,
-      messageFontSize: 14,
-      noteFontSize: 14,
     },
   });
   for (const [i, figure] of figures.entries()) {
-    const source = figure.querySelector<HTMLElement>("[data-diagram-src]")?.textContent ?? "";
+    const source = compactQuestions(figure.querySelector<HTMLElement>("[data-diagram-src]")?.textContent ?? "");
     try {
       const style = getComputedStyle(figure);
       const width = figure.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
@@ -151,6 +154,8 @@ async function renderAll() {
         figure.prepend(canvas);
       }
       canvas.innerHTML = svg;
+      const drawn = canvas.querySelector("svg");
+      if (drawn) dress(drawn, source);
       canvas.style.setProperty("--least", `${Math.round(sizeOf(svg).width * FLOOR)}px`);
       figure.dataset.rendered = "";
     } catch (error) {

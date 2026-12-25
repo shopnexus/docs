@@ -5,6 +5,7 @@ import remarkParse from "remark-parse";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 import { glossary } from "../../data/glossary";
+import { links as systemLinks } from "../../data/system-map";
 import { withBase } from "../base";
 import { schemaMarkdown } from "../schema";
 import { STRINGS } from "../site";
@@ -178,6 +179,8 @@ function component(node: JsxNode): Node[] {
       });
       return md([a.caption ? `**${str(a.caption)}**` : "", lines.join("\n")].filter(Boolean).join("\n\n"));
     }
+    case "SystemMap":
+      return md(`**The whole system**\n\n${systemLinks.map((l) => `- ${l.says}`).join("\n")}`);
     case "Statuses":
       return md(
         list(a.items)

@@ -1,0 +1,91 @@
+---
+import { Icon } from "astro-icon/components";
+import { links, parts, zones } from "../../data/system-map";
+
+const RADIUS = 12;
+
+/** The line through the points, with each corner rounded. */
+function path(line: [number, number][]): string {
+  return line
+    .map(([x, y], i) => {
+      const before = line[i - 1];
+      const after = line[i + 1];
+      if (!before) return `M${x} ${y}`;
+      if (!after) return `L${x} ${y}`;
+      const towards = ([a, b]: [number, number]) => {
+        const length = Math.hypot(a - x, b - y);
+        const r = Math.min(RADIUS, length / 2);
+        return `${x + ((a - x) / length) * r} ${y + ((b - y) / length) * r}`;
+      };
+      return `L${towards(before)}Q${x} ${y} ${towards(after)}`;
+    })
+    .join("");
+}
+---
+
+<figure class="diagram map-fig">
+  <svg class="map" viewBox="0 0 760 620" role="img" aria-label={links.map((l) => l.says).join(". ")}>
+    <defs>
+      <marker id="map-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <path d="M1 1 9 5 1 9Z"></path>
+      </marker>
+    </defs>
+    {
+      zones.map(({ title, box: [x, y, w, h] }) => (
+        <g class="map-zone">
+          <rect x={x} y={y} width={w} height={h} rx="16" />
+          <text x={x + 46} y={y + 21}>
+            {title}
+          </text>
+        </g>
+      ))
+    }
+    {
+      links.map((l) => (
+        <path class="map-link" d={path(l.line)} marker-end="url(#map-tip)" marker-start={l.both ? "url(#map-tip)" : undefined} />
+      ))
+    }
+    {
+      links.map(
+        (l) =>
+          l.label && (
+            <text class="map-label" x={l.label.at[0]} y={l.label.at[1] + 4}>
+              {l.label.text}
+            </text>
+          ),
+      )
+    }
+    {
+      parts.map(({ title, detail, icon, kind, box: [x, y, w, h] }) => {
+        const wide = w > 150;
+        return (
+          <g class={`map-part map-${kind}`}>
+            <rect x={x} y={y} width={w} height={h} rx="12" />
+            {wide ? (
+              <>
+                <Icon name={icon} x={x + 14} y={y + h / 2 - 11} width="22" height="22" />
+                <text class="map-title" x={x + 46} y={y + h / 2 - 3}>
+                  {title}
+                </text>
+                <text class="map-detail" x={x + 46} y={y + h / 2 + 14}>
+                  {detail}
+                </text>
+              </>
+            ) : (
+              <>
+                <Icon name={icon} x={x + w / 2 - 10} y={y + 9} width="20" height="20" />
+                <text class="map-title map-mid" x={x + w / 2} y={y + 47}>
+                  {title}
+                </text>
+                <text class="map-detail map-mid" x={x + w / 2} y={y + 64}>
+                  {detail}
+                </text>
+              </>
+            )}
+          </g>
+        );
+      })
+    }
+  </svg>
+  <figcaption>The whole system</figcaption>
+</figure>

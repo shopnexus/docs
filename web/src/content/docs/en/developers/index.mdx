@@ -34,11 +34,11 @@ A page lives at `src/content/docs/en/<tab>/<slug>.mdx` and is served at `/en/<ta
 
 ## Components
 
-MDX components need no import: `Callout`, `Steps`/`Step`, `Shot`, `Tabs`/`Tab`, `Cards`/`Card`, `Prereqs`, `KeyRules`, `Accordion`/`AccordionGroup`, `UI`, `Term`, `Kbd`, `Glossary`, `Req`, `ReqTable`, `UseCases`, `ApiPlayground`, `Sequence`, `Flow`, `Timeline`, `DoDont`, `Statuses` and `RunPreview`. Glossary terms are in `src/data/glossary.ts`.
+MDX components need no import: `Callout`, `Steps`/`Step`, `Shot`, `Tabs`/`Tab`, `Cards`/`Card`, `Prereqs`, `KeyRules`, `Accordion`/`AccordionGroup`, `UI`, `Term`, `Kbd`, `Glossary`, `Req`, `ReqTable`, `UseCases`, `ApiPlayground`, `Sequence`, `Flow`, `Timeline`, `SystemMap`, `DoDont`, `Statuses` and `RunPreview`. Glossary terms are in `src/data/glossary.ts`.
 
 - `<Req id="BR-ACC-01" />` links one requirement ID and fails the build on an ID the registry does not have. Run `make trace` in the umbrella after naming a new one.
 - `<Sequence actors={[…]} steps={[…]} />` draws a sequence diagram in HTML, one column per actor and one numbered arrow per step. Below 640px it becomes a numbered list.
-- `<Flow steps={[{ icon, title, detail, tone }]} />` draws two to five steps in a row, each an icon with an arrow to the next, for a path without branches. `<Timeline points={[{ at, title, detail, tone }]} />` puts two to six moments on a line, for deadlines and lifetimes. `tone` is `brand` (the default), `warning` for a stop or `neutral`. Both turn into a column on a phone. A path that branches is a `mermaid` flowchart, states are a `mermaid` state diagram, and calls between parties are a `<Sequence>` or a `mermaid` sequence diagram.
+- `<Flow steps={[{ icon, title, detail, tone }]} />` draws two to five steps in a row, each an icon with an arrow to the next, for a path without branches. `<Timeline points={[{ at, title, detail, tone }]} />` puts two to six moments on a line, for deadlines and lifetimes. `tone` is `brand` (the default), `warning` for a stop or `neutral`. Both turn into a column on a phone. A path that branches is a `mermaid` flowchart, states are a `mermaid` state diagram, and calls between parties are a `<Sequence>` or a `mermaid` sequence diagram. Mermaid figures take their colours from the source on their own: the first node is dark, a question (a node in braces) yellow, a store (`[(…)]`) blue, an ending that refuses or fails orange, any other ending green. In a node, text after `<br/>` is drawn as its details. `<SystemMap />` is the hand-laid map of the whole system; its parts and links are in `src/data/system-map.ts`.
 - `<ApiPlayground />` is the API reference over `public/openapi.json`, which `make trace` bundles from the server's spec.
 
 ## Diagrams

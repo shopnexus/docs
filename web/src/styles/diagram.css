@@ -23,16 +23,135 @@
   height: auto;
 }
 .diagram-canvas svg .node rect,
-.diagram-canvas svg .node polygon,
 .diagram-canvas svg rect.actor {
   rx: 10px;
   ry: 10px;
 }
+.diagram-canvas svg .node {
+  --fill: var(--diagram-node);
+  --line: var(--diagram-line);
+  --ink: var(--diagram-text);
+}
+.diagram-canvas svg .node > .label-container,
+.diagram-canvas svg .node > .label-container > path {
+  fill: var(--fill) !important;
+  stroke: var(--line) !important;
+  stroke-width: 1.75px !important;
+  stroke-linejoin: round;
+}
+/* Mermaid draws these shapes as a filled path under an outline. */
+.diagram-canvas svg .node > g.label-container > path:last-child:not(:first-child) {
+  fill: none !important;
+}
+.diagram-canvas svg .node > .label-container {
+  filter: drop-shadow(0 2px 2px rgb(10 50 44 / 0.12));
+}
+.diagram-canvas svg .node .nodeLabel,
+.diagram-canvas svg .node .nodeLabel p,
+.diagram-canvas svg .node .node-details {
+  color: var(--ink) !important;
+}
+.diagram-canvas svg .node-details {
+  font-size: 12px;
+  font-weight: 450;
+  opacity: 0.78;
+}
+.diagram-canvas svg .is-start {
+  --fill: var(--diagram-start);
+  --line: var(--diagram-start);
+  --ink: var(--diagram-on-start);
+}
+.diagram-canvas svg .is-end {
+  --fill: var(--diagram-end);
+}
+.diagram-canvas svg .is-question {
+  --fill: var(--diagram-ask);
+  --line: var(--diagram-ask-line);
+}
+.diagram-canvas svg .is-store {
+  --fill: var(--diagram-keep);
+  --line: var(--diagram-keep-line);
+}
+.diagram-canvas svg .is-refused {
+  --fill: var(--diagram-no);
+  --line: var(--diagram-no-line);
+}
+
+.diagram-canvas svg :is(path.flowchart-link, path.transition) {
+  stroke: var(--diagram-edge) !important;
+  stroke-width: 1.9px !important;
+  stroke-linecap: round;
+}
+.diagram-canvas svg marker path {
+  fill: var(--diagram-edge) !important;
+  stroke: var(--diagram-edge) !important;
+}
 .diagram-canvas svg .edgeLabel,
 .diagram-canvas svg .edgeLabel p {
   font-size: 12.5px;
+  font-weight: 500;
   color: var(--text-sub);
+  background: transparent !important;
 }
+.diagram-canvas svg .edgeLabel .edgeLabel p {
+  border-radius: 6px;
+  background: var(--bg-page) !important;
+}
+
+.diagram-canvas svg .cluster rect {
+  rx: 14px;
+  ry: 14px;
+  fill: var(--diagram-store) !important;
+  stroke: var(--diagram-line) !important;
+  stroke-width: 1.5px !important;
+  stroke-dasharray: 6 5;
+}
+.diagram-canvas svg .cluster-label .nodeLabel {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--brand-text);
+}
+
+/* Sequence diagrams. */
+.diagram-canvas svg rect.actor {
+  fill: var(--diagram-start) !important;
+  stroke: var(--diagram-start) !important;
+}
+.diagram-canvas svg text.actor > tspan {
+  fill: var(--diagram-on-start) !important;
+  font-weight: 600;
+}
+.diagram-canvas svg .actor-line {
+  stroke: var(--diagram-line) !important;
+  stroke-width: 1.5px !important;
+  stroke-dasharray: 3 5;
+}
+.diagram-canvas svg :is(.messageLine0, .messageLine1) {
+  stroke: var(--brand) !important;
+  stroke-width: 1.9px !important;
+}
+.diagram-canvas svg .messageLine1 {
+  stroke: var(--diagram-edge) !important;
+}
+/* The halo keeps a label readable where it crosses a lifeline. */
+.diagram-canvas svg :is(.messageText, .loopText, .loopText > tspan) {
+  fill: var(--diagram-text) !important;
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--bg-page) !important;
+  stroke-width: 5px !important;
+  stroke-linejoin: round;
+}
+.diagram-canvas svg :is(.loopLine) {
+  stroke: var(--diagram-line) !important;
+  stroke-width: 1.5px !important;
+}
+.diagram-canvas svg .note {
+  rx: 8px;
+  fill: var(--diagram-ask) !important;
+  stroke: var(--diagram-ask-line) !important;
+}
+
 .diagram-src {
   margin: 0;
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;

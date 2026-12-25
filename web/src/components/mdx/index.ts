@@ -20,6 +20,7 @@ import Shot from "./shot.astro";
 import Statuses from "./statuses.astro";
 import Step from "./step.astro";
 import Steps from "./steps.astro";
+import SystemMap from "./system-map.astro";
 import Tab from "./tab.astro";
 import Tabs from "./tabs.astro";
 import Term from "./term.astro";
@@ -49,6 +50,7 @@ export const components = {
   Statuses,
   Step,
   Steps,
+  SystemMap,
   Tab,
   Tabs,
   Term,
