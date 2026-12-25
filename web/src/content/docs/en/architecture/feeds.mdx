@@ -20,8 +20,8 @@ Home shows three feeds, and the seller's own listings screen shows how each list
 | Feed | What it holds | Pages |
 |---|---|---|
 | `nearby` | The first page of the `nearby` search | Yes, through `GET /v1/search?sort=nearby` |
-| `for_you` (Dành cho bạn) | 20 cards weighted to the person's interests | No |
-| `viewed` (Vì bạn đã xem gần đây) | Up to 10 cards from the subcategory the person browsed last | No |
+| `for_you` (For you) | 20 cards weighted to the person's interests | No |
+| `viewed` (Recently viewed) | Up to 10 cards from the subcategory the person browsed last | No |
 
 Home carries no listing counts per category. Counting every active listing on each open was the database's busiest query, for numbers people did not look at.
 
@@ -77,7 +77,7 @@ A browser prefetch counts no view. The website prefetches pages it expects the p
 
 A mark names a person, so deleting the account deletes their marks and keeps the day counts. A view being recorded while the account is deleted either finishes first and has its mark deleted, or starts after and writes nothing.
 
-## Your listings (Tin của bạn)
+## Your listings
 
 `GET /v1/screens/my-listings?pane=on_sale|sold` is the seller's own list. The `on_sale` pane holds listings processing, active, hidden, rejected or reserved; `sold` holds sold ones, with when they sold and no buyer.
 
@@ -100,7 +100,7 @@ An asker is a person who has a deal on the listing, or who wrote to the seller a
 
 A page costs the same six or seven service calls whatever it holds: the page itself, the IDs of every listing on sale (for the week, skipped when the page already holds them all), then views and saves from discovery, buyers from deal and askers from chat at the same time, the Chợ Tốt marks and the boosts for the page.
 
-### Repost (Đăng lại)
+### Post again
 
 `POST /v1/listings/{id}/photo-copies` copies a listing's processed photos into fresh uploads for a new draft. It takes an `Idempotency-Key` and runs as a durable flow. Each copy's upload ID is derived from the seller, the listing, the key and the photo's place, so a retried tap returns the first run's uploads instead of a second set. The flow refuses another seller's listing or a deleted one with `listing_not_found`, then copies one photo per step without the bytes entering the journal. It answers 201 with the uploads and fresh signed URLs, in the listing's order.
 

@@ -1,13 +1,10 @@
-# Ảnh chụp màn hình website cho chương 5
+# Website screenshots for chapter 5
 
-`capture-web-screenshots.mjs` lái Chromium bằng Playwright, đăng nhập vào bản
-ShopNexus đang chạy, đi qua từng luồng và chụp ảnh vào
-`docs/typst/common/assets/web/`.
+`capture-web-screenshots.mjs` drives Chromium with Playwright. It signs in to a running ShopNexus, walks through each flow and saves the pictures to `docs/typst/common/assets/web/`.
 
-## Chạy lại
+## Run it again
 
-Playwright đã có sẵn trong `website/node_modules` — script tự tìm ở đó, không
-cần cài thêm. Nếu muốn chạy độc lập với `website/`:
+The script finds the Playwright already in `website/node_modules`. To run it without `website/`:
 
 ```sh
 cd docs/scripts
@@ -15,7 +12,7 @@ npm i -D @playwright/test
 npx playwright install chromium
 ```
 
-Truyền thông tin đăng nhập thẳng ở dòng lệnh (đừng ghi vào tệp trong repo):
+Pass the sign-in details on the command line, and never write them to a file in the repo:
 
 ```sh
 cd docs/scripts
@@ -25,86 +22,65 @@ SHOPNEXUS_ADMIN_USERNAME='...' SHOPNEXUS_ADMIN_PASSWORD='...' \
 node capture-web-screenshots.mjs
 ```
 
-Xem `.env.example` để biết đủ tên biến. `SHOPNEXUS_BASE_URL` bỏ trống thì mặc
-định `https://shopnexus.hopto.org`.
+`.env.example` lists every variable. Without `SHOPNEXUS_BASE_URL` the script uses `https://shopnexus.hopto.org`.
 
-Cờ hữu ích:
-
-| Cờ | Tác dụng |
+| Flag | What it does |
 | --- | --- |
-| `--list` | in danh sách bước và tên tệp ảnh |
-| `--only=tim-kiem,thanh-toan` | chỉ chạy vài bước |
-| `--headed` | mở trình duyệt để xem script thao tác |
-| `--out=/duong/dan` | đổi thư mục ghi ảnh |
+| `--list` | prints the steps and their picture files |
+| `--only=tim-kiem,thanh-toan` | runs only some steps |
+| `--headed` | opens the browser so you can watch |
+| `--out=/some/path` | changes where the pictures go |
 
-Chạy một bước lẻ khi cần chụp lại đúng một hình:
+Run one step to take one picture again:
 
 ```sh
 SHOPNEXUS_BUYER_EMAIL='...' SHOPNEXUS_BUYER_PASSWORD='...' \
   node capture-web-screenshots.mjs --only=theo-doi-don
 ```
 
-## Các bước và ảnh sinh ra
+## Steps and their pictures
 
-| Khoá bước | Tệp | Vai đăng nhập |
+| Step key | File | Signed in as |
 | --- | --- | --- |
-| `trang-chu` | `web-00-trang-chu.png` | người mua |
-| `tim-kiem` | `web-01-tim-kiem.png` | người mua |
-| `chi-tiet-san-pham` | `web-02-chi-tiet-san-pham.png` | người mua |
-| `thuong-luong` | `web-03-thuong-luong.png` | người mua |
-| `thanh-toan` | `web-04-thanh-toan.png` | người mua |
-| `theo-doi-don` | `web-05-theo-doi-don.png` | người mua |
-| `hoan-tien` | `web-06-hoan-tien.png` | người bán |
-| `hang-doi-phieu` | `web-07-hang-doi-phieu.png` | quản trị |
+| `trang-chu` | `web-00-trang-chu.png` | buyer |
+| `tim-kiem` | `web-01-tim-kiem.png` | buyer |
+| `chi-tiet-san-pham` | `web-02-chi-tiet-san-pham.png` | buyer |
+| `thuong-luong` | `web-03-thuong-luong.png` | buyer |
+| `thanh-toan` | `web-04-thanh-toan.png` | buyer |
+| `theo-doi-don` | `web-05-theo-doi-don.png` | buyer |
+| `hoan-tien` | `web-06-hoan-tien.png` | seller |
+| `hang-doi-phieu` | `web-07-hang-doi-phieu.png` | admin |
 
-## Quy ước kỹ thuật
+## How the pictures are taken
 
-- Khung nhìn luôn rộng **1440px**; bề cao đổi theo từng trang cho vừa nội dung.
-- `deviceScaleFactor: 2`, nên ảnh xuất ra rộng 2880px.
-- Chụp theo khung nhìn (`fullPage: false`) trừ `web-04-thanh-toan.png` — trang
-  thanh toán dài hơn một màn hình nên phải chụp full page mới thấy đủ danh sách
-  vận chuyển, danh sách kênh thanh toán và bảng tổng tiền.
-- Trước mỗi lần chụp, script chờ mạng rảnh, chờ `document.fonts.ready` và chờ mọi
-  `<img>` giải mã xong, nên ảnh không dính khung xám placeholder hay icon dạng
-  chữ. Huy hiệu "Issues" của Next.js dev cũng bị ẩn đi.
+- The viewport is always **1440px** wide; its height follows each page's content.
+- `deviceScaleFactor: 2`, so the pictures are 2880px wide.
+- Each picture is the viewport (`fullPage: false`), except `web-04-thanh-toan.png`. The checkout is longer than one screen, so it needs the full page to show the carriers, the payment methods and the totals.
+- Before each picture the script waits for the network to be idle, for `document.fonts.ready` and for every `<img>` to decode, so no grey placeholder or text icon shows. It also hides the Next.js dev "Issues" badge.
 
-## Dữ liệu bước `thuong-luong` tự tạo
+## Data the `thuong-luong` step makes
 
-Thẻ đề nghị giá chỉ tồn tại khi có một đề nghị *còn hiệu lực*. Bước này kiểm tra
-hộp thư trước; nếu không còn đề nghị nào, nó tự gửi một đề nghị mới từ chính tài
-khoản người mua (690.000 ₫ cho tin `lst_6kydfg4dp6gxz`) rồi mới chụp. Đây là dữ
-liệu do script tạo ra, không phải trạng thái có sẵn — cần nói rõ khi chú thích
-hình nếu người đọc quan tâm.
+An offer card exists only while an offer is open. The step looks in the inbox first. When there is no open offer, it sends one from the buyer's account (690.000 ₫ on listing `lst_6kydfg4dp6gxz`) and then takes the picture. The script made that data, so say so in the figure's caption if it matters to the reader.
 
-Bước `thanh-toan` cũng tạo một *đơn nháp* mỗi lần chạy (bấm "Mua ngay" rồi dừng
-trước nút "Đặt hàng"). Đơn nháp không phải đơn hàng và không phát sinh thanh
-toán.
+The `thanh-toan` step makes a draft order on each run: it taps "Mua ngay" and stops before "Đặt hàng". A draft is not an order and takes no payment.
 
-## Các mã cố định
+## Fixed IDs
 
-Các mã tin đăng / đơn hàng / yêu cầu hoàn tiền nằm trong hằng `FIXTURES` ở đầu
-script. Nếu dữ liệu thử trên máy chủ đổi thì sửa ở đó.
+The listing, order and refund IDs are in the `FIXTURES` constant at the top of the script. Change them there when the server's test data changes.
 
 ---
 
-# Lint tệp Typst
+# Typst lint
 
-`lint-typst.sh` chạy `tinymist lint` trên mọi tệp `.typ` trong `typst/`
-(bỏ `tmp/` và `out/`), với `--root typst` và `--font-path typst/common/fonts`
-đúng như lúc biên dịch.
+`lint-typst.sh` runs `tinymist lint` on every `.typ` file in `typst/` (except `tmp/` and `out/`), with the same `--root typst` and `--font-path typst/common/fonts` as the build.
 
 ```sh
 cd docs
-./scripts/lint-typst.sh                     # lint hết
-./scripts/lint-typst.sh typst/common/*.typ  # chỉ vài tệp
-VERBOSE=1 ./scripts/lint-typst.sh           # giữ cả log nội bộ của tinymist
+./scripts/lint-typst.sh                     # everything
+./scripts/lint-typst.sh typst/common/*.typ  # some files
+VERBOSE=1 ./scripts/lint-typst.sh           # keep tinymist's own log
 ```
 
-Thoát 0 nếu sạch, 1 nếu có tệp bị báo lỗi. Cần cài `tinymist` (≥ 0.15, đây là
-bản đầu tiên có lệnh `lint`): `sudo pacman -S tinymist` hoặc
-`cargo install --locked tinymist`.
+It exits 0 when clean and 1 when a file has an error. It needs `tinymist` 0.15 or newer, the first with a `lint` command: `sudo pacman -S tinymist` or `cargo install --locked tinymist`.
 
-Lint đọc tĩnh từng tệp nên bắt được biến/hàm không tồn tại, tham số trùng, cú
-pháp sai — kể cả ở tệp chương lẻ, không phải chỉ `main.typ`. Nó không thay thế
-việc biên dịch thật: lỗi lúc dựng hình (thiếu ảnh, tràn trang) vẫn phải chạy
-`typst compile` mới thấy.
+The lint reads each file on its own, so it finds unknown variables and functions, repeated arguments and bad syntax in single chapters too. It does not replace a build: errors in layout, such as a missing picture or an overflowing page, show only in `typst compile`.

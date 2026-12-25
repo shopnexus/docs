@@ -1,6 +1,5 @@
 ---
 import { withBase } from "../../lib/base";
-import { pageLang } from "../../lib/page-lang";
 import {
   apiOf,
   type Flow,
@@ -9,7 +8,6 @@ import {
   refsOf,
   registry,
   sourceUrl,
-  tr,
   trace,
   type UseCase,
   useCases,
@@ -17,12 +15,11 @@ import {
 import Req from "./req.astro";
 
 /** Every use case of the registry, by group, with its flows and where the server implements and tests it. */
-const lang = pageLang(Astro);
-const t = REQ_STRINGS[lang];
+const t = REQ_STRINGS;
 const groups = Object.entries(registry.groups)
-  .map(([key, name]) => ({ key, name: tr(name, lang), ucs: useCases(key) }))
+  .map(([key, name]) => ({ key, name: name, ucs: useCases(key) }))
   .filter((g) => g.ucs.length > 0);
-const actor = (k: string) => tr(registry.actors[k], lang);
+const actor = (k: string) => registry.actors[k];
 const flows = (u: UseCase, kind: "alt" | "exc") => Object.entries(u[kind] ?? {}) as [string, Flow][];
 const actorsOf = (u: UseCase) =>
   u.actors.map(actor).join(", ") +
@@ -54,7 +51,7 @@ const ids = (u: UseCase) => [...(u.fr ?? []), ...(u.br ?? []), ...(u.nfr ?? []),
         return (
           <article class="req-uc" id={u.id.toLowerCase()}>
             <h3>
-              <a href={withBase(hrefOf(u.id, lang))}>{u.id}</a> {tr(u.title, lang)}
+              <a href={withBase(hrefOf(u.id))}>{u.id}</a> {u.title}
               <span class={`req-status req-status-${u.status}`}>{t.status[u.status as keyof typeof t.status]}</span>
             </h3>
             <dl class="req-meta">

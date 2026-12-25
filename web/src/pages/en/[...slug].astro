@@ -9,7 +9,7 @@ import { relatedLinks, toLink } from "../../lib/related";
 export const getStaticPaths = (async () => {
   const pages = await getPages();
   return pages.map((page) => ({
-    params: { lang: page.lang, slug: page.url.split("/").slice(2).join("/") },
+    params: { slug: page.url.split("/").slice(2).join("/") },
     props: { page },
   }));
 }) satisfies GetStaticPaths;
@@ -20,10 +20,9 @@ interface Props {
 
 const { page } = Astro.props;
 const pages = await getPages();
-const groups = navFor(pages, page.lang, page.tab.id);
+const groups = navFor(pages, page.tab.id);
 const flat = groups.flatMap((g) => g.pages);
 const index = flat.findIndex((p) => p.url === page.url);
-const altUrl = page.url.replace(/^\/(en|vi)/, page.lang === "en" ? "/vi" : "/en");
 const related = relatedLinks(pages, page);
 const suggestions = related.length
   ? related
@@ -38,7 +37,6 @@ const markdown = `# ${title}\n\n> ${description}\n\n${(page.entry.body ?? "").tr
 
 <DocLayout
   page={page}
-  altUrl={altUrl}
   headings={headings}
   groups={groups}
   prev={index > 0 ? flat[index - 1] : undefined}

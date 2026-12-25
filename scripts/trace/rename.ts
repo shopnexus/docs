@@ -17,6 +17,7 @@ async function targets(roots: Roots): Promise<string[]> {
   return [
     ...(await files(roots.server, "**/*.go", SKIP_SERVER)).map((f) => `${roots.server}/${f}`),
     ...(await files(roots.server, "api/**/*.yaml", SKIP_SERVER)).map((f) => `${roots.server}/${f}`),
+    ...(await files(roots.docs, "registry/*.en.yaml", SKIP_SERVER)).map((f) => `${roots.docs}/${f}`),
     ...(await files(roots.docs, "typst/**/*.typ", SKIP_TYPST)).map((f) => `${roots.docs}/${f}`),
     ...(await files(roots.docs, "web/src/content/**/*.mdx", SKIP_SERVER)).map((f) => `${roots.docs}/${f}`),
   ];

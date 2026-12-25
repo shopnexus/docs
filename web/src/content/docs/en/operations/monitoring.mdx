@@ -8,7 +8,7 @@ audience: [developers, admins]
 type: concept
 readingTime: 8
 updated: 2026-12-25
-related: ["/en/operations/local-stack", "/en/operations/cluster/llm-gateway", "/en/architecture/console", "/en/api/errors"]
+related: ["/en/operations/search-speed", "/en/operations/local-stack", "/en/operations/cluster/llm-gateway", "/en/architecture/console", "/en/api/errors"]
 ---
 
 Every stack has one Grafana with Loki, Tempo and Prometheus behind it, the `otel-lgtm` image. The server sends it logs, traces and metrics over <Term id="otlp">OTLP</Term>/HTTP. The website and the app send their own measurements to the server, which turns them into metrics and log lines as well. This covers <Req id="NFR-OBS-01" />.
@@ -37,7 +37,7 @@ If `OTEL_EXPORTER_OTLP_ENDPOINT` is empty, nothing leaves the process. Spans sti
 
 ## Metrics
 
-Metrics are exported every 10 seconds. Each process exports under its own instance id, so two replicas never merge into one series. Durations are histograms in seconds with buckets from 5 ms to 10 s.
+Metrics are exported every 10 seconds. Each process exports under its own instance id, so two replicas never merge into one series. Durations are histograms in seconds with buckets from 5 ms to 10 s. A percentile is a guess between two bucket edges, and there is none between 100 and 250 ms; the access lines hold exact durations ([Measuring search](/en/operations/search-speed)).
 
 | Metric | What it measures |
 |---|---|

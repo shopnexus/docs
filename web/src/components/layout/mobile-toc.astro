@@ -1,15 +1,14 @@
 ---
 import type { MarkdownHeading } from "astro";
 import { Icon } from "astro-icon/components";
-import { type Lang, STRINGS } from "../../lib/i18n";
+import { STRINGS } from "../../lib/site";
 
 interface Props {
-  lang: Lang;
   headings: MarkdownHeading[];
 }
 
-const { lang, headings } = Astro.props;
-const t = STRINGS[lang];
+const { headings } = Astro.props;
+const t = STRINGS;
 ---
 
 <details class="mobile-toc xl:hidden" data-mobile-toc data-pagefind-ignore>

@@ -1,17 +1,16 @@
 ---
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
-import { type Lang, STRINGS } from "../../lib/i18n";
+import { STRINGS } from "../../lib/site";
 import { HOME_STRINGS } from "./home-strings";
 
 interface Props {
-  lang: Lang;
   chips: { url: string; title: string }[];
 }
 
-const { lang, chips } = Astro.props;
-const h = HOME_STRINGS[lang];
-const t = STRINGS[lang];
+const { chips } = Astro.props;
+const h = HOME_STRINGS;
+const t = STRINGS;
 ---
 
 <section class="relative hero-glow border-b border-line overflow-hidden">

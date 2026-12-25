@@ -2,7 +2,7 @@
 import type { MarkdownHeading } from "astro";
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
-import { type Lang, STRINGS } from "../../lib/i18n";
+import { STRINGS } from "../../lib/site";
 
 interface RelatedLink {
   url: string;
@@ -11,13 +11,12 @@ interface RelatedLink {
 }
 
 interface Props {
-  lang: Lang;
   headings: MarkdownHeading[];
   related: RelatedLink[];
 }
 
-const { lang, headings, related } = Astro.props;
-const t = STRINGS[lang];
+const { headings, related } = Astro.props;
+const t = STRINGS;
 ---
 
 <div class="sticky top-[104px] max-h-[calc(100dvh-128px)] overflow-y-auto no-scrollbar pb-6" data-pagefind-ignore>

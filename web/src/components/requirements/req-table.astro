@@ -1,7 +1,6 @@
 ---
 import { withBase } from "../../lib/base";
-import { pageLang } from "../../lib/page-lang";
-import { type Entry, errorCodes, hrefOf, REQ_STRINGS, registry, tr, trace, useCases } from "../../lib/registry";
+import { type Entry, errorCodes, hrefOf, REQ_STRINGS, registry, trace, useCases } from "../../lib/registry";
 import Req from "./req.astro";
 
 /**
@@ -14,8 +13,7 @@ interface Props {
 }
 
 const { kind } = Astro.props;
-const lang = pageLang(Astro);
-const t = REQ_STRINGS[lang];
+const t = REQ_STRINGS;
 const entries: Entry[] = kind === "fr" || kind === "br" || kind === "nfr" || kind === "adr" ? registry[kind] : [];
 const counts = (id: string) => {
   const c = trace.coverage[id];
@@ -49,11 +47,11 @@ const exc = (id: string) => {
             {useCases().map((u) => (
               <tr>
                 <td>
-                  <a href={withBase(hrefOf(u.id, lang))}>
+                  <a href={withBase(hrefOf(u.id))}>
                     <code>{u.id}</code>
                   </a>
                 </td>
-                <td>{tr(u.title, lang)}</td>
+                <td>{u.title}</td>
                 <td>
                   <span class={`req-status req-status-${u.status}`}>
                     {t.status[u.status as keyof typeof t.status]}
@@ -86,7 +84,7 @@ const exc = (id: string) => {
                 <td>
 <div class="req-chips">
                   {uses.map((x) => (
-                    <a href={withBase(hrefOf(x.uc, lang))}>
+                    <a href={withBase(hrefOf(x.uc))}>
                       <code>
                         {x.uc} {x.flow}
                       </code>
@@ -128,11 +126,11 @@ const exc = (id: string) => {
                 <td>
                   {kind === "adr" && e.title && (
                     <>
-                      <strong>{tr(e.title, lang)}</strong>
+                      <strong>{e.title}</strong>
                       <br />
                     </>
                   )}
-                  {tr(e.text, lang)}
+                  {e.text}
                 </td>
                 {kind === "fr" && (
                   <td>

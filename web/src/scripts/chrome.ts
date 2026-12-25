@@ -1,6 +1,6 @@
 /**
  * Top bar and left nav are persisted across <ClientRouter/> navigations, so their
- * page-dependent state (active tab, language link, active page) is refreshed here.
+ * page-dependent state (active tab, active page) is refreshed here.
  */
 const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
@@ -12,9 +12,6 @@ export function syncChrome() {
     if (link.dataset.tabLink === meta.tab) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  for (const option of document.querySelectorAll<HTMLAnchorElement>("[data-lang-option]")) {
-    if (option.dataset.langOption !== meta.lang && meta.altUrl) option.href = meta.altUrl;
-  }
   for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-nav-link]")) {
     const active = link.pathname.replace(/\/$/, "") === path;
     if (active) link.setAttribute("aria-current", "page");
@@ -22,11 +19,6 @@ export function syncChrome() {
   }
   for (const kbd of document.querySelectorAll("[data-mod-key]")) {
     kbd.textContent = isMac ? "⌘K" : "Ctrl K";
-  }
-  try {
-    if (meta.lang) localStorage.setItem("docs-lang", meta.lang);
-  } catch {
-    /* storage unavailable */
   }
 
   // Keep the active page visible in a long left nav (first load or tab change).

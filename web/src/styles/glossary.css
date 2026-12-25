@@ -70,29 +70,14 @@
 [data-glossary-section][hidden] {
   display: none;
 }
-.glossary-row > .glossary-col-other {
-  border-left: 0;
-  padding-left: 0;
-}
 @media (min-width: 900px) {
   .glossary-head {
     display: grid;
   }
   .glossary-head,
   .glossary-row {
-    grid-template-columns: 200px 1fr 250px;
-  }
-  .glossary-row > .glossary-col-other {
-    border-left: 1px solid var(--stroke-soft);
-    padding-left: 20px;
-  }
-  .glossary.is-one-lang .glossary-head,
-  .glossary.is-one-lang .glossary-row {
     grid-template-columns: 200px 1fr;
   }
-}
-.glossary.is-one-lang .glossary-col-other {
-  display: none;
 }
 [data-glossary-section] {
   scroll-margin-top: 180px;

@@ -1,10 +1,7 @@
 import type { PagefindData } from "./pagefind";
 
 export interface Hit {
-  key: string;
-  /** Link in the reader's language (a VI reader opens the VI route, even for EN-only pages). */
   url: string;
-  contentLang: string;
   section: string;
   title: string;
   crumb: string;
@@ -14,21 +11,12 @@ export interface Hit {
 
 const clean = (url: string) => url.replace(/\/(?=#|$)/, "").replace(/\/index\.html$/, "");
 
-/**
- * Turn Pagefind pages into hits: one per page path, the reader's language preferred,
- * then reader-language hits before English fallbacks (relevance order kept within each).
- */
-export function toHits(data: PagefindData[], lang: string): Hit[] {
-  const byKey = new Map<string, Hit>();
-  for (const page of data) {
+/** Turn Pagefind pages into hits, in relevance order. */
+export function toHits(data: PagefindData[]): Hit[] {
+  return data.map((page) => {
     const url = clean(page.url);
-    const contentLang = page.filters.lang?.[0] ?? url.split("/")[1] ?? "en";
-    const key = url.replace(/^\/(en|vi)/, "");
-    const local = (u: string) => (contentLang === lang ? u : u.replace(/^\/(en|vi)/, `/${lang}`));
-    const hit: Hit = {
-      key,
-      url: local(url),
-      contentLang,
+    return {
+      url,
       section: page.filters.section?.[0] ?? "",
       title: page.meta.title ?? url,
       crumb: page.meta.crumb ?? "",
@@ -36,13 +24,9 @@ export function toHits(data: PagefindData[], lang: string): Hit[] {
       subs: page.sub_results
         .filter((s) => s.url.includes("#") && s.title !== page.meta.title)
         .slice(0, 2)
-        .map((s) => ({ title: s.title, url: local(clean(s.url)), excerpt: s.excerpt })),
+        .map((s) => ({ title: s.title, url: clean(s.url), excerpt: s.excerpt })),
     };
-    const existing = byKey.get(key);
-    if (!existing || (existing.contentLang !== lang && contentLang === lang)) byKey.set(key, hit);
-  }
-  const hits = [...byKey.values()];
-  return [...hits.filter((h) => h.contentLang === lang), ...hits.filter((h) => h.contentLang !== lang)];
+  });
 }
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

@@ -1,9 +1,8 @@
 ---
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
-import { STRINGS } from "../../lib/i18n";
 import { publicImageSize } from "../../lib/image-size";
-import { pageLang } from "../../lib/page-lang";
+import { STRINGS } from "../../lib/site";
 
 interface Point {
   n: number;
@@ -24,7 +23,7 @@ interface Props {
 }
 
 const { src, alt, crop, points = [], caption } = Astro.props;
-const t = STRINGS[pageLang(Astro)];
+const t = STRINGS;
 const url = withBase(src);
 const size = await publicImageSize(src);
 const [cx, cy, cw, ch] = crop ?? [0, 0, size.width, size.height];

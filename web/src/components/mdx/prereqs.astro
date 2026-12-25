@@ -1,7 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
-import { STRINGS } from "../../lib/i18n";
-import { pageLang } from "../../lib/page-lang";
+import { STRINGS } from "../../lib/site";
 
 interface Props {
   time?: string;
@@ -9,7 +8,7 @@ interface Props {
 }
 
 const { time, who } = Astro.props;
-const t = STRINGS[pageLang(Astro)];
+const t = STRINGS;
 ---
 
 <section class="prereqs">

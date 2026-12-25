@@ -6,8 +6,8 @@ import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 import { glossary } from "../../data/glossary";
 import { withBase } from "../base";
-import { type Lang, STRINGS } from "../i18n";
 import { schemaMarkdown } from "../schema";
+import { STRINGS } from "../site";
 
 // Turns a page's MDX into plain Markdown a reader or a model can grep: components become
 // text, lists and quotes, and site links gain the base.
@@ -98,10 +98,10 @@ function isJsx(n: Node): boolean {
   return n.type === "mdxJsxFlowElement" || n.type === "mdxJsxTextElement";
 }
 
-function component(node: JsxNode, lang: Lang): Node[] {
+function component(node: JsxNode): Node[] {
   const a = attrs(node);
-  const kids = () => convert(node.children, lang);
-  const t = STRINGS[lang];
+  const kids = () => convert(node.children);
+  const t = STRINGS;
   switch (node.name) {
     case "Req":
       return [text(str(a.id))];
@@ -134,13 +134,11 @@ function component(node: JsxNode, lang: Lang): Node[] {
           type: "list",
           ordered: true,
           spread: false,
-          children: named(node.children, "Step").map((s) => item(component(s, lang))),
+          children: named(node.children, "Step").map((s) => item(component(s))),
         },
       ];
     case "Cards":
-      return [
-        { type: "list", spread: false, children: named(node.children, "Card").map((c) => item(component(c, lang))) },
-      ];
+      return [{ type: "list", spread: false, children: named(node.children, "Card").map((c) => item(component(c))) }];
     case "Card": {
       const [first, ...rest] = kids();
       const lead: PhrasingContent = a.href
@@ -151,10 +149,7 @@ function component(node: JsxNode, lang: Lang): Node[] {
     }
     case "Tabs": {
       const labels = list(a.labels).map(str);
-      return named(node.children, "Tab").flatMap((tab, i) => [
-        para(strong(labels[i] ?? "")),
-        ...convert(tab.children, lang),
-      ]);
+      return named(node.children, "Tab").flatMap((tab, i) => [para(strong(labels[i] ?? "")), ...convert(tab.children)]);
     }
     case "Prereqs":
       return [
@@ -191,7 +186,7 @@ function component(node: JsxNode, lang: Lang): Node[] {
     case "Shot":
       return md(`![${str(a.alt)}](${withBase(str(a.src))})${a.caption ? `\n\n_${str(a.caption)}_` : ""}`);
     case "Glossary":
-      return md(glossary.map((g) => `- **${g[lang].term}**: ${g[lang].definition}`).join("\n"));
+      return md(glossary.map((g) => `- **${g.term}**: ${g.definition}`).join("\n"));
     case "SchemaExplorer":
       return md(schemaMarkdown());
     // Generated or interactive parts have no text of their own.
@@ -215,7 +210,7 @@ function links(nodes: Node[]): Node[] {
   return nodes;
 }
 
-function convert(nodes: Node[], lang: Lang): Node[] {
+function convert(nodes: Node[]): Node[] {
   return nodes.flatMap((n): Node[] => {
     switch (n.type) {
       case "mdxjsEsm":
@@ -224,13 +219,13 @@ function convert(nodes: Node[], lang: Lang): Node[] {
         return [];
       case "mdxJsxFlowElement":
       case "mdxJsxTextElement":
-        return component(n as unknown as JsxNode, lang);
+        return component(n as unknown as JsxNode);
       case "link":
       case "image":
       case "definition":
         return links([n]);
       default:
-        if ("children" in n) (n as { children: Node[] }).children = convert(n.children as Node[], lang);
+        if ("children" in n) (n as { children: Node[] }).children = convert(n.children as Node[]);
         return [n];
     }
   });
@@ -247,8 +242,8 @@ function unlink(nodes: Node[], hidden: (url: string) => boolean): Node[] {
 }
 
 /** A page's MDX body as Markdown, for the page's language; hidden names links to drop, keeping their text. */
-export function mdxToMarkdown(body: string, lang: Lang, hidden: (url: string) => boolean = () => false): string {
+export function mdxToMarkdown(body: string, hidden: (url: string) => boolean = () => false): string {
   const tree = mdxParser.parse(body) as Root;
-  tree.children = unlink(convert(tree.children, lang), hidden);
+  tree.children = unlink(convert(tree.children), hidden);
   return printer.stringify(tree);
 }

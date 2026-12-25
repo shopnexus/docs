@@ -12,7 +12,7 @@ payment. No refunds: not for deals, not for boosts (ADR-0006). The code lives in
 | Area | Role |
 |---|---|
 | `web/` | The docs site (Astro + MDX). **The source of truth for how the system works**: flows, states, rules, limits, what happens on failure. |
-| `registry/` | `requirements.yaml`, the only list of UC, FR, BR, NFR and ADR IDs, and `trace.json`, written from the server code by `make trace` in the umbrella. |
+| `registry/` | `requirements.yaml`, the only list of UC, FR, BR, NFR and ADR IDs, with its prose in Vietnamese for the thesis; `requirements.en.yaml`, the same prose in English for the site (edit both together); and `trace.json`, written from the server code by `make trace` in the umbrella. |
 | `typst/` | The Vietnamese thesis reports and slides. They follow the site and the registry; they are never the source. |
 | `i18n/` | The glossary every product's wording follows (`i18n/README.md`). |
 | `superpowers/` | Dated specs, plans and reports. History only: they explain why a past decision was made, and the site wins wherever they disagree. |
@@ -29,8 +29,7 @@ work: the server commit and the docs commit land together.
   `agent/` (the console agent), `marketplace/` (the rules as users meet
   them, no internals), `operations/` (stack, cluster, monitoring, tests),
   `requirements/` (generated from the registry).
-- English is the source. Edit `web/src/content/docs/en/…`; the Vietnamese
-  page under `vi/` is translated later, so leave it unless asked.
+- The site is in English only, under `web/src/content/docs/en/…`.
 - Write for a reader who opens one page to change one part. Tell a flow in
   order: who starts it, the steps, the state that changes, who reacts, what
   happens on failure or a race. A flow with three or more steps or states

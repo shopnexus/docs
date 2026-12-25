@@ -1,4 +1,3 @@
-import { navigate } from "astro:transitions/client";
 import type { SearchStrings } from "../../components/search/search-strings";
 import { copyLink } from "../clipboard";
 import { setTheme } from "../theme";
@@ -7,7 +6,6 @@ import { renderHits, renderRecent, type Scope } from "./render";
 import { type Hit, toHits } from "./results";
 
 interface Config {
-  lang: string;
   strings: SearchStrings;
   scopes: Scope[];
 }
@@ -72,14 +70,14 @@ function renderIdle() {
     themeLabel.textContent =
       document.documentElement.dataset.theme === "dark" ? strings.toggleThemeLight : strings.toggleTheme;
   const count = $("[data-search-count]");
-  if (count) count.textContent = strings.langs;
+  if (count) count.textContent = "";
   for (const el of document.querySelectorAll("[data-scope-count]")) el.textContent = "";
   show("idle");
   setActive(options()[0]);
 }
 
 function renderResults(query: string) {
-  const { lang, strings, scopes } = config();
+  const { strings, scopes } = config();
   const visible = scope ? hits.filter((h) => h.section === scope) : hits;
   for (const el of document.querySelectorAll<HTMLElement>("[data-scope-count]")) {
     const id = el.dataset.scopeCount ?? "";
@@ -94,14 +92,14 @@ function renderResults(query: string) {
     return;
   }
   const list = $("[data-search-list]");
-  if (list) list.innerHTML = renderHits(visible, scopes, query, lang, strings);
+  if (list) list.innerHTML = renderHits(visible, scopes, query);
   show("list");
   setActive(options()[0]);
 }
 
 async function run(query: string) {
   const mine = ++token;
-  const { strings, lang } = config();
+  const { strings } = config();
   if (!query.trim()) return renderIdle();
   const slow = setTimeout(() => {
     const status = $("[data-search-status]");
@@ -120,7 +118,7 @@ async function run(query: string) {
   const data = await searchPages(api, query);
   clearTimeout(slow);
   if (mine !== token) return;
-  hits = toHits(data, lang);
+  hits = toHits(data);
   renderResults(query);
 }
 
@@ -161,11 +159,7 @@ function remember() {
 
 async function runAction(action: string, el: HTMLElement) {
   const dialog = $<HTMLDialogElement>("[data-search]");
-  const meta = $("[data-page-meta]")?.dataset;
-  if (action === "lang" && meta?.altUrl) {
-    dialog?.close();
-    await navigate(meta.altUrl);
-  } else if (action === "theme") {
+  if (action === "theme") {
     dialog?.close();
     setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   } else if (action === "copy-link" && (await copyLink())) {

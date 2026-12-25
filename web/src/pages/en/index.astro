@@ -6,20 +6,15 @@ import { HOME_STRINGS, POPULAR, QUICK_CHIPS } from "../../components/home/home-s
 import MobileDrawer from "../../components/layout/mobile-drawer.astro";
 import SiteFooter from "../../components/layout/site-footer.astro";
 import BaseLayout from "../../layouts/base-layout.astro";
-import { getPages, navFor, sortPages } from "../../lib/content";
-import { LANGS, type Lang, SITE_TITLE } from "../../lib/i18n";
+import { getPages, navFor, pathKey, sortPages } from "../../lib/content";
 import { contentEnter } from "../../lib/motion";
 import { toLink } from "../../lib/related";
+import { SITE_TITLE } from "../../lib/site";
 import { INTERNAL_BUILD, TABS } from "../../lib/tabs";
 
-export function getStaticPaths() {
-  return LANGS.map((lang) => ({ params: { lang } }));
-}
-
-const lang = Astro.params.lang as Lang;
-const h = HOME_STRINGS[lang];
-const pages = (await getPages()).filter((p) => p.lang === lang);
-const byPath = new Map(pages.map((p) => [p.url.slice(lang.length + 1), p]));
+const h = HOME_STRINGS;
+const pages = await getPages();
+const byPath = new Map(pages.map((p) => [pathKey(p.url), p]));
 const crumbOf = (path: string) => {
   const page = byPath.get(path);
   return page ? toLink(page).crumb : "";
@@ -27,7 +22,7 @@ const crumbOf = (path: string) => {
 
 const paths = h.paths
   .filter((p) => (INTERNAL_BUILD || !p.internal) && byPath.has(p.href))
-  .map((p) => ({ ...p, url: `/${lang}${p.href}` }));
+  .map((p) => ({ ...p, url: `/en${p.href}` }));
 const popular = POPULAR.flatMap(({ href, icon }) => {
   const page = byPath.get(href);
   return page ? [{ page, icon, crumb: crumbOf(href) }] : [];
@@ -38,13 +33,12 @@ const chips = QUICK_CHIPS.flatMap((href) => {
 });
 const sections = TABS.map((tab) => ({
   tab,
-  links: navFor(pages, lang, tab.id)
+  links: navFor(pages, tab.id)
     .flatMap((g) => g.pages)
     .filter((p) => p.slug !== "")
     .slice(0, 3),
 })).filter((s) => s.links.length > 0);
-const recent = pages
-  .filter((p) => !p.fallback)
+const recent = [...pages]
   .sort((a, b) => b.entry.data.updated.getTime() - a.entry.data.updated.getTime() || sortPages(a, b))
   .slice(0, 5)
   .map((page) => ({ page, crumb: toLink(page).crumb }));
@@ -54,18 +48,17 @@ const footerLinks = [
   glossaryPage && { url: glossaryPage.url, label: h.footerGlossary },
   troubleshooting && { url: troubleshooting.url, label: h.footerTroubleshooting },
 ].filter((l): l is { url: string; label: string } => Boolean(l));
-const altUrl = lang === "en" ? "/vi" : "/en";
 const suggestions = popular.slice(0, 3).map(({ page }) => toLink(page));
 ---
 
-<BaseLayout title={SITE_TITLE} description={h.lead} lang={lang} altUrl={altUrl} suggestions={suggestions}>
+<BaseLayout title={SITE_TITLE} description={h.lead} suggestions={suggestions}>
   <main id="main" transition:name="docs-content" transition:animate={contentEnter}>
-    <HomeHero lang={lang} chips={chips} />
+    <HomeHero chips={chips} />
     <div class="max-w-[1120px] mx-auto px-4 sm:px-8 xl:px-0">
-      <HomeSections lang={lang} paths={paths} popular={popular} sections={sections} />
-      <HomeRecent lang={lang} recent={recent} troubleshootingUrl={troubleshooting?.url} />
+      <HomeSections paths={paths} popular={popular} sections={sections} />
+      <HomeRecent recent={recent} troubleshootingUrl={troubleshooting?.url} />
     </div>
-    <SiteFooter lang={lang} altUrl={altUrl} links={footerLinks} />
+    <SiteFooter links={footerLinks} />
   </main>
-  <MobileDrawer lang={lang} groups={[]} currentUrl={`/${lang}`} altUrl={altUrl} />
+  <MobileDrawer groups={[]} currentUrl="/en" />
 </BaseLayout>

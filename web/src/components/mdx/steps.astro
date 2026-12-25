@@ -1,6 +1,5 @@
 ---
-import { STRINGS } from "../../lib/i18n";
-import { pageLang } from "../../lib/page-lang";
+import { STRINGS } from "../../lib/site";
 
 interface Props {
   /** Show the "x of n steps" bar; ticks are remembered in this browser. */
@@ -8,7 +7,7 @@ interface Props {
 }
 
 const { progress = false } = Astro.props;
-const t = STRINGS[pageLang(Astro)];
+const t = STRINGS;
 ---
 
 <div class="steps" data-steps data-label={t.stepsProgress("{done}", "{total}")} data-mark-label={t.markDone}>

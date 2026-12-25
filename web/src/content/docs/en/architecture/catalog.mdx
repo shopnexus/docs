@@ -32,7 +32,7 @@ Each subcategory suggests specs, such as model, storage, colour and battery for 
 - A name that matches nothing stays the seller's own spec. At most 20 specs in all, each name and value 1 to 50 characters.
 - The listing stores Vietnamese names, so embeddings and search read one language.
 
-Specs are keyed because some names mean different things by category: "Kích thước" is screen size on monitors and dimensions elsewhere.
+Specs are keyed because some names mean different things by category: "Kích thước" (size) is screen size on monitors and dimensions elsewhere.
 
 `POST /v1/category-guesses` guesses a draft's subcategory. It embeds the title and description and picks the nearest subcategory text and keywords. "Khác" is never guessed. With the text model off, the answer is null. Each server process embeds the subcategory texts in the background when it starts, so no request waits for them.
 

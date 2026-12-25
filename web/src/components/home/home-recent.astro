@@ -2,17 +2,16 @@
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
 import type { DocPage } from "../../lib/content";
-import { formatDate, type Lang } from "../../lib/i18n";
+import { formatDate } from "../../lib/site";
 import { HOME_STRINGS } from "./home-strings";
 
 interface Props {
-  lang: Lang;
   recent: { page: DocPage; crumb: string }[];
   troubleshootingUrl?: string;
 }
 
-const { lang, recent, troubleshootingUrl } = Astro.props;
-const h = HOME_STRINGS[lang];
+const { recent, troubleshootingUrl } = Astro.props;
+const h = HOME_STRINGS;
 ---
 
 <section class="pt-14 pb-16 grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
@@ -24,7 +23,7 @@ const h = HOME_STRINGS[lang];
         recent.map(({ page, crumb }, i) => (
           <li class:list={["relative flex gap-3 sm:gap-4", i < recent.length - 1 && "pb-5"]}>
             <span class="w-[52px] sm:w-[68px] shrink-0 pt-0.5 text-[12.5px] text-faint text-right whitespace-nowrap">
-              {formatDate(page.entry.data.updated, lang, true)}
+              {formatDate(page.entry.data.updated, true)}
             </span>
             <span class="relative shrink-0 w-3 flex justify-center" aria-hidden="true">
               <span class:list={["mt-[7px] w-2 h-2 rounded-full ring-4 ring-(--bg-page) z-10", i === 0 ? "bg-brand" : "bg-line-sub"]} />

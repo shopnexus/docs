@@ -14,7 +14,6 @@ import BaseLayout from "./base-layout.astro";
 
 interface Props {
   page: DocPage;
-  altUrl: string;
   headings: MarkdownHeading[];
   groups: NavGroup[];
   prev?: DocPage;
@@ -24,23 +23,19 @@ interface Props {
   markdown: string;
 }
 
-const { page, altUrl, headings, groups, prev, next, related, suggestions, markdown } = Astro.props;
-const { lang, tab, entry, fallback } = page;
+const { page, headings, groups, prev, next, related, suggestions, markdown } = Astro.props;
+const { tab, entry } = page;
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const wide = entry.data.wide;
 const showToc = entry.data.toc && !wide;
 const { crumb } = toLink(page);
-// Fallback pages repeat English content under /vi; only the original is indexed.
-const indexed = !fallback;
 const markdownJson = JSON.stringify(markdown).replace(/</g, "\\u003c");
 ---
 
 <BaseLayout
   title={entry.data.title}
   description={entry.data.description}
-  lang={lang}
   tabId={tab.id}
-  altUrl={altUrl}
   suggestions={suggestions}
 >
   <div class="flex">
@@ -48,7 +43,7 @@ const markdownJson = JSON.stringify(markdown).replace(/</g, "\\u003c");
       !wide && (
         <aside
           class="hidden lg:block w-[272px] shrink-0 sticky top-16 h-[calc(100dvh-64px)] overflow-y-auto no-scrollbar border-r border-line bg-nav"
-          transition:persist={`nav-${lang}-${tab.id}`}
+          transition:persist={`nav-${tab.id}`}
           data-nav-scroll
         >
           <LeftNav groups={groups} currentUrl={page.url} />
@@ -56,23 +51,22 @@ const markdownJson = JSON.stringify(markdown).replace(/</g, "\\u003c");
       )
     }
     <main id="main" class="flex-1 min-w-0" transition:name="docs-content" transition:animate={contentEnter}>
-      {showToc && tocHeadings.length > 1 && <MobileToc lang={lang} headings={tocHeadings} />}
+      {showToc && tocHeadings.length > 1 && <MobileToc headings={tocHeadings} />}
       {
         wide ? (
           <>
             {/* The embedded app is the page: no visible header, only its title and description for screen readers and search. */}
             <div
               class="sr-only"
-              data-pagefind-body={indexed ? "" : undefined}
-              data-pagefind-filter={indexed ? `lang:${lang}` : undefined}
-              data-pagefind-meta={indexed ? `crumb:${crumb}` : undefined}
+              data-pagefind-body
+              data-pagefind-meta={`crumb:${crumb}`}
             >
-              {indexed && <span hidden data-pagefind-filter={`section:${tab.id}`} />}
+              <span hidden data-pagefind-filter={`section:${tab.id}`} />
               <h1 data-pagefind-meta="title">{entry.data.title}</h1>
               <p>{entry.data.description}</p>
             </div>
             <PageNotices page={page} />
-            <div class="fade-up d3" lang={fallback ? "en" : lang} data-doc-body>
+            <div class="fade-up d3" data-doc-body>
               <slot />
             </div>
           </>
@@ -80,22 +74,21 @@ const markdownJson = JSON.stringify(markdown).replace(/</g, "\\u003c");
           <div class="flex gap-12 px-4 sm:px-8 lg:px-12 pt-6 lg:pt-10 pb-24 max-w-[1096px] min-[1680px]:mx-auto">
             <article
               class="w-full max-w-[720px] min-w-0"
-              data-pagefind-body={indexed ? "" : undefined}
-              data-pagefind-filter={indexed ? `lang:${lang}` : undefined}
-              data-pagefind-meta={indexed ? `crumb:${crumb}` : undefined}
+              data-pagefind-body
+              data-pagefind-meta={`crumb:${crumb}`}
             >
-              {indexed && <span hidden data-pagefind-filter={`section:${tab.id}`}></span>}
+              <span hidden data-pagefind-filter={`section:${tab.id}`}></span>
               <PageNotices page={page} />
               <PageHeader page={page} />
-              <div class="prose fade-up d3 mt-8" lang={fallback ? "en" : lang} data-doc-body>
+              <div class="prose fade-up d3 mt-8" data-doc-body>
                 <slot />
               </div>
-              <PageFooter lang={lang} prev={prev} next={next} />
+              <PageFooter prev={prev} next={next} />
             </article>
             {
               showToc && (
-                <aside class="hidden xl:block w-[232px] shrink-0 pt-1" aria-label={lang === "vi" ? "Trên trang này" : "On this page"}>
-                  <Toc lang={lang} headings={tocHeadings} related={related} />
+                <aside class="hidden xl:block w-[232px] shrink-0 pt-1" aria-label="On this page">
+                  <Toc headings={tocHeadings} related={related} />
                 </aside>
               )
             }
@@ -104,6 +97,6 @@ const markdownJson = JSON.stringify(markdown).replace(/</g, "\\u003c");
       }
     </main>
   </div>
-  <MobileDrawer lang={lang} tabId={tab.id} groups={groups} currentUrl={page.url} altUrl={altUrl} />
+  <MobileDrawer tabId={tab.id} groups={groups} currentUrl={page.url} />
   <script type="application/json" data-page-markdown set:html={markdownJson} />
 </BaseLayout>

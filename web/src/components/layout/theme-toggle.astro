@@ -1,15 +1,14 @@
 ---
 import { Icon } from "astro-icon/components";
-import { type Lang, STRINGS } from "../../lib/i18n";
+import { STRINGS } from "../../lib/site";
 
 interface Props {
-  lang: Lang;
   /** "button" cycles System → Light → Dark; "segmented" shows all three. */
   variant?: "button" | "segmented";
 }
 
-const { lang, variant = "button" } = Astro.props;
-const t = STRINGS[lang];
+const { variant = "button" } = Astro.props;
+const t = STRINGS;
 const OPTIONS = [
   { id: "system", icon: "ri:computer-line" },
   { id: "light", icon: "ri:sun-line" },

@@ -121,7 +121,7 @@ flowchart LR
 - The sample is at most the 30 most similar listings, by text or photo, and never the caller's own.
 - The range is the sample's quartiles, rounded to 10,000 đồng, where a sale weighs twice a listing on sale.
 - A sale counts by its sale date, so a listing deleted after it sold still prices.
-- "Giá thị trường" is the range's median with the median days to sale. "Bán nhanh" is the median price and days of the sales that sold at least that fast, shown only when below the market price.
+- "Market price" is the range's median with the median days to sale. "Sell fast" is the median price and days of the sales that sold at least that fast, shown only when below the market price.
 - The 12 most similar listings come with their distance from the draft's commune. One gone since, or of a seller blocked either way, is not listed, but its price counts.
 - `watchers` counts the search watches a listing like this would match (see [Search and discovery](/en/architecture/search-and-discovery)).
 
@@ -166,7 +166,7 @@ It then copies the first 10 photos into the seller's uploads. A photo is fetched
 
 A post refused as `invalid_listing` keeps the import as a draft with the fields to review, its photos kept for 30 days. Any other refusal skips it.
 
-The drafts stay in module chotot, since a listing draft's body is each client's own JSON, which the server cannot write. `GET /v1/me/chotot/drafts` lists them, last saved first, each with `expires_at`, from ShopNexus alone, so the Nháp tab of Tin của bạn shows them beside the listing drafts while Chợ Tốt is down; without a link it lists none. The seller finishes one with `POST /v1/me/chotot/drafts/{list_id}/listing`. `DELETE /v1/me/chotot/drafts/{list_id}` forgets the import, so the listing is `importable` again, and always answers 204; the photos expire on their own. The link's `imported` counts listings only, not drafts.
+The drafts stay in module chotot, since a listing draft's body is each client's own JSON, which the server cannot write. `GET /v1/me/chotot/drafts` lists them, last saved first, each with `expires_at`, from ShopNexus alone, so the Drafts tab of Your listings shows them beside the listing drafts while Chợ Tốt is down; without a link it lists none. The seller finishes one with `POST /v1/me/chotot/drafts/{list_id}/listing`. `DELETE /v1/me/chotot/drafts/{list_id}` forgets the import, so the listing is `importable` again, and always answers 204; the photos expire on their own. The link's `imported` counts listings only, not drafts.
 
 ### Background checks
 

@@ -1,4 +1,3 @@
-import type { SearchStrings } from "../../components/search/search-strings";
 import { withBase } from "../../lib/base";
 import { type Hit, highlight } from "./results";
 
@@ -18,15 +17,13 @@ function item(opts: {
   title: string;
   crumb: string;
   excerpt: string;
-  badge?: string;
   query: string;
   i: number;
 }): string {
-  const badge = opts.badge ? `<span class="chip chip-outline h-5! px-1.5! text-[10.5px]!">${opts.badge}</span>` : "";
   return `<a href="${escapeAttr(withBase(opts.url))}" class="search-item" role="option" data-search-option data-search-result style="--i:${opts.i}">
     <span class="search-item-icon">${icon(opts.iconName)}</span>
     <span class="flex-1 min-w-0">
-      <span class="search-item-title"><span>${highlight(opts.title, opts.query)}</span>${badge}</span>
+      <span class="search-item-title"><span>${highlight(opts.title, opts.query)}</span></span>
       ${opts.crumb ? `<span class="search-item-crumb">${highlight(opts.crumb, opts.query)}</span>` : ""}
       ${opts.excerpt ? `<span class="search-item-excerpt search-excerpt">${opts.excerpt}</span>` : ""}
     </span>
@@ -35,7 +32,7 @@ function item(opts: {
 }
 
 /** Results grouped by section (tab order), each page followed by up to two matching headings. */
-export function renderHits(hits: Hit[], scopes: Scope[], query: string, lang: string, s: SearchStrings): string {
+export function renderHits(hits: Hit[], scopes: Scope[], query: string): string {
   let i = 0;
   // Sections appear in the order of their best-ranked hit.
   const rank = (id: string) => hits.findIndex((h) => h.section === id);
@@ -47,14 +44,12 @@ export function renderHits(hits: Hit[], scopes: Scope[], query: string, lang: st
       if (group.length === 0) return "";
       const rows = group.flatMap((hit) => {
         const glossary = hit.url.includes("/glossary");
-        const badge = hit.contentLang !== lang ? s.englishBadge : undefined;
         const page = item({
           url: hit.url,
           iconName: glossary ? "ri:book-2-line" : "ri:file-text-line",
           title: hit.title,
           crumb: hit.crumb,
           excerpt: hit.excerpt,
-          badge,
           query,
           i: i++,
         });
@@ -65,7 +60,6 @@ export function renderHits(hits: Hit[], scopes: Scope[], query: string, lang: st
             title: sub.title,
             crumb: hit.title,
             excerpt: sub.excerpt,
-            badge,
             query,
             i: i++,
           }),

@@ -2,19 +2,18 @@
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
 import type { DocPage } from "../../lib/content";
-import { type Lang, TYPE_LABEL } from "../../lib/i18n";
+import { TYPE_LABEL } from "../../lib/site";
 import type { Tab } from "../../lib/tabs";
 import { HOME_STRINGS } from "./home-strings";
 
 interface Props {
-  lang: Lang;
   paths: { url: string; img: string; title: string; body: string; cta: string }[];
   popular: { page: DocPage; icon: string; crumb: string }[];
   sections: { tab: Tab; links: DocPage[] }[];
 }
 
-const { lang, paths, popular, sections } = Astro.props;
-const h = HOME_STRINGS[lang];
+const { paths, popular, sections } = Astro.props;
+const h = HOME_STRINGS;
 const cols = paths.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3";
 // Four or more sections read better as a 2×n grid than as a 3-column grid with an orphan.
 const sectionCols = sections.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-2";
@@ -56,10 +55,10 @@ const sectionCols = sections.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols
               <span class="block text-[12.5px] leading-5 text-faint truncate">{crumb}</span>
             </span>
             <span class:list={["chip hidden sm:inline-flex h-6! px-2! text-[12px]!", page.entry.data.type === "tutorial" && "chip-feature"]}>
-              {TYPE_LABEL[page.entry.data.type]?.[lang]}
+              {TYPE_LABEL[page.entry.data.type]}
             </span>
             <span class="hidden sm:block w-14 text-right text-[12.5px] text-faint whitespace-nowrap">
-              {page.entry.data.readingTime} {lang === "vi" ? "phút" : "min"}
+              {page.entry.data.readingTime} min
             </span>
             <Icon name="ri:arrow-right-line" width="16" height="16" class="arrow-nudge text-line-strong group-hover:text-strong" aria-hidden="true" />
           </a>
@@ -79,10 +78,10 @@ const sectionCols = sections.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols
           <div class="flex items-start gap-3">
             <img src={withBase(tab.img)} alt="" width="56" height="56" class="illus w-14 h-14 -ml-2 -my-1 object-contain" loading="lazy" />
             <div>
-              <a href={withBase(`/${lang}/${tab.id}`)} class="text-[16px] font-semibold leading-6 tracking-[-0.01em] hover:text-brand-text">
-                {tab.label[lang]}
+              <a href={withBase(`/en/${tab.id}`)} class="text-[16px] font-semibold leading-6 tracking-[-0.01em] hover:text-brand-text">
+                {tab.label}
               </a>
-              <p class="mt-0.5 text-[13px] leading-5 text-sub min-h-[40px]">{tab.blurb[lang]}</p>
+              <p class="mt-0.5 text-[13px] leading-5 text-sub min-h-[40px]">{tab.blurb}</p>
             </div>
           </div>
           <div class="mt-3 pt-2 border-t border-line">

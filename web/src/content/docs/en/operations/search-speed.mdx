@@ -1,0 +1,174 @@
+---
+title: Measuring search
+description: How to find out why search is slow and prove a change made it faster. What to read first, how to read a query plan, how to compare two builds, and the numbers the current search was measured at.
+group: Operations
+order: 6
+groupOrder: 1
+audience: [developers]
+type: how-to
+readingTime: 7
+updated: 2026-12-25
+related: ["/en/architecture/search-performance", "/en/operations/monitoring", "/en/operations/testing", "/en/architecture/search-and-discovery"]
+---
+
+[Search performance](/en/architecture/search-performance) explains why search is built the way it is. This page is the work around it: finding a slow search, and checking that a fix is one.
+
+The commands use the development stack, namespace `shopnexus-dev`.
+
+## Find the cause
+
+```mermaid title="Search looks slow"
+flowchart TD
+  A[p95 of search is high] --> B[Read p95 from the access lines]
+  B --> C{Still high?}
+  C -- no --> D[The graph's buckets overstate it]
+  C -- yes --> E{More requests<br/>than usual?}
+  E -- yes --> F[See who sends them and<br/>whether queries repeat]
+  E -- no --> G[Open a slow trace]
+  F --> G
+  G --> H{Time in SQL?}
+  H -- yes --> I[Statement stats, then the plan]
+  H -- no --> J[Model, embedding or pool wait]
+```
+
+### 1. Read p95 from the access lines
+
+The duration histogram has a bucket edge at 100 ms and the next at 250 ms. When p95 falls between them, Grafana draws a straight line across the gap and shows a guess. A real p95 near 130 ms was shown as about 200 ms.
+
+The access lines hold exact durations. This prints them for the last 5 minutes of one pod:
+
+```sh
+kubectl -n shopnexus-dev logs <server pod> --since=5m \
+  | jq -R 'fromjson? | select(.msg == "request" and .route == "/v1/search") | .duration_ms' \
+  | jq -s 'sort | {n: length, p50: .[length*0.5|floor], p95: .[length*0.95|floor], p99: .[length*0.99|floor]}'
+```
+
+Use the graph to see when something changed, and the lines to say by how much.
+
+### 2. See who is searching
+
+Search is open to guests, so its traffic is not all people. A crawler that poses as a browser once took search from under 1 to 28 requests a second within a week. It came from more than a thousand addresses, about one request each, so the limit per address never applied. Nearly all of its queries were the full titles of listings, and no address was opened twice.
+
+Signs of such traffic:
+
+- the queries are whole titles, about 12 words long, while people type two or three;
+- queries hardly ever repeat, so the one-minute cache never answers;
+- each address sends one or two requests;
+- there are searches but almost no impressions or clicks.
+
+It found the addresses by following links. Each listing page links to a search for its own title, and each search page links to its categories and sorts, so the site offers far more search pages than it has listings. `robots.txt` asks crawlers to stay out, and this one ignored it.
+
+Queries like these are the most expensive kind, so they raise p95 even when nothing in the code changed.
+
+### 3. Open a trace
+
+Take the `trace_id` of a slow access line and open it in Tempo. Each SQL statement is a span. For a word search nearly all of the time should be in the one search statement. If it is not, look at the model call, the embedding call, or the wait for a database connection.
+
+### 4. Read the statement's statistics
+
+`pg_stat_statements` keeps the time of each statement:
+
+```sql
+SELECT calls, round(mean_exec_time::numeric, 1) AS mean_ms, round(max_exec_time::numeric, 1) AS max_ms,
+       shared_blks_hit / calls AS blocks, substring(query FROM 'ORDER BY [a-z_]+ (?:ASC|DESC)') AS sort
+FROM pg_stat_statements
+WHERE query LIKE '%paradedb.boolean%'
+ORDER BY total_exec_time DESC LIMIT 10;
+```
+
+It leaves out planning, so compare it with the span's time. A gap of 7 to 13 ms on every call means the statement is planned each time.
+
+### 5. Read the plan
+
+Take the statement with its values from a slow search, and run it under `EXPLAIN (ANALYZE, BUFFERS)`. The line that matters is `Exec Method` on the ParadeDB scan:
+
+| Exec method | Meaning | Expected for |
+|---|---|---|
+| `TopKScanExecState` | Keeps only the best K | relevance, newest, the BM25 list |
+| `NormalScanExecState` | Reads and scores every match | price, nearest |
+| `ColumnarExecState` | Reads every match from the columns and checks each row's visibility | none |
+
+A relevance search on `NormalScanExecState` has lost its top-K scan. Remove its conditions one at a time until it comes back; the last one removed is the cause.
+
+Check the lookup of suspended sellers too. It should be an index-only scan of `accounts_suspended` with about three blocks. A sequential scan of the accounts table there means the index is missing or not valid.
+
+To see the plan as the server runs it, set the generic plan first:
+
+```sql
+BEGIN;
+SET LOCAL plan_cache_mode = force_generic_plan;
+PREPARE s (text) AS SELECT …;
+EXPLAIN (ANALYZE, BUFFERS) EXECUTE s ('tủ lạnh mini 90 lít');
+ROLLBACK;
+```
+
+## Prove a change
+
+A change to search has to keep the results and lower the time. Check both on the same data.
+
+1. **Take real queries.** Use a mix of head terms, short phrases and whole listing titles. Titles alone hide what people feel, and head terms alone hide the expensive case.
+2. **Run both versions side by side.** Send each query to the old and the new version in turn, not one version after the other. Other load on the database then falls on both.
+3. **Warm up first.** Discard the first round. A cold index reads from disk and is ten times slower or more.
+4. **Cover every sort.** Relevance, newest, price and nearest use different scans, and a change can help one and hurt another.
+5. **Compare the pages.** Listing IDs and their order must match, first page and later pages. Any difference needs a reason.
+6. **Compare p95, not only the median.** The long queries sit there.
+
+If the change is meant to alter results, run `make search-eval` as well; it scores the ranking against the sample set ([Testing](/en/operations/testing#outside-make-test)). For behaviour under load, use `make loadtest`.
+
+### After the deploy
+
+- Read p50, p95 and p99 from the access lines before and after, at a similar request rate.
+- Check that no request fails.
+- Check that a new index is valid and in use:
+
+```sql
+SELECT indexrelname, indisvalid, idx_scan
+FROM pg_stat_user_indexes JOIN pg_index USING (indexrelid)
+WHERE indexrelname = 'accounts_suspended';
+```
+
+An index built `CONCURRENTLY` that failed stays behind as not valid. Drop it and build it again.
+
+## Reference numbers
+
+Measured on the development data, about 80,000 listings on sale, with the database under its normal traffic. Times are p50 / p95 in milliseconds. Use them to judge scale, not as limits.
+
+### Each optimization alone
+
+One relevance statement over the same queries, by the form of the suspended-seller condition and the kind of plan:
+
+| Suspended sellers | Plan | p50 / p95 |
+|---|---|---|
+| `NOT IN` | made each time | 61.5 / 91.4 |
+| `NOT IN` | generic | 49.3 / 66.8 |
+| array | made each time | 45.1 / 66.5 |
+| array | generic | 38.0 / 48.7 |
+
+### The search before and after
+
+336 searches on each side through the server's own search code, with no page that differed:
+
+| Sort | Before | After | p95 change |
+|---|---|---|---|
+| Relevance | 71.2 / 124.5 | 50.6 / 73.4 | −41% |
+| Newest | 67.9 / 133.1 | 42.0 / 63.1 | −53% |
+| Price, low to high | 68.7 / 119.4 | 63.3 / 110.8 | −7% |
+| Nearest | 70.4 / 149.8 | 65.0 / 136.1 | −9% |
+
+Price and nearest gain only the plan and the index on suspended accounts, since they keep the full scan.
+
+### Requests on the development stack
+
+From the access lines of `GET /v1/search`, with a crawler sending about 26 requests a second:
+
+| | Requests | p50 | p95 | p99 |
+|---|---|---|---|---|
+| Before | 13,943 | 67.8 | 124.9 | 171.2 |
+| After | 8,970 | 39.4 | 82.4 | 140.7 |
+
+## Known limits
+
+- **Typos on long queries.** Typo tolerance takes about a third of a relevance search. Turning it off from about six words would help long titles most, at 29.6 / 42.0 for the statement. It changes a few results, so it needs a `make search-eval` run first.
+- **Histogram buckets.** Edges at 125, 150 and 200 ms would let the graph show p95 where search now sits.
+- **Links to searches.** Fewer links from listing pages to title searches would give crawlers less to follow.
+- **Hybrid search.** Signed-in searches take several times as long as word searches, and none of the numbers above cover them.

@@ -2,20 +2,18 @@
 import riIcons from "@iconify-json/ri/icons.json";
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
-import type { Lang } from "../../lib/i18n";
 import type { PageLink } from "../../lib/related";
 import { TABS } from "../../lib/tabs";
 import { SEARCH_STRINGS } from "./search-strings";
 
 interface Props {
-  lang: Lang;
   suggestions: PageLink[];
 }
 
-const { lang, suggestions } = Astro.props;
-const s = SEARCH_STRINGS[lang];
-const scopes = TABS.map((tab) => ({ id: tab.id, label: tab.label[lang] }));
-const config = JSON.stringify({ lang, strings: s, scopes });
+const { suggestions } = Astro.props;
+const s = SEARCH_STRINGS;
+const scopes = TABS.map((tab) => ({ id: tab.id, label: tab.label }));
+const config = JSON.stringify({ strings: s, scopes });
 // Icons the client script needs when it renders results.
 const CLIENT_ICONS = [
   "ri:file-text-line",
@@ -96,15 +94,11 @@ const clientIcons = CLIENT_ICONS.map((name) => ({
         }
         <p class="search-group">{s.quick}</p>
         <div class="stagger">
-          <button type="button" class="search-item search-item-compact" role="option" data-search-option data-action="lang" style="--i:0">
-            <span class="search-item-icon"><Icon name="ri:translate-2" width="15" height="15" aria-hidden="true" /></span>
-            <span class="flex-1 text-left text-[14.5px] text-body">{s.switchLang}</span>
-          </button>
-          <button type="button" class="search-item search-item-compact" role="option" data-search-option data-action="theme" style="--i:1">
+          <button type="button" class="search-item search-item-compact" role="option" data-search-option data-action="theme" style="--i:0">
             <span class="search-item-icon"><Icon name="ri:contrast-2-line" width="15" height="15" aria-hidden="true" /></span>
             <span class="flex-1 text-left text-[14.5px] text-body" data-theme-action-label>{s.toggleTheme}</span>
           </button>
-          <button type="button" class="search-item search-item-compact" role="option" data-search-option data-action="copy-link" style="--i:2">
+          <button type="button" class="search-item search-item-compact" role="option" data-search-option data-action="copy-link" style="--i:1">
             <span class="search-item-icon"><Icon name="ri:link" width="15" height="15" aria-hidden="true" /></span>
             <span class="flex-1 text-left text-[14.5px] text-body" data-copy-link-label>{s.copyLink}</span>
           </button>
@@ -127,10 +121,10 @@ const clientIcons = CLIENT_ICONS.map((name) => ({
           }
         </div>
         <div class="mt-6 flex gap-2">
-          <a href={withBase(`/${lang}/get-started/glossary`)} class="lift h-9 px-3.5 rounded-[10px] bg-inverse text-on-inverse text-[14px] font-medium flex items-center gap-1.5">
+          <a href={withBase(`/en/get-started/glossary`)} class="lift h-9 px-3.5 rounded-[10px] bg-inverse text-on-inverse text-[14px] font-medium flex items-center gap-1.5">
             <Icon name="ri:book-2-line" width="16" height="16" aria-hidden="true" />{s.browseGlossary}
           </a>
-          <a href={withBase(`/${lang}/get-started/troubleshooting`)} class="lift h-9 px-3.5 rounded-[10px] border border-line-sub bg-raised text-[14px] font-medium flex items-center gap-1.5">
+          <a href={withBase(`/en/get-started/troubleshooting`)} class="lift h-9 px-3.5 rounded-[10px] border border-line-sub bg-raised text-[14px] font-medium flex items-center gap-1.5">
             <Icon name="ri:tools-line" width="16" height="16" aria-hidden="true" />{s.troubleshooting}
           </a>
         </div>
@@ -143,7 +137,7 @@ const clientIcons = CLIENT_ICONS.map((name) => ({
       <span class="flex items-center gap-1.5"><kbd class="kbd">Tab</kbd>{s.scope}</span>
       <span class="flex items-center gap-1.5"><kbd class="kbd">Esc</kbd>{s.close}</span>
       <span class="flex-1"></span>
-      <span class="text-faint" data-search-count>{s.langs}</span>
+      <span class="text-faint" data-search-count></span>
     </div>
   </div>
   <script type="application/json" data-search-config set:html={config.replace(/</g, "\\u003c")} />

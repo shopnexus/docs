@@ -5,7 +5,7 @@ import { pageMarkdown, publicPages } from "../../lib/plain-pages";
 export const getStaticPaths = (async () => {
   const pages = await publicPages();
   return pages.map((page) => ({
-    params: { lang: page.lang, slug: page.url.split("/").slice(2).join("/") },
+    params: { slug: page.url.split("/").slice(2).join("/") },
     props: { page },
   }));
 }) satisfies GetStaticPaths;

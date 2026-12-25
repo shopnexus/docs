@@ -1,0 +1,1097 @@
+# The English text of requirements.yaml, for the docs site; the thesis reads
+# only the Vietnamese one. An ID, its flows and its steps are the same in both
+# files, and the site's build fails when one side lacks a text. Titles, groups
+# and actors carry their `en` in requirements.yaml. `make trace-rename` renames
+# an ID here too.
+
+UC-ACC-01:
+  pre: "The user is not signed in on the device."
+  post: "The device has a session; on the first sign-in there is also a new account, and the app invites the user to fill in their profile (UC-ACC-06)."
+  main:
+    1: "The user verifies a phone number with an OTP code by SMS (Firebase), or picks a Google account, then sends the proof to the system."
+    2: "The system checks the proof and takes the proven phone number or email from it."
+    3: "The system finds the account that holds that number or email and records the use; Google signs in to the account that holds its email."
+    4: "The system creates a session for the device and returns an access token and a refresh token."
+  alt:
+    A1: "Sign-in by email: the system sends a six-digit OTP code to the email, valid for {account.CodeTTL}, with at most {account.MaxAttempts} guesses; the user enters the code. The answer is the same whether or not the email already has an account."
+    A2: "No account holds the number or email: the system creates the account and the sign-in method in one transaction."
+    A3: "The app resends the request with the same key: the system issues new tokens for the session already created and creates no second session."
+    A4: "A suspended account can still sign in; the app opens only the suspension screen, with the reason, the end date, a button to contact support and a button to sign out."
+  exc:
+    E1: "The Firebase proof is invalid or older than {provider/firebase.freshFor}, or the number is not a Vietnamese mobile number"
+    E2: "The Google proof is invalid or older than {provider/google.freshFor}"
+    E3: "A new OTP code is requested less than {account.resend.Window} after the previous one"
+    E4: "More than {account.destinationRules[1].Max} OTP codes in {account.destinationRules[1].Window} for one email, or more than {account.addressRules[0].Max} codes in {account.addressRules[0].Window} from one network address"
+    E5: "The mail service permanently rejects the email address"
+    E6: "Wrong OTP code; the answer says how many guesses are left"
+    E7: "More than {account.MaxAttempts} wrong guesses"
+    E8: "The OTP code has expired, a newer code exists, or the code is one for adding an email to an account"
+    E9: "The account is suspended. Removed: a suspended account can still sign in (A4)."
+    E10: "Another sign-up has just taken the number or email, or the account has just been deleted; the user tries again (try_again)"
+    E11: "The session of the first request has been signed out"
+UC-ACC-02:
+  pre: "Signed in (UC-ACC-01)."
+  post: "A signed-out session can no longer be refreshed; its access token still works until its {account.AccessTTL} run out."
+  main:
+    1: "The user opens the list of signed-in devices, newest first; the current device is marked."
+    2: "The user signs out a device in the list, or signs out the current device."
+    3: "The system revokes that session."
+  alt:
+    A1: "The user signs out all other devices at once."
+    A2: "The last sign-in is more than {account.RecentAuth} old: the user confirms again with an OTP code by SMS, Google, or an OTP code sent to the account's own email; the system moves the session's sign-in time forward and issues a new access token, and the refresh token stays the same."
+    A3: "The access token expires after {account.AccessTTL}: the app refreshes the session; the system replaces the refresh token and issues a new access token."
+    A4: "A suspended account still refreshes its session like any other account; a suspension signs out no device."
+  exc:
+    E1: "The session does not exist or belongs to another account"
+    E2: "Signing out another device when the last sign-in is more than {account.RecentAuth} old"
+    E3: "The proof for confirming again belongs to another account or to no account"
+    E4: "The refresh token is not in the system"
+    E5: "A replaced refresh token is used again or two refreshes race (the system revokes the session), the session is signed out, or the account is deleted"
+    E6: "The session is more than {account.SessionMaxAge} past its sign-in or has been unused for {account.SessionIdleLimit}"
+    E7: "The account is suspended; the system revokes the session. Removed: the session can still be refreshed (A4)."
+UC-ACC-04:
+  pre: "Signed in; the seller already has an account at GHTK or GHN."
+  post: "The seller has a linked carrier account and a saved pickup address, so they can ship COD orders (UC-DEAL-04)."
+  main:
+    1: "The seller opens the shipping setup; the system shows which carriers are linked and which can be linked."
+    2: "The seller picks a carrier and enters their existing account there: GHTK with an email and password, GHN with a token and ShopId."
+    3: "The system checks with the carrier, keeps the token encrypted and replaces the account linked earlier at this carrier. The system does not store the password."
+    4: "The seller picks an address from the address book and a contact phone number as the saved pickup address."
+  alt:
+    A1: "GHN by phone number: GHN texts an OTP code to that number and the seller enters it; GHN creates a new shop or reuses the shop that already has the system as staff, and the system keeps no token."
+    A2: "The seller unlinks a carrier."
+  exc:
+    E1: "The carrier rejects the account: wrong email, password, token or ShopId"
+    E2: "The number is not a mobile number or has no GHN account"
+    E3: "The GHN OTP code is wrong or expired"
+    E4: "Switching to another shop or unlinking while an order is still being delivered through that carrier"
+    E5: "The system has this carrier turned off"
+    E6: "The address does not belong to the seller"
+    E7: "The contact phone number is not a Vietnamese mobile number"
+    E8: "Unlinking a carrier that is not linked"
+UC-ACC-05:
+  pre: "Signed in."
+  post: "The block applies in both directions under BR-ACC-01."
+  main:
+    1: "A user who is harassed, spammed or sees signs of a scam chooses to block that person from the conversation or the seller's page."
+    2: "The system records the block and removes the follows between the two people in both directions."
+    3: "The conversation with that person leaves the blocker's inbox; the listings of each side do not show when the other searches."
+  alt:
+    A1: "That person is already blocked: the system changes nothing."
+    A2: "The user views the list of people they block and unblocks someone; the removed follows do not come back."
+  exc:
+    E1: "Blocking oneself"
+    E2: "Blocking the system account"
+    E3: "The other person has deleted their account"
+    E4: "No such account"
+UC-ACC-06:
+  pre: "Signed in."
+  post: "Others see the new profile everywhere the user appears; while the user is away, all those places say so."
+  main:
+    1: "The user opens their profile: display name, bio, avatar and sign-in methods."
+    2: "The user edits the display name, the bio (at most {account.maxBioRunes} characters, public) or the avatar."
+    3: "The system checks the change, crops the avatar to a square, saves, and tells the other modules."
+  alt:
+    A1: "The user turns on away mode until a day within the next {account.MaxAway}, or turns it off. While the user is away, buyers cannot make an offer, accept a price or request COD on the user's listings; the listings still show in search."
+    A2: "The user removes the avatar."
+  exc:
+    E1: "The name, bio or away end date breaks the rules; the answer names each wrong field"
+    E2: "The avatar cannot be read or is not a photo the user uploaded"
+    E3: "The account is suspended"
+    E4: "Another edit was saved just before (try_again)"
+UC-ACC-07:
+  pre: "Signed in."
+  post: "The address book has at most {account.MaxAddresses} addresses and exactly one default address; the buyer picks a delivery address when requesting COD (UC-DEAL-03), and the seller picks a pickup address (UC-ACC-04)."
+  main:
+    1: "The user opens the address book; the default address comes first, then the newest."
+    2: "The user adds an address: recipient name, Vietnamese mobile number, house number and street, commune, and address type (home, office, other)."
+    3: "The system checks and saves it; the first address becomes the default."
+  alt:
+    A1: "The user edits an address."
+    A2: "The user makes an address the default, while adding it, while editing it or from the list; the old default address stops being the default."
+    A3: "The user deletes an address; if it is the default, the newest one left becomes the default. COD orders already created keep their own copy of the address."
+    A4: "The app resends an add request with the same key: the system returns the address from the first time, even when the book already has all {account.MaxAddresses}."
+  exc:
+    E1: "The details break the rules, for example a wrong phone number or a commune that does not exist; the answer names each wrong field"
+    E2: "The book already has {account.MaxAddresses} addresses"
+    E3: "The address does not belong to the user"
+    E4: "Another change was saved just before the edit (try_again)"
+UC-ACC-08:
+  pre: "Signed in within the last {account.RecentAuth}; the account has no sign-in method of that type yet."
+  post: "The account can sign in with the new method; with a phone number, the user can post listings, open offer threads and open conversations (BR-ACC-03)."
+  main:
+    1: "The user chooses to add a phone number and verifies it with an OTP code by SMS (Firebase), or adds an email with a Google account."
+    2: "The system checks the proof as it does at sign-in."
+    3: "The system adds the method to the account and returns the list of sign-in methods."
+  alt:
+    A1: "Adding an email by code: the system sends an add-email OTP code to that address, with the same quotas as UC-ACC-01 A1; the user enters the code."
+    A2: "The app resends the request with the same key: the system returns the same list as the first time."
+  exc:
+    E1: "The last sign-in is more than {account.RecentAuth} old; the user confirms again (UC-ACC-02 A2)"
+    E2: "The account is suspended"
+    E3: "The account already has a method of this type"
+    E4: "The number or email already belongs to another account; the system does not merge accounts"
+    E5: "The OTP code has expired, a newer code exists, or the code was sent for another account"
+    E6: "Another addition was saved just before (try_again)"
+UC-ACC-09:
+  pre: "Signed in within the last {account.RecentAuth}."
+  post: "Only a nameless record of the account remains, for old COD orders, reviews and messages to point to; the phone number or email can sign up for a new account."
+  main:
+    1: "The user chooses to delete the account and confirms."
+    2: "The system checks that the user has no COD order waiting to be shipped or being delivered, as a buyer or as a seller."
+    3: "The system deletes the account in one transaction: it clears the name, bio and avatar; deletes the sign-in methods, OTP codes, addresses, blocks and follows; and revokes every session."
+    4: "Each module cleans up the user's data: unsold listings, open offer threads, orders waiting to be shipped, carrier accounts, saved listings, notifications, open support tickets and unresolved violation reports. One year later, the recipient's name, phone number and address on past purchases are erased."
+  alt:
+    A1: "A COD request slips in after the check: the deal module cancels that order in step 4."
+  exc:
+    E1: "The last sign-in is more than {account.RecentAuth} old; the user confirms again (UC-ACC-02 A2)"
+    E2: "A COD order is still waiting to be shipped or being delivered"
+    E3: "The account is suspended; nobody escapes a suspension by deleting the account"
+UC-LST-01:
+  pre: "Signed in."
+  post: "The listing is saved as processing; once every photo is processed, the listing goes on sale and starts to appear in search results."
+  main:
+    1: "The seller takes 1–{catalog.MaxPhotos} photos or picks them from the library, or records a short video; the photos and video are uploaded through UC-SHR-01."
+    2: "AI reads the cover photo, or the frames and Vietnamese speech in the video, then writes the title and description; the text appears on the screen as it is written. The system guesses the category from the title and description; the clearest frames of the video become the listing's photos."
+    3: "The seller picks the condition on the scale New/Like new/Used, fills in the category's specs, enters the price, confirms the commune and taps Post."
+    4: "The system checks in order: the account is not suspended, has a phone number and has fewer than {catalog.MaxOnSale} listings (BR-LST-02), then each part of the listing (BR-LST-03). Two posts at the same time cannot pass the cap."
+    5: "The system saves the listing as processing, attaches the photos and normalizes them (UC-SHR-01); when every photo is done, the listing goes on sale."
+  alt:
+    A1: "The read gives no result (the photo cannot be read, the video is shorter than {ai.MinSeconds|s} or longer than {env.AI_FRAMES_MAX_SECONDS|s}, no item is seen, or AI does not answer within {assist.Deadline}): the seller fills in the form themselves; the system still guesses the category from the title and description."
+    A2: "Reading the link of a Chợ Tốt listing into the form. Removed: Chợ Tốt listings come over through UC-LST-04."
+    A3: "The seller views price suggestions: the market price range from at least {assist.MinMarketSample} similar listings, a quick-sale price with the number of days to sell, the {assist.maxSimilar} most similar listings with their distance, and the number of people watching for this kind of item."
+    A4: "The seller saves a draft and comes back later, on this device or another; a draft lasts {catalog.DraftLife} from the last save and keeps the uploaded photos."
+    A5: "The seller posts again from one of their old listings: that listing's photos are copied as new uploads."
+    A6: "The app resends the same post: the system returns the listing from the first time and creates no second listing."
+  exc:
+    E1: "The account is suspended: reading, price suggestions and posting are refused."
+    E2: "There are already {catalog.MaxOnSale} unsold listings: refused, and the answer gives the maximum number of listings."
+    E3: "A photo fails: the listing becomes rejected, with the reason; editing the listing or adding photos puts it back to processing."
+    E4: "The seller has no phone number: reading and posting are refused."
+    E5: "The listing's content breaks the limits"
+    E6: "The seller has used up their AI reads for {assist.ReadWindow} ({assist.VideoCap} videos, {assist.PhotoCap} photos)"
+    E7: "The link is not a listing on Chợ Tốt. Removed together with A2."
+    E8: "A photo or video does not belong to the seller, is not fully uploaded or is already used"
+    E9: "The seller already has {catalog.MaxDrafts} drafts"
+UC-LST-02:
+  pre: "The seller has a listing that is not deleted."
+  post: "The listing has the new content or state; the offer threads on the listing follow that change (UC-DEAL-02 A4)."
+  main:
+    1: "The seller opens one of their listings in Your listings."
+    2: "The seller edits the content, changes the price, hides or shows the listing, marks it as sold or deletes it."
+    3: "The system saves the change. An edited listing with new photos, or a rejected listing that is edited, goes back to processing until the photos are processed; dropped photos are removed from storage (UC-SHR-01)."
+  alt:
+    A1: "The seller changes the price or hides the listing: open prices in the offer threads are withdrawn (UC-DEAL-02 A4)."
+    A2: "The seller removes the sold mark from a listing they marked themselves: the listing goes back on sale and counts toward the listing cap."
+    A3: "The app resends the same edit: the listing is written again with exactly that content, and nothing else changes."
+    A4: "The seller lowers the price by at least {catalog.PriceDropMinPercent}% on a posted listing: for {catalog.PriceDropShownFor} the listing shows the old price struck through; raising the price again ends this."
+  exc:
+    E1: "The listing's state does not allow this action: showing a listing on sale, editing a sold listing, editing, hiding or deleting a listing reserved for an order, removing the sold mark from a listing sold through an order"
+    E2: "The listing is not the seller's or is deleted"
+    E3: "The edited content breaks the limits"
+    E4: "The account is suspended: editing the listing is refused; hiding, showing, marking as sold and deleting still work."
+    E5: "A moderator is hiding the listing: the seller cannot show it again"
+    E6: "Removing the sold mark when there are already {catalog.MaxOnSale} unsold listings"
+    E7: "A newly added photo does not belong to the seller, is not fully uploaded or is already used"
+    E8: "Two edits at the same time: the losing one is told to try again; the photos it attached can still be used next time"
+UC-LST-03:
+  pre: "Signed in; the seller has a listing on sale."
+  post: "The package runs from the moment the payment completes until its days are over; during that time, once every {boost.Every}, including at the start, the listing on sale moves to the top of the lists sorted by newest; the listing card shows a Boosted label. Money paid is not refunded."
+  notes: "Only lists sorted by newest change order: categories and search when sorted newest, the new-listing rows on Home, the new-listing part of For you, and the listings on the seller's profile. The listing card keeps its posted time. A boost sends no notification to watched searches or followers. The console only views a listing's packages and their payments. There are no refunds: not for deals, not for boost packages."
+  main:
+    1: "The seller opens one of their listings on sale and taps Boost; the app shows the packages with their number of days and price (BR-LST-04)."
+    2: "The seller picks a package; the app sends the purchase with an idempotency key."
+    3: "The system checks that the account is not suspended and has a phone number (BR-LST-05)."
+    4: "The system checks that the listing is the seller's and is on sale."
+    5: "The system checks that the listing has no package running or awaiting payment (BR-LST-05)."
+    6: "The system opens a payment for exactly the package price, valid for {payment.ExpireAfter}, then returns the system's own payment page; the page immediately submits a signed form to SePay, and past the deadline it only says that the payment is closed."
+    7: "The seller pays on SePay's page."
+    8: "SePay reports the result to the server (IPN); the system checks the secret key, the payment ID and the amount, then records it as paid (NFR-SEC-02)."
+    9: "SePay sends the seller to the result page; the page reopens the app at the listing just boosted, or the website if the seller paid from the website."
+    10: "The system starts the package, with its days counted from the payment: the listing moves to the top of the newest listings and the seller is notified that the package has started."
+    11: "Every {boost.Every}, the system moves the listing to the top once."
+    12: "When the package's days are over, the package ends and the seller is told."
+  alt:
+    A1: "The app resends the same purchase: the system returns the package and payment from the first time."
+    A2: "The listing has a package of the same type awaiting payment: the system returns that package so the seller can go on paying."
+    A3: "{payment.ExpireAfter} pass without word from SePay: the system asks SePay to cancel the order so it takes no more money, then asks SePay once; if SePay says it is paid, the flow goes on to step 10, otherwise the payment expires and the seller is told."
+    A4: "Money arrives after the payment has expired or failed (on expiry the order is already cancelled at SePay, so this should not happen): the system logs an error and still starts the package as in step 10; if the listing already has another package running or awaiting payment, this package stays still and the error is logged for staff to see."
+    A5: "The listing is not on sale when the money arrives: the package still starts but the listing does not move to the top yet; the bumps are skipped until the listing is on sale again (as in A6)."
+    A6: "A bump is due while the listing is hidden, reserved or not yet sellable: that bump is skipped, and the package gets no extra day."
+    A7: "The seller reaches the result page before the IPN arrives: the system asks SePay; if SePay says it is paid, the system records it as paid; if it is still pending, the IPN or the deadline decides; the result page alone never records a payment as paid."
+    A8: "The seller uses a plan boost from their seller plan instead of paying: after step 5, the shortest boost package runs at once at a price of 0 đồng, with no payment (UC-LST-05 steps 9–11)."
+  exc:
+    E1: "The server does not take payments, so it sells no package"
+    E2: "The package is not in the price list"
+    E3: "The account is suspended"
+    E4: "The seller has no phone number"
+    E5: "The listing is not the seller's or is deleted"
+    E6: "The listing is not on sale (processing, hidden, reserved, sold or rejected)"
+    E7: "The listing has a package running"
+    E8: "The seller cancels on SePay's page: back on the result page, the system asks SePay, sees that the order is cancelled and records the payment as failed; the package does not start and the seller is told."
+    E9: "The IPN has a wrong secret key: the system records nothing and returns 401 to SePay. The IPN matches no payment or has a wrong amount: the system records nothing, logs an error and still returns success so SePay does not send it again."
+    E10: "The listing has a package of another type awaiting payment: refused, and the answer names the waiting package; another package can be bought only once that one is paid or expires"
+UC-LST-05:
+  pre: "Signed in."
+  post: "The seller has one term of {boost.Plans[0].Days|days} of the chosen plan, running from the payment or from the end of the paid term of the same plan; during the term, each plan boost boosts one listing on sale at once for no extra payment. Money paid is not refunded; plan boosts left when the term ends are lost."
+  notes: "Nothing renews by itself: each term is a separate payment, and the seller buys the same plan again to renew. The Basic plan is free and needs no purchase. A boost package paid with a plan boost has no payment, so the console shows it without one. A seller plan does not raise the listing cap or change what buyers see about the seller. There are no refunds: not for a plan term, not for unused plan boosts."
+  main:
+    1: "The seller opens Seller plans; the app shows the free Basic plan in use, and Plus and Shop with their price and number of plan boosts per term (BR-LST-08)."
+    2: "The seller picks Plus or Shop; the app sends the purchase with an idempotency key."
+    3: "The system checks that the account is not suspended and has a phone number (BR-LST-08)."
+    4: "The system checks that the seller has no other plan that is paid and still running or awaiting payment (BR-LST-08)."
+    5: "The system opens a payment for exactly the plan price as in UC-LST-03 step 6 and returns the plan term awaiting payment."
+    6: "The seller pays on SePay's page; SePay reports to the server as in UC-LST-03 steps 7–8 (NFR-SEC-02)."
+    7: "SePay sends the seller to the result page; the page reopens the app at the plan term just bought, or the website if the seller paid from the website."
+    8: "The system starts the term, {boost.Plans[0].Days|days} counted from the payment, with all the plan's boosts."
+    9: "The seller taps Boost on a listing on sale and chooses to use a plan boost; the app sends the boost with an idempotency key."
+    10: "The system checks as in UC-LST-03 steps 3–5, then in one transaction takes one plan boost from the running term that ends soonest and still has some, and records the shortest boost package at a price of 0 đồng (BR-LST-09)."
+    11: "The boost package runs at once: the listing moves to the top of the newest listings, then the flow goes on as in UC-LST-03 steps 11–12."
+    12: "When its days are over, the term ends and the plan boosts left are lost; without a renewal term, the seller goes back to the Basic plan."
+  alt:
+    A1: "The app resends the same purchase: the system returns the plan term from the first time."
+    A2: "The seller has a term of the same plan awaiting payment: the system returns that term so the seller can go on paying."
+    A3: "The seller buys the same plan while a paid term is still running: this is a renewal; in step 8 the new term starts when the last paid term ends, not at the payment."
+    A4: "{payment.ExpireAfter} pass without word from SePay: as in UC-LST-03 A3; without the money, the term expires and does not start."
+    A5: "Money arrives after the payment has expired or failed: the system logs an error and still starts the term as in step 8."
+    A6: "The app resends the same boost: the system returns the boost package from the first time and takes no further plan boost."
+  exc:
+    E1: "The server does not take payments, so it sells no plan"
+    E2: "The plan is not in the price list"
+    E3: "The account is suspended"
+    E4: "The seller has no phone number"
+    E5: "The seller has another plan that is paid and still running: refused; another plan can be bought only once that term ends"
+    E6: "The seller has another plan awaiting payment: refused; another plan can be bought only once that term is paid or expires"
+    E7: "The seller cancels on SePay's page: as in UC-LST-03 E8; the term fails and does not start."
+    E8: "No running term has a plan boost left: refused, and nothing is recorded"
+    E9: "The listing fails the checks of UC-LST-03 steps 3–5: refused with the same error codes as UC-LST-03 E3–E7 and E10; no plan boost is taken."
+UC-LST-04:
+  pre: "Signed in; the seller has a profile on Chợ Tốt."
+  post: "The chosen listings become the seller's listings, with their photos marked as copied; the link is checked every hour."
+  main:
+    1: "The seller asks for a link code; the system issues a code of the form SN-XXXXXX, valid for {chotot.CodeLife}."
+    2: "The seller puts the code in the bio of their Chợ Tốt profile, then sends the address of that profile."
+    3: "The system reads the Chợ Tốt profile; if it finds the code in the bio, it saves the link, uses up the code and starts the hourly check."
+    4: "The seller views their listings on sale on Chợ Tốt, each with its status on ShopNexus, and the number of places left under the cap of {catalog.MaxOnSale} listings, then picks 1–{chotot.maxConfirms} listings."
+    5: "For each listing, the system checks the right to post and the listing cap (BR-LST-02), reads the listing and fills in the form as in UC-LST-01 A2, copies the photos, takes the commune of the default address (or of the newest listing), then posts it as in UC-LST-01 steps 4–5."
+  alt:
+    A1: "A listing breaks the limits (BR-LST-03): it is kept as a draft for {chotot.DraftLife} with the fields to review, in the Drafts section of Your listings next to the other drafts; the seller fills in the rest and posts it."
+    A2: "The profile is already linked to another account: the link moves to this account; the listings already brought over by the other account stay and stop following Chợ Tốt."
+    A3: "At each check: when following changes is on, a listing whose price changes on Chợ Tốt changes price too, and a listing that Chợ Tốt reports as removed is hidden; when bringing over new listings automatically is on, newly posted listings are brought over within the places left and the seller is told."
+    A4: "A listing brought over is sold on ShopNexus: when the reminder to hide listings is on, the system reminds the seller to hide the listing on Chợ Tốt."
+    A5: "The app resends the same selection: each listing is returned as it stands, and none is brought over twice."
+    A6: "The seller changes the settings or removes the link; the listings already brought over stay."
+    A7: "The seller deletes a draft brought over from Chợ Tốt: the system forgets that the listing was brought over, so it can be picked again in step 4; the draft's photos expire by themselves."
+  exc:
+    E1: "The address is not a Chợ Tốt profile"
+    E2: "No code has been requested or the code has expired"
+    E3: "Chợ Tốt has no such profile"
+    E4: "Chợ Tốt does not answer"
+    E5: "The bio does not contain the code: the answer gives the name and avatar of the profile that was read"
+    E6: "No Chợ Tốt profile is linked"
+    E7: "The listing belongs to another profile, is removed, or has no item or photos, Chợ Tốt does not answer, or the seller is not allowed to post: that listing is skipped, with the reason."
+    E8: "No listing is waiting as a draft"
+    E9: "The profile is linked to a suspended account: it does not move to this account."
+UC-DSC-01:
+  pre: "Searching with words needs no sign-in; searching by photo and the search history do."
+  post: "The user gets a page of listings on sale and condition chips they can turn off. A signed-in user has the query in their history. No business data changes."
+  notes: "Filters, position and their errors are as in UC-DSC-02. Search only reads the query and does nothing on the user's behalf (BR-DSC-01)."
+  main:
+    1: "A signed-in user types what they need in a sentence."
+    2: "The system uses the reading of the query saved within {discovery.CacheTTL}, or asks the language model once; the model turns the query into preferred conditions: phrases, category, price, condition, place of sale, near me, new listings, open to offers. A condition that matches no real data (category, province, commune) is dropped."
+    3: "The system searches the listings on sale in several ways (matching words, by the meaning of the query, by the look of the item as the model describes it), then merges the rankings; the original query is always one of the search phrases."
+    4: "The system returns a page of listings and the chips, then records the query in the user's history (it keeps the latest {discovery.MaxHistory} queries)."
+    5: "The user turns off a chip; the system searches again with the saved reading and does not ask the model again."
+  alt:
+    A1: "The model fails, takes longer than {discovery.ModelTimeout}, or the user has used all {discovery.ModelCallsPerDay} query readings of the day: the system searches with the words of the original query, with no chips; the following pages also search with the original query."
+    A2: "No listing matches: the system returns an empty page with the chips, so the user can loosen the conditions."
+    A3: "The user already watches this query: the results carry that watch (UC-DSC-06)."
+    A4: "A guest types a query: the system searches with the words of the original query and does not ask the model; the first page carries preview chips, which are not applied, when that query was read within {discovery.CacheTTL}. No history is recorded."
+    A5: "A signed-in user picks a photo they just uploaded: the system finds listings whose photos look like the item, with no chips and no history."
+    A6: "The user opens the search history: the system shows the latest {discovery.MaxHistory} queries; the user deletes one query or all of them."
+  exc:
+    E1: "Searching by photo while signed out"
+    E2: "A photo sent together with a query or a source listing"
+    E3: "The photo is not a pending photo of the user's own"
+    E4: "The photo cannot be read for the search"
+    E5: "A guest searches with words too often ({discovery.guestSearch.Address.PerSecond} searches a second, in bursts of up to {discovery.guestSearch.Address.Burst})"
+UC-DSC-02:
+  pre: "No sign-in needed; hiding a listing from the results needs sign-in."
+  post: "The user gets a page of listings on sale that match the filters. No business data changes."
+  notes: "The searcher's position is neither stored nor logged; a listing's position is a blurred point or the centre of its commune (NFR-PRIV-01)."
+  main:
+    1: "The user picks a category, or opens the search page without a query."
+    2: "The user sets filters (province, price, condition, only listings open to offers, seller, distance around a position) and a sort: newest, nearest, price ascending or price descending."
+    3: "The system returns the listings on sale that match the filters in the chosen order, page by page, up to {catalog.MaxResults} listings; with a position each listing shows its distance, and a signed-in user sees which listings they have saved."
+  alt:
+    A1: "From a listing, the user views similar listings: the system searches by the source listing's title, subcategory, a price range of ±{catalog.SimilarPriceBand|%} and how alike the text and photos are; it leaves out the source listing and the viewer's own listings."
+    A2: "A signed-in user hides another person's listing from their results: the listing no longer shows in search, on Home, in the seller's profile or in the sweeps of watched searches; showing it again brings it back. The system keeps the latest {discovery.MaxHidden} hidden listings."
+    A3: "Filtering by one seller (the seller's page on the website): the search records no history and carries no watch."
+  exc:
+    E1: "Sorting by nearest or setting a radius without a position"
+    E2: "Invalid coordinates or commune"
+    E3: "The province code does not exist"
+    E4: "The lowest price is greater than the highest price"
+    E5: "The source listing does not exist or is no longer public"
+    E6: "Hiding one's own listing"
+    E7: "Hiding a listing that does not exist or is deleted"
+UC-DSC-03:
+  pre: "Signed in."
+  post: "The listing is saved with its price at the time and an alert price; the buyer is told each time the price drops to a new low below the alert price."
+  notes: "Price-drop notifications go through the Notifications module; when the buyer turns off push for price drops, the notification is still recorded. Watching a search is UC-DSC-06."
+  main:
+    1: "The buyer saves another person's listing that is on sale or reserved; the system records the price at that time. Saving it again changes nothing."
+    2: "The buyer sets the price they want to be alerted at, or keeps the default, the price when saved; setting an alert price on a listing not yet saved makes the system save it first."
+    3: "When a listing is published or edited, the system compares the current price of the listing on sale with the alert price of each save; when the price is below the alert price and lower than at the last alert, the system tells the buyer."
+    4: "The buyer views their saved listings: those still available first, then those sold, hidden or deleted; a hidden or deleted listing shows only its status."
+  alt:
+    A1: "Moved to UC-DSC-06 (steps 1, 2 and A1)."
+    A2: "Moved to UC-DSC-06 (step 3 and A2)."
+    A3: "Moved to UC-DSC-06 (step 5)."
+    A4: "Moved to UC-DSC-06 A3."
+    A5: "The buyer unsaves the listing, or removes the alert price: the listing then stays saved and alerts by the price when saved. Unwatching a search is moved to UC-DSC-06 A4."
+  exc:
+    E1: "The buyer's own listing"
+    E2: "The listing is no longer on sale or reserved"
+    E3: "The listing does not exist"
+    E4: "{discovery.MaxSaved} listings are already saved"
+    E5: "Moved to UC-DSC-06 E1."
+    E6: "Moved to UC-DSC-06 E2."
+    E7: "Moved to UC-DSC-06 E3."
+    E8: "Moved to UC-DSC-06 E4."
+    E9: "Moved to UC-DSC-06 E5."
+    E10: "Moved to UC-DSC-06 E6."
+    E11: "The listing is unsaved while the alert price is being set"
+UC-DSC-04:
+  pre: "No sign-in needed; following needs sign-in."
+  post: "The viewer sees the seller's profile. Followers are told when the seller publishes a new listing."
+  notes: "Blocking a person deletes the follows between the two in both directions; unblocking does not restore them."
+  main:
+    1: "The user opens a seller's profile from a listing, a conversation or a review."
+    2: "The system shows the name, avatar, bio, join date, last activity, rating as a seller and as a buyer, number of listings sold and on sale, number of followers, whether there is a phone number, usual reply time and away dates."
+    3: "The system shows the first page of public listings (on sale, reserved) and two review tabs, As a seller and As a buyer; the user loads more page by page."
+    4: "A signed-in viewer who is not the seller sees whether they follow or block the seller, and their conversation with the seller if there is one."
+  alt:
+    A1: "The viewer is signed in: listings they hid from their results do not show, and saved listings are marked; with a position each listing shows its distance."
+    A2: "The viewer follows the seller: when the seller publishes a new listing, the system tells the follower. Following again changes nothing; unfollowing stops the notifications."
+    A3: "The user opens the list of people they follow and picks one."
+  exc:
+    E1: "The account does not exist or is deleted"
+    E2: "The viewer's account is suspended, so they cannot follow"
+    E3: "One of the two has blocked the other"
+    E4: "The viewer already follows {account.MaxFollows} accounts"
+    E5: "Following oneself"
+    E6: "The seller has just deleted their account"
+UC-DSC-05:
+  pre: "No sign-in needed."
+  post: "The user sees the category tree and the groups of suggested listings. No business data changes."
+  notes: "For you and Recently viewed also leave out the viewer's own listings."
+  main:
+    1: "The user opens Home."
+    2: "The system shows the category tree and the Around you group: listings on sale within a radius of the position ({discovery.nearRadiusKm} km by default), ranked by closeness and freshness; the user loads more page by page."
+    3: "The system shows For you: {platform/page.DefaultLimit} listings that alternate between up to {discovery.MaxForYouBoosts} subcategories the user cares about (saved listings, past queries, listings opened within {discovery.ForYouDays|days}) and the newest listings."
+    4: "The system shows Recently viewed: up to {discovery.MaxViewed} of the newest listings in the subcategory the user opened most on their latest day of viewing, without the listings already opened."
+  alt:
+    A1: "There is no position: the Around you group is empty and the app asks for the position."
+    A2: "A guest or an account with no signals yet: For you is the newest listings."
+    A3: "A guest, no listing opened within {discovery.ForYouDays|days}, or no listing left to show in the subcategory: there is no Recently viewed group."
+  exc:
+    E1: "Setting a radius without a position"
+    E2: "Invalid coordinates or commune"
+UC-DSC-06:
+  pre: "Signed in."
+  post: "The query is watched with its filters and one commune; the buyer sees the number of new matching listings and is told of new ones, unless they turned alerts off."
+  notes: "A watch keeps only the commune, not the coordinates (NFR-PRIV-01). The sweep survives failures (NFR-DUR-01) and considers only listings on sale (BR-DSC-02). Notifications of new matches go through the Notifications module and follow the alert switch of each watch."
+  main:
+    1: "The buyer watches a query with filters (category, price range, condition, only listings open to offers) and a place, with an optional radius."
+    2: "The system turns the coordinates into the nearest commune and does not keep them, records the phrases the model read so that the sweep does not call the model, then saves the watch and schedules the first sweep."
+    3: "Every {discovery.SweepEvery} the system sweeps the listings published for the first time, keeps those that match the filters, the place and every word of one phrase, and drops the buyer's own listings, hidden listings and listings of people with a block either way; when any match, it adds to the number of new listings and tells the buyer."
+    4: "The buyer views their watched searches, newest first, each with its number of new listings."
+    5: "The buyer opens a watched search: the system runs the query again with the saved filters and place; the first page resets the number of new listings to 0."
+  alt:
+    A1: "The buyer already watches this query (ignoring case and diacritics): the existing watch keeps its ID and takes the new filters and place, and its number of new listings goes back to 0."
+    A2: "A sweep reads a full {discovery.SweepBatch} listings: the system sweeps again at once, without waiting {discovery.SweepEvery}."
+    A3: "The buyer turns off alerts for a watched search: the system still counts new listings but does not tell the buyer; turning alerts back on restores them."
+    A4: "The buyer unwatches: the system stops sweeping; watching that query again is a new watch."
+  exc:
+    E1: "{discovery.MaxWatches} queries are already watched"
+    E2: "The lowest price is greater than the highest price"
+    E3: "Setting a radius without a place"
+    E4: "The place is invalid or outside Vietnam (no commune within {catalog.MaxGPSKm} km of the coordinates)"
+    E5: "The watched search does not exist or belongs to someone else, when opening it or turning its alerts off or on"
+    E6: "Opening a watched search together with another query or filter"
+    E7: "Opening a watched search while signed out"
+UC-DEAL-01:
+  pre: "Signed in."
+  post: "The two people share one conversation; every offer thread and every order between them shows in that conversation."
+  main:
+    1: "The user opens a conversation from another person's listing and writes the first message."
+    2: "The system opens the conversation between the two, or reuses the existing one, then sends the first message."
+    3: "The two sides send text and photos, and can quote an earlier message; each move on a price and each step of an order shows as a system message."
+    4: "The other side receives the message at once and gets a push notification (UC-SHR-03); when they read it, the system records it as read and the sender sees that it was seen."
+  alt:
+    A1: "The message has photos: it is processing and only the sender sees it; when the photos are processed the message is sent, and when a photo is broken the message fails to send."
+    A2: "The app resends the same request: only one message is sent."
+    A3: "The user archives the conversation, ignores it or marks it unread. A new message brings an archived conversation back to the inbox; when the person who ignored it writes in it, it is no longer ignored. The other side is not told."
+    A4: "The user searches the inbox by a person's name, a listing title or words in a message."
+    A5: "The seller inserts a saved quick reply into the message box."
+    A6: "A message shows signs of a scam: the app shows a scam warning in the conversation; the user can dismiss the warning (FR-TRS-04)."
+  exc:
+    E1: "One of the two has blocked the other: the conversation cannot be opened and messages cannot be sent."
+    E2: "The person opening the conversation has no phone number"
+    E3: "The account is suspended; the user can still write in a support ticket."
+    E4: "The user's own listing"
+    E5: "The listing is no longer on sale"
+    E6: "The other side has deleted their account"
+    E7: "The message breaks the rules: it is empty, has more than {chat.MaxText} characters or more than {chat.MaxPhotos} photos, attaches the listing of someone outside the conversation, or quotes an invalid message."
+    E8: "The photo is not the sender's, is not fully uploaded or is already used: the message is not sent."
+UC-DEAL-02:
+  pre: "Signed in; the listing is on sale."
+  post: "The accepted price becomes a COD order that waits for the seller to ship (UC-DEAL-03)."
+  main:
+    1: "The buyer opens an offer thread on the listing; the system opens or reuses the conversation between the two."
+    2: "The buyer makes an offer under BR-DEAL-03, with a delivery address from their address book."
+    3: "The seller counters or declines; the buyer offers less than the counter-offer or declines; the side that named a price can withdraw it. The two sides repeat this until one accepts a price."
+    4: "The seller accepts the exact price the buyer offered: the system opens a pending COD order at that price, delivered to the address the buyer chose; the buyer takes a counter-offer by requesting COD at that price (UC-DEAL-03)."
+  alt:
+    A1: "The buyer already has an offer thread on the listing: the system reopens that thread."
+    A2: "The buyer buys at once at the listed price or at the seller's counter-offer, without making an offer: requesting COD at that price agrees the price right away (UC-DEAL-03)."
+    A3: "Nobody answers an open price for more than {deal.OrderWaits.Offer}: the system withdraws that price and the offer thread returns to step 2."
+    A4: "The seller changes the listed price, turns offers off or hides the listing: the open price is withdrawn."
+  exc:
+    E1: "The account is suspended: the user cannot open an offer thread, make an offer or accept a price; they can still decline and withdraw a price."
+    E2: "The buyer has no phone number"
+    E3: "The buyer's own listing"
+    E4: "One of the two has blocked the other"
+    E5: "The listing is no longer on sale, when opening an offer thread, making an offer or accepting a price"
+    E6: "The offer breaks the price step or is outside the allowed range"
+    E7: "The price changed just before it was accepted"
+    E8: "The other side has just made a move first"
+    E9: "It is not the user's turn, the listing has offers off, or the status does not allow this move"
+    E10: "The seller is away: the buyer cannot make an offer; the seller can still make their moves."
+    E11: "The delivery address does not belong to the buyer"
+    E12: "The buyer already has {deal.MaxOpenOrders} open orders or offers"
+UC-DEAL-03:
+  pre: "The offer thread has no open order; the buyer buys at the listed price or at the seller's counter-offer."
+  post: "There is a pending order that keeps a copy of the recipient's address; the listing stays on sale."
+  main:
+    1: "The buyer chooses Buy now or requests COD at the price they see (the seller's counter-offer or the listed price) and picks an address from their address book."
+    2: "The system agrees the price, creates a pending order at that price, saves a copy of the address and starts counting the seller's time to ship."
+    3: "The seller sees the request in the conversation, gets a notification and goes on to UC-DEAL-04."
+  alt:
+    A1: "Several buyers request COD on one listing: each has their own order; an agreed price does not reserve the item."
+  exc:
+    E1: "The account is suspended"
+    E2: "The address does not belong to the buyer"
+    E3: "The buyer has reached the limit of open COD orders"
+    E4: "The listing is no longer on sale"
+    E5: "The offer thread is sold or already has an open order, or the seller makes the request themselves"
+    E6: "The price the buyer sees is no longer the selling price"
+    E7: "The seller is away: COD cannot be requested yet; existing orders go on."
+UC-DEAL-04:
+  pre: "There is a pending order; the seller has linked a GHTK or GHN account (UC-ACC-04)."
+  post: "The order is shipped and the waybill waits for the carrier's pickup; the listing is reserved for this order; the other pending orders on the listing are cancelled."
+  main:
+    1: "The seller picks a linked carrier, the service, the weight, how the parcel is handed to the shipper and the pickup place: a pickup point on the carrier account, one of their addresses or the saved pickup address. The app shows the shipping fee the carrier quotes."
+    2: "The system checks the order and the listing, then reserves the listing for the order."
+    3: "The system creates the waybill on the seller's carrier account, with the item price collected on delivery and the recipient paying the shipping fee; the ShopNexus order ID is the reference at the carrier."
+    4: "The order becomes shipped; the other pending orders on the listing are cancelled automatically with the reason \"shipped to someone else\"."
+    5: "The system starts counting the carrier's time to pick up and tracks the waybill status."
+  alt:
+    A1: "The app resends the same request: the system returns the first result and creates no other waybill, even when the saved pickup address has just been deleted."
+    A2: "The carrier reports a hand-entered waybill as delivered: the system schedules the order to complete on its own."
+    A3: "The seller corrects a hand-entered waybill code while the parcel is not yet delivered."
+  exc:
+    E1: "The waybill code does not belong to the seller's carrier account"
+    E2: "The system does not have that carrier enabled; the listing is released"
+    E3: "The seller has not linked the carrier, must link it again, or has just unlinked it or changed shop while the waybill was being created; the listing is released"
+    E4: "The carrier does not know the recipient's address or the pickup place; the listing is released"
+    E5: "The listing is no longer on sale"
+    E6: "The waybill breaks the rules: a carrier other than GHTK/GHN, or an invalid service, weight or pickup place"
+    E7: "The order is cancelled at the same time: the listing is released and the waybill just created is cancelled at the carrier"
+    E8: "The order is no longer pending or the caller is the buyer"
+    E9: "The seller chooses the saved pickup address but has not saved one"
+    E10: "The carrier rejects the waybill, for example for a wrong phone number; the app shows the carrier's reason and the listing is released"
+UC-DEAL-05:
+  pre: "UC-DEAL-04 is complete: the order is shipped and the waybill is on the seller's GHTK/GHN account."
+  post: "Accepted: the order is completed, and the listing and the offer thread are sold. Refused: the order is failed, the listing goes back on sale, the offer thread goes back to negotiating, and the buyer's number of failed orders goes up (UC-TRS-04). In these two cases the two sides can review each other (UC-TRS-01). Parcel lost: the order is failed because of the carrier, counts against neither side and takes no review; the listing is hidden and the offer thread goes back to negotiating."
+  main:
+    1: "The carrier picks up the parcel and reports each step to the system; the system also asks the carrier every {env.CARRIER_POLL_EVERY}. The order screen shows the steps and the shipping fee, and both sides get notifications."
+    2: "The shipper brings the parcel to the buyer's door."
+    3: "The buyer inspects the item, accepts it and pays the shipper the item price and the shipping fee."
+    4: "The carrier reports the parcel delivered; the buyer taps Item received; the system completes the order, marks the listing sold and closes the offer thread."
+  alt:
+    A1: "The carrier reports a step twice, or reports an older step: the system records only the first report, and the order does not change status twice."
+    A2: "The buyer taps Item received before the carrier reports: the order completes at once."
+    A3: "The buyer has not received the item while the order is being delivered, or within {support.ReportWindow} after the system completes the order on its own: the buyer sends an Item not received ticket (UC-MOD-09)."
+    A4: "The carrier reports the parcel delivered but the buyer does not tap: after {deal.OrderWaits.Complete} the system completes the order on its own."
+  exc:
+    E1: "The carrier has not picked up the parcel after {deal.OrderWaits.Pickup}: the order is cancelled, and so is the waybill on the carrier account (UC-DEAL-06 A2)."
+    E2: "The buyer does not like the item: the buyer refuses it and pays nothing; the carrier returns the parcel, the order is failed, and the carrier charges the fee for both ways to the seller's account."
+    E3: "The order is no longer shipped or the caller is the seller"
+    E4: "The carrier loses the parcel after pickup, or no longer knows the waybill {deal.TransitWait} after pickup: the order is failed and the waybill is recorded as lost. The order does not count in the buyer's failed orders and takes no review. The listing is hidden because the seller no longer has the item; the seller shows it again when they have one. The seller is told to claim compensation from the carrier on their own carrier account; the buyer is told they pay nothing."
+UC-DEAL-06:
+  pre: "There is a pending order."
+  post: "The order is cancelled, with the side that cancelled and the reason recorded; the agreed price is dropped and the offer thread goes back to negotiating; the listing is on sale."
+  main:
+    1: "The buyer or the seller chooses to cancel the order, even while their account is suspended."
+    2: "The system cancels the order and records the side that cancelled and the reason."
+    3: "The agreed price is dropped and the offer thread goes back to negotiating."
+  alt:
+    A1: "The seller does not ship within {deal.OrderWaits.Seller}: the system cancels the order on its own."
+    A2: "The carrier has not picked up the parcel {deal.OrderWaits.Pickup} after the seller shipped: the system asks the carrier again; if the parcel is still not picked up, the system cancels the order, puts the listing back on sale and cancels the waybill on the carrier account."
+    A3: "The seller ships to another buyer, or the listing is hidden, sold outside the app or deleted: the pending orders on the listing are cancelled automatically."
+  exc:
+    E1: "The order is already shipped, or is no longer the open order of the offer thread"
+UC-TRS-01:
+  pre: "Signed in; the user is the buyer or the seller of an order that is completed, or failed for a reason other than the carrier losing the parcel."
+  post: "The review is saved and shows when the other side has also reviewed or {trust.BlindWindow} after the order closes; the person reviewed can reply once."
+  main:
+    1: "The user picks 1–{trust.MaxStars} stars, writes a few lines, picks tags for the other side's role and adds up to {trust.MaxPhotos} photos."
+    2: "The system checks that the user is a side of the order and that the order is completed or failed, and not because the carrier lost the parcel."
+    3: "The system saves the review. The review shows at once if the other side has already reviewed, and then both show together; otherwise it stays hidden until {trust.BlindWindow} after the order closes."
+    4: "Once the review shows, the person reviewed replies once; the review is then locked."
+  alt:
+    A1: "While the review is hidden and no more than {trust.EditWindow} have passed since it was first sent, the writer edits it, or deletes it and posts it again."
+    A2: "The app resends the same review, deletion or reply that is already saved: the system returns the existing result."
+  exc:
+    E1: "The account is suspended"
+    E2: "The stars, text, tags or reply break the rules"
+    E3: "The photo is not one the user uploaded"
+    E4: "The user is not a side of the order"
+    E5: "The order is not yet completed or failed, or it failed because the carrier lost the parcel (UC-DEAL-05 E4)"
+    E6: "Editing or deleting when the review already shows or more than {trust.EditWindow} have passed since it was first sent"
+    E7: "Editing or deleting after the person reviewed has replied"
+    E8: "Deleting when there is no review"
+    E9: "Two writes to one review at the same time: the later one gets try_again and reads it again"
+    E10: "The review is still hidden"
+    E11: "The review already has a reply"
+    E12: "The person replying is not the person reviewed, or the review is deleted"
+UC-TRS-04:
+  pre: "Signed in."
+  post: "The user sees their reputation figures and how much of their limits they have used."
+  main:
+    1: "The user opens the Your reputation screen."
+    2: "The system reads the average stars as a seller and as a buyer, the number of items sold, the join date, the number of followers, the rate of replies within {chat.ReplyWindow}, and the number of COD orders and of failed orders as a buyer within {deal.BuyerPeriod}, not counting orders whose parcel the carrier lost."
+    3: "The system reads the limits shared by every account and how much is used: {catalog.MaxOnSale} listings on sale, {deal.MaxOpenOrders} open COD orders as a buyer."
+    4: "The app shows the figures and the limits."
+  alt:
+    A1: "There is no visible review in a role: there are no average stars, and the number of reviews is 0."
+    A2: "Fewer than {chat.MinReplyCount} conversations count within {chat.ReplyPeriod}: the reply rate does not show."
+    A3: "The user has linked their Chợ Tốt page and shows its reputation: the system also reads the average stars, number of reviews, number sold and join year on Chợ Tốt; if it is not linked, the app invites the user to link it."
+UC-TRS-05:
+  pre: "Signed in; the review is visible."
+  post: "The review has one more helpful mark, from the user."
+  main:
+    1: "The user reads a person's reviews (UC-DSC-04) and chooses Helpful."
+    2: "The system records the helpful mark; choosing it again does not add another."
+    3: "The app shows the number of helpful marks and the user's own mark."
+  alt:
+    A1: "The user removes the mark: the number goes down; removing it when there is no mark changes nothing."
+  exc:
+    E1: "The account is suspended"
+    E2: "The review is still hidden, is deleted or does not exist"
+    E3: "The user is the writer or the person reviewed"
+UC-MOD-01:
+  pre: "Signed in."
+  post: "The user has one open report about the listing or account; the report joins the report case of the reported account (UC-MOD-02)."
+  main:
+    1: "The user chooses to report a listing or an account."
+    2: "The user picks a reason (prohibited item, counterfeit, scam, other) and an optional short note of up to {trust.MaxNote} characters."
+    3: "The system records the report against the reported account; for a report about a listing, the reported account is the listing's seller."
+    4: "The user views their reports, each open, handled or withdrawn."
+  alt:
+    A1: "A report about an account can include the reporter's conversation with that account, even after a block, for staff to read."
+    A2: "The user already has an open report about the same target: the system replaces the reason, the note and the conversation, and opens no new report."
+    A3: "The user withdraws the report; it is kept as withdrawn, and the next report opens a new one."
+    A4: "A listing that is hidden, reserved, sold or rejected can still be reported."
+  exc:
+    E1: "The account is suspended"
+    E2: "Reporting oneself or one's own listing"
+    E3: "The report breaks the rules: not exactly one target, an unknown reason, a note that is too long or a conversation that is not between the two people"
+    E4: "The listing is deleted or does not exist"
+    E5: "The reported account is the ShopNexus system account"
+    E6: "The report to withdraw is not the user's or does not exist"
+UC-MOD-02:
+  pre: "There is at least one report on an account that has not been withdrawn; the moderator is signed in to the console (UC-MOD-10)."
+  post: "The case is closed as no violation or as resolved; each action has an audit log entry (UC-SHR-02)."
+  notes: "There are no automatic penalties; a staff member always makes the suspension or hides the listing."
+  main:
+    1: "The moderator opens the list of open cases; each case gathers every report on one account that is neither withdrawn nor resolved, and the case with the newest report comes first."
+    2: "The moderator opens a case: the account and its suspension history, the reported listings (the most reported first), and the reports with their notes and the conversations the reporters attached."
+    3: "The moderator acts on the account: hides the listings that break the rules, or suspends the account with a reason, and an end date if the suspension is only temporary."
+    4: "The moderator closes the case as resolved; the reports in the case are marked resolved, and the next report on the account opens a new case."
+  alt:
+    A1: "No violation: the moderator closes the case as no violation, with no action on the account."
+    A2: "The moderator reopens a closed case; its reports go back to the open case, except a report whose reporter has since reported the same target again."
+    A3: "The moderator unhides a listing or lifts a suspension; a suspension with an end date ends by itself on that date. The seller cannot show a listing that staff have hidden."
+    A4: "The close action is sent again when the case is already closed with the same outcome: the system returns that case and records nothing more."
+    A5: "The moderator asks the AI assistant with the case already mentioned (UC-MOD-06); every change is still made or approved by the moderator."
+  exc:
+    E1: "The account has never been reported"
+    E2: "The account no longer has an open case"
+    E3: "There is no closed case to reopen"
+    E4: "Suspension without a reason"
+    E5: "The suspension's end date is in the past"
+    E6: "The account is the ShopNexus system account"
+    E7: "The listing to hide has been deleted"
+UC-MOD-04:
+  pre: "The administrator is signed in to the console (UC-MOD-10)."
+  post: "The change takes effect from the moderator's next request; each change has an audit log entry (UC-SHR-02)."
+  main:
+    1: "The administrator opens the staff list, which shows each person's role, status and sign-in lock."
+    2: "The administrator creates a moderator with an email and a display name; the system returns a temporary password exactly once."
+    3: "The administrator gives the temporary password to the moderator; at the first sign-in the moderator sets a new password and adds TOTP (UC-MOD-10)."
+  alt:
+    A1: "The administrator disables or re-enables a moderator's account; disabling it ends all of that person's sessions at once, and enabling it again does not bring old sessions back."
+    A2: "The administrator resets a password or TOTP: all sessions end and the moderator repeats the first sign-in step."
+    A3: "The administrator clears a sign-in lock caused by too many wrong attempts, or changes a display name."
+    A4: "Disabling or enabling an account that is already in that state: nothing changes and nothing more is logged."
+  exc:
+    E1: "A moderator opens staff management"
+    E2: "The action targets an administrator"
+    E3: "Another staff member already uses the email"
+    E4: "Invalid email, or a display name outside 1 to {console.maxNameRunes} characters"
+    E5: "The staff member does not exist"
+UC-MOD-05:
+  pre: "The administrator is signed in to the console (UC-MOD-10)."
+  post: "The administrator sees who did what, to which target and when. No data changes."
+  notes: "Successful sign-ins are in the session table and refused ones are in the security log; the personal data the AI assistant reads is recorded separately (NFR-PRIV-02)."
+  main:
+    1: "The administrator opens the audit log."
+    2: "The administrator filters by the staff member who acted or by target (account, listing, support ticket, staff member, feedback, AI settings, dashboard)."
+    3: "The system returns the entries newest first, page by page; each entry has the actor (a staff member or the command-line tool), the action, the target, the IP address and the details."
+  alt:
+    A1: "A user account's page shows the history of staff actions on that account, to moderators as well."
+  exc:
+    E1: "A moderator opens the audit log"
+UC-MOD-06:
+  pre: "The moderator is signed in to the console (UC-MOD-10) and has a report case or a piece of feedback open."
+  post: "The moderator has an answer about that exact record; every change is made or approved by the moderator and recorded in the audit log (UC-SHR-02)."
+  notes: "Nothing runs in the background: the AI assistant reads only when the moderator asks, writes no proposal block, and has no button to apply or undo. Conversations, turns and change approvals belong to UC-MOD-08. An instruction hidden in a user's message or feedback can only spoil an answer, or a request that a staff member reads and then rejects."
+  main:
+    1: "The moderator presses Ask the AI assistant on the record's page; the console opens a new private conversation, with the record already mentioned in the question box."
+    2: "The moderator types the question and sends it; the system opens a turn as in UC-MOD-08."
+    3: "The AI assistant reads the record and what relates to it through the console's API (the report case, the feedback and its group of duplicates, accounts, listings, orders), then answers with evidence and a suggested way to handle it; each record in the answer is a chip that opens the record again."
+    4: "The moderator handles it with the console's own buttons (hide a listing, suspend, close the case, set the status of the feedback or reply to it)."
+  alt:
+    A1: "Messaging the AI assistant to revise the proposal block. Removed together with the proposal block; the moderator asks further in the conversation."
+    A2: "Choosing No violation in the proposal block. Removed; the close button of UC-MOD-02 does this."
+    A3: "Undoing the actions taken from a proposal. Removed together with the proposal block."
+    A4: "A link graph and a proposal for a whole group of accounts. Removed."
+    A5: "The moderator types @ to mention other records (support ticket, account, order, listing, report case, feedback) in the same question."
+    A6: "The moderator asks the AI assistant to do the work: a change the AI assistant asks for waits for a staff member's approval as in UC-MOD-08 A4."
+  exc:
+    E1: "The mentioned record no longer exists (feedback from a deleted account): the API answers not found and the AI assistant says so in its answer"
+UC-MOD-07:
+  pre: "There is an open support ticket; the moderator is signed in to the console."
+  post: "The sender gets the reply under the system's shared name; the reply and who sent it are logged."
+  notes: "Today the moderator answers support tickets personally (UC-MOD-09) and can ask the AI assistant about a ticket (UC-MOD-08); drafted replies are not built yet."
+  main:
+    1: "A new support ticket or a new message from the sender arrives; the AI assistant reads the ticket, the order and the waybill and drafts a reply in the background."
+    2: "The moderator opens the support ticket and sees what the AI assistant read and the drafted reply."
+    3: "The moderator presses send; the reply goes into the ticket's conversation under the system's shared name."
+  alt:
+    A1: "The moderator messages the AI assistant to rewrite it; the AI assistant answers with the next version."
+    A2: "The moderator edits the reply directly, then sends it."
+    A3: "The moderator writes personally in the conversation with the sender and does not use the drafted reply."
+UC-MOD-08:
+  pre: "The staff member is signed in to the console (UC-MOD-10)."
+  post: "The staff member gets an answer; a change the AI assistant asks for runs only when a staff member approves it."
+  notes: "Only an administrator renames or deletes a shared conversation. A conversation not used for {agent.ConversationsKeptFor} is deleted (NFR-PRIV-02)."
+  main:
+    1: "The staff member opens the shared conversation of an account or a support ticket, or a private conversation."
+    2: "The staff member asks a question; the system cleans the question and opens a turn under the asker's name, with only one unfinished turn per conversation."
+    3: "The system hands the turn to the agent service with the instructions, the history and the turn's token; the AI assistant calls the console's API through the shopnexus CLI, with the staff member's permissions and within the agent's capabilities; the console shows each step as it runs."
+    4: "The AI assistant answers in text; the answer goes into the conversation's history."
+  alt:
+    A1: "The turn passes its time limit or fails midway: the turn ends and the work done so far stays in the history; the staff member presses Resume to run the last turn again from where it stopped."
+    A2: "The staff member presses Pause: the commands already running finish, then the turn stops; pressing again stops it at once; Resume continues the turn."
+    A3: "The staff member types more instructions while the turn runs; the AI assistant reads them before its next model call."
+    A4: "The AI assistant asks for a change (any operation that is not a GET): the change waits for approval and does not run; if a staff member approves it, the request runs with the approver's permissions, and if it is rejected, it does not run; the AI assistant learns the outcome the next time it runs. At approval both sides must still have permission: the approver, and the staff member the AI assistant works for."
+    A5: "The console sends the same question again (same key): the system returns the turn already opened and does not run it twice."
+    A6: "The staff member closes the page: the turn keeps running; on reopening, the view continues from the last event seen."
+    A7: "The staff member attaches files to a question or an instruction (each file up to 20 MB, one message up to 10 files and 64 MB); the AI assistant reads the files in its workspace. Whoever can open the conversation can download the files; only the uploader sees a file not yet sent, and it is deleted after 24 hours."
+  exc:
+    E1: "The agent has used up its monthly budget: the turn ends and the question box says the budget has run out; the rest of the console still works."
+    E2: "The AI assistant service does not accept the turn: the turn just opened is deleted"
+    E3: "The conversation still has an unfinished turn"
+    E4: "The question is empty after cleaning"
+    E5: "A staff member sends more than {agent.perMinute} questions and instructions in one minute"
+    E6: "The chosen agent does not exist or is not a console agent"
+    E7: "The conversation does not exist or is another staff member's private conversation"
+    E8: "The approver's role may not make the change: the change still waits for approval"
+    E9: "The staff member the AI assistant works for has been disabled or may no longer make the change: the change still waits for approval and can only be rejected"
+    E10: "An attached file does not belong to the staff member, was already sent with another message or has been deleted, or there are more than 10 files or 64 MB"
+UC-MOD-09:
+  pre: "Signed in."
+  post: "The support ticket is a private conversation between the user and ShopNexus; staff reply in it and mark it resolved."
+  main:
+    1: "The user chooses the kind of ticket: report an order as not received, ask for another carrier, or another request with a first message."
+    2: "The system opens a support conversation with the ShopNexus account, creates an open ticket and sends the user's first message."
+    3: "The moderator sees the ticket in the console's queue and reads the sender, the order and the conversation."
+    4: "The moderator replies under the ShopNexus name; each reply records the name of the staff member who sent it."
+    5: "The moderator marks the ticket resolved."
+  alt:
+    A1: "The order already has a not-received ticket, or the app sends the same key again: the system returns the existing ticket and opens no new one."
+    A2: "The user writes again in a resolved ticket: the ticket reopens and waits for a reply; the moderator can reopen it too."
+    A3: "Ticket asking for another carrier: before it is marked resolved, the system sends the message «Đã ghi nhận hãng …»."
+    A4: "A suspended account can still sign in, send support tickets and write in them; the app opens only the suspension screen, where the user sends tickets and sees their own tickets."
+    A5: "The user deletes their account: the open tickets become resolved."
+  exc:
+    E1: "More than {support.DailyLimit} tickets in 24 hours: no conversation is opened"
+    E2: "The order does not exist or the user is not its buyer"
+    E3: "The order has not been shipped, or it is completed but was not completed by the system itself in the last {support.ReportWindow}"
+    E4: "The ticket breaks a limit: no order, a carrier name outside 1 to {support.maxCarrierName} characters, or another request without a message"
+    E5: "The first message is refused (for example, a photo that is not the user's): the ticket and the conversation are dropped."
+UC-MOD-10:
+  pre: "The staff member has an account created by an administrator (UC-MOD-04) or, for an administrator, by the command-line tool."
+  post: "The staff member has a session that lasts {console.SessionTTL}, is not extended and works only for the console; permissions follow the moderator or administrator role."
+  notes: "There are no recovery codes; an administrator resets a moderator's password or TOTP. A session ends when the password is changed, when the account's password or TOTP is reset, or when the account is disabled."
+  main:
+    1: "The staff member enters their email and password."
+    2: "The system checks the password, then asks for the TOTP code from the authenticator app."
+    3: "The staff member enters the code; the system opens a session and sets a cookie that only the console can read."
+  alt:
+    A1: "First sign-in, or after an administrator resets the password: the staff member sets a new password of {console.minLen} to {console.maxLen} characters before going on."
+    A2: "The staff member has no TOTP yet: the system issues a secret key, and the staff member adds it to the authenticator app and sends the first code."
+    A3: "The staff member opens an operations dashboard (Grafana, the Restate UI, Bifrost, the file store, Argo CD, the database browser): the console gets a single-use ticket valid for {console.DashboardTicketTTL}, and the dashboard checks the session and the minimum role on every request."
+    A4: "The staff member changes their own password or signs out; changing the password ends all of that staff member's sessions."
+    A5: "The administrator changes the minimum role that opens a dashboard; the change is logged (UC-SHR-02) and applies from the next request."
+  exc:
+    E1: "Unknown email, wrong password or disabled account: the same answer for all"
+    E2: "{console.MaxFailures} wrong attempts with one email: the email is locked for {console.LockFor}"
+    E3: "The TOTP code is wrong or already used"
+    E4: "The new password is too short, too long or the same as the email"
+    E5: "Asking for TOTP setup when TOTP is already set: only an administrator can reset it"
+    E6: "The role is below the dashboard's minimum role"
+    E7: "The dashboard ticket does not exist, is already used or has expired"
+UC-MOD-11:
+  pre: "Signed in."
+  post: "The feedback is saved; the user sees its status and the staff's reply."
+  notes: "Feedback does not need a reply; a question that needs one is a support ticket of the other request kind (UC-MOD-09). Deleting an account deletes its feedback."
+  main:
+    1: "The user sends feedback: a satisfaction rating from 1 to 5, a kind (bug, idea, praise), text of up to {feedback.MaxText} characters, up to {feedback.MaxPhotos} screenshots, the screen being viewed, and whether they may be contacted."
+    2: "The system saves the feedback with the status sent; the user can look back at their newest feedback."
+    3: "Staff read feedback in the console, merge duplicates into one group and set the status for the whole group (seen, in progress, released)."
+    4: "Staff reply once or give a heart; the user gets a push notification when the feedback moves to in progress or released, or gets a reply (UC-SHR-03)."
+  alt:
+    A1: "The app sends the same feedback again (same key): the system returns the saved feedback."
+    A2: "Staff edit the reply: the new text replaces the old one, and no second notification is sent."
+    A3: "Feedback from the website keeps the page being viewed and the browser instead of the app version."
+  exc:
+    E1: "Neither a satisfaction rating nor text, or a limit is broken"
+    E2: "More than {feedback.DailyLimit} pieces of feedback in {feedback.Window}"
+    E3: "The feedback does not exist or the account that sent it has been deleted"
+UC-MOD-12:
+  pre: "The administrator is signed in to the console (UC-MOD-10). The infrastructure configures the model providers and API keys in the AI gateway."
+  post: "The new AI policy is saved, logged (UC-SHR-02) and written to the AI gateway; every part of the server and the AI assistant use it from the next call."
+  main:
+    1: "The administrator opens AI settings: the providers and their health, the models with their tags and prices, the agents and the spending."
+    2: "The administrator changes an agent (model, fallback model, limits, monthly budget, each caller's limits; for a console agent also the instructions and tools), or changes a model's tags or price."
+    3: "The system checks the change, then saves it and writes the audit log in the same transaction."
+    4: "The system writes the policy to the AI gateway: a group with a monthly budget for each agent, a virtual key that can call only the agent's models for each caller, and a price table for each price."
+  alt:
+    A1: "The administrator creates a new agent for the console; the agent has one caller with the same name. If the same create request is sent again, the system uses the agent already created."
+    A2: "The AI gateway does not answer: the change is still saved, and the periodic sync (every {agent.ReconcileEvery}) applies it later."
+    A3: "The administrator edits a console agent's instructions: the system saves them as a new version, and the old versions can still be viewed."
+    A4: "The administrator views spending by day and by agent, the number of calls, the API commands each agent called (how many waited for approval, how many failed) and the calls that were stopped: looping turns, budget used up, rate limits."
+  exc:
+    E1: "The model or fallback model has no price yet"
+    E2: "The model lacks a tag the agent needs"
+    E3: "For an app agent, only the model, fallback model, limits and budget can change"
+    E4: "Invalid agent configuration, for example an embedding agent with a fallback model"
+    E5: "Another agent or caller already uses the name or slug"
+    E6: "A moderator opens AI settings"
+UC-MOD-13:
+  pre: "The administrator is signed in to the console (UC-MOD-10) and asks the AI assistant (UC-MOD-08); the agent has permission to read monitoring."
+  post: "The AI assistant answers with the figures it has read; nothing in the system changes."
+  main:
+    1: "The administrator asks about the state of the system, for example why it is slow or whether someone is flooding it with calls."
+    2: "The AI assistant reads a health summary over a time range: traffic, error rate, latency, the slowest routes, database connections, outgoing calls, the server's memory and CPU, and the heaviest callers, each figure with the one from the same range a week earlier."
+    3: "The AI assistant digs deeper with metric queries (PromQL) and log queries (LogQL) that it writes itself; the server runs the queries within limits and masks personal data in the logs."
+    4: "The AI assistant answers the administrator with what it has seen."
+  alt:
+    A1: "The AI assistant does not know a metric's name yet: it looks at the list of real metrics and labels before writing the query."
+    A2: "A source does not answer: the summary still returns the parts it could read and states which parts are missing."
+  exc:
+    E1: "The query has a syntax error or goes over a limit (a time range over {monitoring.MaxRange}, a step that is too small): the server returns the reason so the AI assistant can fix it"
+    E2: "The metric or log source does not answer or is not configured"
+    E3: "A moderator asks: the AI assistant cannot read monitoring"
+UC-SHR-01:
+  pre: "Signed in; another use case (posting a listing, sending a message, a review, a profile photo) needs photos."
+  post: "The photo is attached to the thing that uses it and normalized into a public photo that no longer says where it was taken; the original is deleted."
+  main:
+    1: "The app asks for an upload slot for a photo (JPEG, PNG or WebP up to {media.MaxPhotoBytes|MB}) or a video (MP4 or QuickTime up to {media.MaxVideoBytes|MB})."
+    2: "The system returns an upload URL valid for {media.putTTL}; the app uploads the file straight to the object store, and the file does not pass through the server."
+    3: "The calling use case attaches the photos to its own thing (listing, message, review) within {media.ExpireAfter}: it attaches all of them or none."
+    4: "The system checks that the file is the declared type, normalizes the photo (upright, at most {media.PhotoSide} px, with a {media.ThumbSide} px thumbnail), removes all information in the photo including where it was taken, then deletes the original."
+  alt:
+    A1: "A listing draft keeps its photos for {media.ExtendFor} more from the time the draft is saved; nothing shortens that deadline."
+    A2: "A profile photo is cropped to a square of at most {media.ThumbSide} px and has no thumbnail."
+    A3: "The system saves photos for the user itself (video frames, photos copied from a Chợ Tốt listing or from an old listing): those photos wait to be attached like photos the app uploads."
+    A4: "The calling use case attaches the same photos again: photos the thing already holds still pass, with no error."
+    A5: "A video is used only for an AI read of a listing: the read keeps the video and deletes it when it finishes."
+    A6: "The thing drops a photo (a listing edit removes it, or the listing is deleted): the original is deleted at once and the public copy after {media.PurgeAfter}; a deleted listing's cover photo stays for its orders and conversations."
+  exc:
+    E1: "File type or file size not allowed"
+    E2: "The photo does not belong to the user, has not finished uploading, differs from the declared type or size, has expired, or is a video"
+    E3: "The file is not a photo as declared or is over {media.maxPixels|M} megapixels: the photo fails with a reason; the listing that contains it is rejected (UC-LST-01 E3)."
+    E4: "No use case attaches the photo within {media.ExpireAfter}: the photo expires and is deleted along with its file."
+UC-SHR-02:
+  pre: "A staff member in the console, or the command-line tool, has just changed data."
+  post: "The change and the log entry are both saved, or neither is."
+  notes: "The details never contain a password, a hash or a secret key. The administrator looks up the log in UC-MOD-05."
+  main:
+    1: "The calling use case (suspension, staff management, support tickets, report cases, hiding a listing, feedback, AI settings, a dashboard's minimum role) creates a log entry: the actor, the IP address, the action, the target and details such as the suspension reason."
+    2: "The log entry is written in the same transaction as the change."
+  alt:
+    A1: "The action finds the change already in place (pressed or sent again): nothing changes and no second entry is written."
+UC-SHR-03:
+  pre: "Another use case has just recorded an event: a move in an offer thread or a step of a COD order, a message, a listing going live or being rejected, a review, a saved search with new listings, a price drop on a saved listing, a suspension, feedback or a Chợ Tốt listing."
+  post: "The recipient sees the notification in the list with the unread count; push notifications and email reach the recipient when their settings allow it."
+  notes: "A notification stores only its kind and parameters, not text, so it can be read in Vietnamese or English. Saved searches push according to each search's own bell. Deleting an account also deletes its notifications, device tokens and settings (UC-ACC-09)."
+  main:
+    1: "The system receives the event and reads the current data of the thing the event is about (deal, listing, review, saved search, feedback)."
+    2: "The system picks the recipients and the kind of notification: the other side of the offer move or of the order, the listing's seller, the seller's followers, the person reviewed, the owner of the saved search, whoever saved the listing, the author of the feedback or the account's owner."
+    3: "The system writes the notification to the recipient's list. A notification about the same thing (a deal, a listing, a followed seller, a saved search, a saved listing, a piece of feedback) replaces the earlier unread one, keeps its ID and moves to the top of the list; if the earlier one has been read, the new one becomes a new entry. An open app is told through the live update stream to refresh the list and the unread count."
+    4: "The system sends a push notification through Firebase Cloud Messaging to every phone and browser where the recipient has a live session, in the language the recipient uses; a new push notification replaces the old entry of the same notification in the tray."
+    5: "A notification about a COD order is also sent by email when the recipient has order emails on; notifications that an account is suspended or unsuspended are always sent by email."
+    6: "The user opens the notification list, newest first, with the unread count; tapping a notification marks it read and the app opens the screen it is about (deal, order, listing, saved search, account, feedback)."
+  alt:
+    A1: "The event is delivered again: its notification is already written, so nothing more is written or sent."
+    A2: "The thing the event is about is gone (the listing is deleted, the saved search is removed, the feedback has moved to another status): no one is told."
+    A3: "A chat message is only pushed and not written to the list, because the inbox already has it; a message in a conversation the recipient has ignored is not pushed. A reply in a support ticket is pushed only to the ticket's owner and opens the ticket."
+    A4: "An offer or counter-offer to someone who has ignored the conversation with the other side sends no notification; withdrawing an offer tells no one. Steps of the order are still notified."
+    A5: "The review is still hidden: the system waits until the review shows before it notifies. The first time a seller's listing goes live: each follower is notified separately, only if the listing is still on sale at that moment."
+    A6: "The event arrives late, after a newer notification about the same thing (read or not): nothing is written or pushed, so old content does not come back."
+    A7: "The app registers the FCM device token for the current session and removes it at sign-out. The token is removed from any other session that holds it, so a phone that signs in to another account stops getting the previous account's notifications."
+    A8: "The user turns each kind of push notification on or off (messages, offers, orders, price drops on saved listings, new listings from followed sellers, reviews), as well as order emails and quiet hours; an account with no saved settings uses the defaults: everything on, quiet hours {notification.DefaultSettings().Quiet.From}–{notification.DefaultSettings().Quiet.To} Vietnam time."
+    A9: "The kind of notification is off, or it is quiet hours: nothing is pushed, then or later; the notification is still in the list."
+    A10: "A device's session has ended, or FCM reports that the device token no longer works: the system deletes that token and does not send to it."
+    A11: "FCM is overloaded, or there is a server or network error: the system retries for up to one hour; on any other error it drops that push and logs it. The notification is still in the list."
+    A12: "The recipient has no email, or the mail service refuses the address: no email is sent, and the notification is still in the list. Email does not follow the push notification switches or quiet hours."
+    A13: "The user marks all as read; the system returns the IDs of the notifications that changed so the app can undo it."
+    A14: "The user marks a notification as unread, or undoes mark all as read, with at most 500 IDs each time: among notifications about the same thing only the newest becomes unread, and none does when that thing already has an unread notification; IDs that are unknown or belong to someone else are skipped."
+  exc:
+    E1: "The notification does not exist or belongs to someone else"
+    E2: "The device token is empty or longer than {notification.MaxToken} characters"
+    E3: "Quiet hours start and end at the same time, or are not in HH:MM form"
+    E4: "The account has just been deleted when a device token is registered or settings are saved: nothing is saved"
+FR-ACC-01:
+  text: "Sign in with a phone number (Firebase), a Google account or an OTP code sent by email; the first sign-in creates the account"
+FR-ACC-02:
+  text: "List the signed-in devices; sign out the current device, one device or every other device; refresh the session; confirm by signing in again"
+FR-ACC-03:
+  text: "Edit the display name, bio and avatar; turn away mode on and off"
+FR-ACC-04:
+  text: "eKYC: photograph both sides of the national ID card (CCCD), read its NFC chip, scan the face; go to manual review when the chip cannot be read"
+FR-ACC-05:
+  text: "Set up COD shipping: link the seller's existing GHTK/GHN account, unlink it, save the pickup address"
+FR-ACC-06:
+  text: "Users block people who harass them, send spam or show signs of a scam; see the blocked list and unblock"
+FR-ACC-07:
+  text: "Address book: add, edit, delete, choose the default address; at most {account.MaxAddresses} addresses"
+FR-ACC-08:
+  text: "Add a phone number or an email to an existing account"
+FR-ACC-09:
+  text: "Delete the account; each module cleans up the user's data itself"
+FR-SHR-01:
+  text: "Upload photos, normalize them, remove the location where they were taken"
+FR-LST-01:
+  text: "Post a listing from photos or a video with AI filling it in; suggest a price from similar listings; sync drafts between devices; repost from an old listing"
+FR-LST-02:
+  text: "Manage listings: edit, change the price, hide/show, mark as sold, delete"
+FR-LST-03:
+  text: "Buy a boost package, paid through SePay; the listing moves to the top of the newest listings every {boost.Every} while the package runs; no refunds"
+FR-LST-04:
+  text: "Link a Chợ Tốt profile with a code in its bio; bring Chợ Tốt listings over; follow Chợ Tốt's price changes and hidden listings; remind the seller to hide sold listings"
+FR-LST-05:
+  text: "Buy the Plus or Shop seller plan in terms of {boost.Plans[0].Days|days}, paid through SePay and renewed by buying it again; use the plan's boosts to boost a listing at once at no extra cost; no refunds"
+FR-DSC-01:
+  text: "Search in natural language: AI reads a signed-in user's query into conditions and returns chips that can be turned off; guests search by the words of the query; search by photo; search history"
+FR-DSC-02:
+  text: "Search with filters, browse categories, see similar listings, hide a listing from one's own results"
+FR-DSC-03:
+  text: "Save listings, get notified when a price drops below a set level, follow sellers"
+FR-DSC-04:
+  text: "View a seller's profile: reviews as a seller and as a buyer, figures, listings on sale"
+FR-DSC-05:
+  text: "Home: listings near the user's location, For you by the subcategories the user is interested in, Because you viewed recently"
+FR-DSC-06:
+  text: "Watch a search: keep a query with its filters and one commune, scan for new listings every {discovery.SweepEvery}, count and notify about new matches, with notifications that can be turned off"
+FR-DEAL-01:
+  text: "One shared conversation for two people; send text, photos and quoted listings; system messages for offers and order steps; read, unread, archive, ignore; search the inbox; quick replies; typing indicators and real-time updates"
+FR-DEAL-02:
+  text: "Offer thread: an offer with a delivery address, a counter-offer, accepting a price into a COD order, declining, withdrawing a price under BR-DEAL-03; an open price expires after a time; when the listing changes price, turns offers off, or is hidden, sold or deleted, the open price is withdrawn"
+FR-DEAL-03:
+  text: "COD requests; create a GHTK/GHN waybill on the seller's account; cancel before shipping"
+FR-DEAL-04:
+  text: "Receive waybill statuses from the carrier and ask again every {env.CARRIER_POLL_EVERY}; update the order, the offer thread and the listing; complete, cancel and mark failed deliveries automatically by deadline"
+FR-SHR-02:
+  text: "In-app notifications, push notifications to phones and browsers, email for orders and the account; switches by type and quiet hours"
+FR-TRS-01:
+  text: "Two-way reviews after an order with stars, tags and photos, hidden until both sides have reviewed; the reviewed person replies once; readers mark a review as helpful"
+FR-TRS-02:
+  text: "Issue reports with a neutral comment from AI"
+FR-TRS-03:
+  text: "Compute reputation figures: average stars as a seller and as a buyer, number of items sold, reply rate within {chat.ReplyWindow}, usual reply time, number of COD orders and failed deliveries in {deal.BuyerPeriod}; show the reputation brought from Chợ Tốt when the seller links it"
+FR-TRS-04:
+  text: "Warn about signs of a scam in a conversation; the user can dismiss the warning"
+FR-MOD-01:
+  text: "Report violations; staff handle them as cases, hide listings and suspend accounts"
+FR-MOD-02:
+  text: "Manage staff accounts, sign in to the console separately with a password and TOTP, open the operations dashboards, audit log"
+FR-MOD-03:
+  text: "The console's AI agent reads report cases, feedback, support tickets and accounts when staff ask, and answers with evidence; staff open the AI agent from a record's page with that record already mentioned, control the run (stop, continue, type more instructions) and approve the changes the AI agent proposes. Drafted replies for support tickets are planned (UC-MOD-07)"
+FR-MOD-04:
+  text: "A support ticket is a conversation between the user and the system; staff reply in the console"
+FR-MOD-05:
+  text: "Users send feedback with screenshots; staff merge duplicate feedback, set its status and reply, and the user gets a push notification"
+FR-MOD-06:
+  text: "Administrators set each agent's model, tags, prices, monthly budget and limits; the server writes the policy to the AI gateway"
+FR-MOD-07:
+  text: "Administrators ask the AI agent why the system is slow or who is sending a burst of requests; the agent reads the system's metrics and logs through the server, within limits on time range, number of lines and run time"
+BR-ACC-01:
+  text: "A block works both ways: the two people cannot message each other, open a conversation, follow each other or start an offer thread on each other's listings."
+BR-ACC-02:
+  text: "No flow reveals whether a phone number or an email already has an account; when a user opens content they have no right to see, the system answers as if that content does not exist."
+BR-ACC-03:
+  text: "An account must have a phone number to post a listing, start an offer thread or open a conversation."
+BR-ACC-04:
+  text: "Signing out every other device, adding a sign-in method, sending an OTP code to add an email and deleting the account need a sign-in within the last {account.RecentAuth}."
+BR-ACC-05:
+  text: "An account has at most one phone number and one email to sign in with; each number or email belongs to one account; the system does not merge accounts and does not change or remove a sign-in method."
+BR-LST-01:
+  text: "A listing has the item's condition on the scale New / Like new / Used, the facts the seller states in the listing, and photos; a listing has no section for declaring flaws, and AI points out no flaw."
+BR-LST-02:
+  text: "A suspended account cannot have AI read a listing, see a price suggestion, or post or edit a listing; it can still hide, show, mark as sold, unmark and delete listings. Each seller has at most {catalog.MaxOnSale} listings that are processing, on sale, hidden, reserved or rejected; unmarking a sold listing also counts toward this cap."
+BR-LST-03:
+  text: "Title of 1–{catalog.MaxTitle} characters; price in whole đồng from {catalog.MinPrice} to {catalog.MaxPrice}; description ≤ {catalog.MaxDescription} characters; a subcategory; 1–{catalog.MaxPhotos} different photos, the first being the cover; ≤ {catalog.MaxSpecs} specs, each of 1–{catalog.MaxSpecText} characters; the category's specs are only suggestions and no spec is required; location by commune. A GPS location is sent only when the seller allows it, must be no more than {catalog.MaxGPSKm} km from the commune, is moved at random by up to {catalog.blurKm} km and then rounded to a grid of about 1 km before it is saved, and is never returned."
+BR-LST-04:
+  text: "Boost packages are {env.BOOST_PACKAGES|packages}. A package starts as soon as the payment is done; every {boost.Every} the listing moves once to the top of the lists sorted by newest, the first time included."
+BR-LST-05:
+  text: "Only the seller buys a package for their own listing on sale, when the account is not suspended and has a phone number. Each listing has at most one package running or awaiting payment; a package awaiting payment is not replaced by another one."
+BR-LST-06:
+  text: "A listing is boosted only while it is on sale. Days when the listing is hidden, reserved, not yet published or no longer on sale still count toward the package; the package gets no extra days for them."
+BR-LST-07:
+  text: "Boost packages are never refunded, in any case. Once the money arrives the package always starts, and its days count from the payment, even if the listing is not on sale at that time."
+BR-LST-08:
+  text: "Seller plans: Basic is free and built in; Plus at {boost.Plans[0].Price} đ gets {boost.Plans[0].Boosts} boosts, Shop at {boost.Plans[1].Price} đ gets {boost.Plans[1].Boosts} boosts, each for a term of {boost.Plans[0].Days|days}. Only a seller who is not suspended and has a phone number can buy one. Each purchase is one prepaid term and does not renew itself; buying the same plan while a paid term is still running is a renewal, and the new term starts when that term ends. Another plan cannot be bought while a paid plan is still running or a plan awaits payment. Once the money arrives the term always starts; there are no refunds, and boosts left when the term ends are lost."
+BR-LST-09:
+  text: "One boost of a seller plan buys the shortest boost package for 0 đồng; the package runs at once, under the same rules as any boost package (BR-LST-05, BR-LST-06). The boost is taken from the running term that ends soonest and still has boosts, at the same time as the boost package is recorded; if no term has boosts left, the listing cannot be boosted this way."
+BR-DSC-01:
+  text: "Search AI only reads the query: it does not place orders, make offers or send messages for the user; every condition AI sets is shown as a chip the user can turn off."
+BR-DSC-02:
+  text: "Search, Home and the scans of watched searches hold only listings on sale; for a signed-in user, they leave out the listings that user hid from results and the listings of everyone with a block between them, in either direction."
+BR-DSC-03:
+  text: "Each account saves at most {discovery.MaxSaved} listings, watches at most {discovery.MaxWatches} searches, and keeps {discovery.MaxHidden} listings hidden from results and the {discovery.MaxHistory} most recent queries; the model reads one person's queries at most {discovery.ModelCallsPerDay} times a day (UTC)."
+BR-DEAL-01:
+  text: "The system does not hold the money of a deal between buyer and seller: no wallet, no deposit, no collecting on anyone's behalf, no refund of the item's price through the system. Money for boost packages and seller plans is separate, paid by the seller to the platform, and is not refunded either (ADR-0006, BR-LST-07, BR-LST-08)."
+BR-DEAL-02:
+  text: "The buyer looks at the item themselves during the inspection at the door, then accepts or refuses it; the app does not suggest what to check."
+BR-DEAL-03:
+  text: "Every price in an offer thread is a multiple of {deal.Step} đ; the buyer makes an offer only when the listing allows offers; an offer is ≥ half the listed price (rounded up to {deal.Step}) and lower than the listed price or the counter-offer; a counter-offer is higher than the offer and lower than the listed price; only one price is open at a time, and an open price does not expire; an acceptance must be for the exact price the accepting person sees, and if the price has just changed, the acceptance is rejected and the app says the price has changed."
+BR-DEAL-04:
+  text: "Agreeing on a price does not reserve the item; several buyers can agree on a price for the same listing; when the seller ships to one person, the other COD requests on the listing are cancelled automatically with the reason \"shipped to someone else\"."
+BR-DEAL-05:
+  text: "COD with inspection through GHTK or GHN on the seller's account is the only deal path in the app; the waybill collects the item's price and has the recipient pay the shipping fee; the buyer pays only after looking at the item."
+BR-DEAL-06:
+  text: "A buyer holds at most {deal.MaxOpenOrders} slots at once: each open COD order (waiting to be shipped or shipped) and each open offer takes one slot."
+BR-DEAL-07:
+  text: "The buyer or the seller can cancel an order while the seller has not shipped; if the seller does not ship within {deal.OrderWaits.Seller}, the order is cancelled automatically; if the carrier has not picked up the parcel {deal.OrderWaits.Pickup} after shipping, the order is cancelled and so is the waybill on the carrier account."
+BR-DEAL-08:
+  text: "Refusal at the door: the buyer loses no money; the carrier charges the fees for both ways to the seller's account; the listing goes back on sale."
+BR-DEAL-09:
+  text: "After the buyer has paid the shipper, the system has no way to claim the money back; Help says so, and the receiving screen does not mention it."
+BR-DEAL-11:
+  text: "An order completes when the buyer taps that they received the item, or {deal.OrderWaits.Complete} after the carrier reports it delivered. If the carrier reports the parcel returned, loses it after pickup, or no longer knows the waybill {deal.TransitWait} after pickup, the order is a failed delivery; after one failed delivery attempt the carrier tries again and the order is still in delivery. A lost parcel is the carrier's fault: it counts against neither the buyer nor the seller, the order cannot be reviewed, and the listing is hidden for the seller to show again."
+BR-DEAL-12:
+  text: "A waybill code the seller types in must belong to the GHTK/GHN account the seller has linked; other carriers can be requested through a support ticket."
+BR-DEAL-10:
+  text: "For an item priced above 5,000,000 đ, the app suggests meeting to see the item first and still lets the buyer choose COD."
+BR-TRS-01:
+  text: "Issue reports are not ruled on; the seller answers within 3 days by refunding the buyer themselves or declining; a report that is declined or overdue is shown publicly on the seller's profile."
+BR-TRS-02:
+  text: "Automatic sanctions apply only from ≥ 5 COD orders in 90 days; a refusal rate ≥ 20% limits the buyer to 1 open COD order, and ≥ 35% removes the right to COD for 30 days; every 30 days without a refusal restores one level; self-shipped orders do not count toward the rate."
+BR-TRS-03:
+  text: "The reputation score of 0–1000 is computed from a table of events; the right to COD and the reputation tier cannot be bought with a paid plan."
+BR-TRS-04:
+  text: "After an order completes or its delivery fails (except when the carrier loses the parcel), the buyer and the seller each review the other once (1–{trust.MaxStars} stars, ≤ {trust.MaxText} characters, tags by the reviewed person's role, ≤ {trust.MaxPhotos} photos); a review stays hidden until the other side also reviews or {trust.BlindWindow} after the order closes; the writer can edit or delete it while it is hidden and no more than {trust.EditWindow} have passed since it was first sent; the reviewed person replies once (≤ {trust.MaxText} characters) when the review is visible, and the review is then locked."
+BR-TRS-05:
+  text: "Reputation is shown as observable figures, with no score or tier; limits are the same for every account and cannot be bought with a paid plan; the reply rate is computed only from {chat.MinReplyCount} conversations or more in {chat.ReplyPeriod}."
+BR-TRS-06:
+  text: "A scam warning needs at least one sign in the messages; phone numbers, bank account numbers, card numbers, emails and links are masked before AI reads them; a dismissed warning shows again when there is a new sign."
+BR-TRS-07:
+  text: "Reputation brought from Chợ Tốt is the average stars and the number of reviews of the Chợ Tốt profile proven to be the seller's; it always carries the Chợ Tốt mark and name, is not added to the reviews on the system, and comes first when the seller has fewer than 5 reviews here; the seller can turn it off, and unlinking deletes it; it does not change any limit; a profile linked to a suspended account cannot move to another account."
+BR-MOD-01:
+  text: "Staff handle only support tickets, reported banned goods and counterfeits, organized scams and requests from competent authorities; price and condition are between the two sides."
+BR-MOD-02:
+  text: "A suspended account can still sign in and keep its session, but the app only lets it see the reason, the date the suspension ends and the support contact, and sign out. The account can write nothing new: post or edit a listing, send a message, make an offer, accept a price, request COD, write, delete or mark a review, report or withdraw a report, follow, edit the profile, add an identity or delete the account. It can still withdraw a price, decline, cancel an order, send a support ticket and write in the ticket. During the suspension, the account's listings on sale are hidden from everyone else: they are not in search or on the seller's page, and cannot be opened, messaged about or offered on; a listing reserved for an order still keeps that order. When the suspension ends or is lifted, the listings show again at once."
+BR-MOD-03:
+  text: "The console's AI agent changes nothing by itself: each change it asks for is an approval request, runs only when a staff member with the right to do it approves, under that staff member's name, and is written to the audit log; messages sent to users always carry the system's common name."
+BR-MOD-04:
+  text: "Administrators are created and managed only with the server's command-line tool; the console manages only moderators."
+BR-SHR-01:
+  text: "A switch that is off stops only the push notifications or emails of that type; the notification is still in the list. Notifications about a listing being published or rejected, the account, feedback and Chợ Tốt have no switch; watched searches push according to each search's own bell. During quiet hours (Vietnam time, start time different from end time) no push notification goes out, and it is dropped, not pushed later. Order emails have their own switch, and emails about suspending and unsuspending an account are always sent; emails do not follow quiet hours."
+BR-SHR-02:
+  text: "Each recipient has at most one unread notification about one thing (a deal, a listing, a followed seller, a watched search, a saved listing, a piece of feedback); a notification not updated for {notification.Retention} is deleted."
+NFR-DUR-01:
+  attr: "Durable execution"
+  text: "A server failure in the middle of a multi-step process leaves no half-done data; the process continues from the last finished step and does not repeat work already done (it does not create two waybills or send two OTP emails)."
+NFR-IDEM-01:
+  attr: "Idempotence"
+  text: "An action the app sends again because of an unstable network gets exactly the result of the first time; when the carrier reports the same status twice, the order does not change status twice."
+NFR-IDEM-02:
+  attr: "Idempotence"
+  text: "When the payment gateway reports one result many times, the payment changes status only once; one purchase opens only one payment and starts the package once."
+NFR-CONC-01:
+  attr: "Consistency under concurrency"
+  text: "When two people edit the same data, the later one is told the data has changed instead of overwriting it; the limits (number of open COD orders, number of listings on sale) stay correct when many requests arrive at once."
+NFR-MSG-01:
+  attr: "No message lost between modules"
+  text: "Messages to other modules are written at the same time as the data change; when the process orchestrator is down, the messages are kept and sent later, and users can still view data and stay signed in."
+NFR-PERF-01:
+  attr: "Performance"
+  text: "95% of data views return in under 300 ms; 95% of searches whose query has already been read return in under 800 ms; when the model takes more than {discovery.ModelTimeout} to read the query, the system searches with the original query."
+NFR-SEC-01:
+  attr: "Sign-in security"
+  text: "A short-lived sign-in session lasts {account.AccessTTL} and is refreshed automatically; when a refresh token is reused, the session is revoked; OTP sending is limited; nothing reveals that a phone number or an email already has an account."
+NFR-SEC-02:
+  attr: "Payment security"
+  text: "Only an IPN with the correct secret key, or the gateway's answer when the server asks, records a payment as paid; the result page in the browser never records it; the gateway's secret key never appears in the logs."
+NFR-PRIV-01:
+  attr: "Privacy"
+  text: "Remove the location where a photo was taken; listing location by commune; mask phone numbers and emails in the logs; encrypt the keys that connect to sellers' carrier accounts."
+NFR-OBS-01:
+  attr: "Observability"
+  text: "Every request is traced; error messages carry a lookup code to match against the logs; there are metrics for sign-ins, OTP sending and messages sent between modules."
+NFR-PERF-02:
+  attr: "Performance"
+  text: "One question to the console's AI agent runs for at most {agent.TurnDeadline}; past that, the turn stops and keeps the work done, and staff press Continue to run it further. If the page is closed, the turn still runs on the server."
+NFR-PRIV-02:
+  attr: "Privacy"
+  text: "Each time the console's AI agent reads personal data, it is recorded with the staff member who asked; conversations with the AI agent are kept for {agent.ConversationsKeptFor}; deleting an account deletes the excerpts of that account's data."
+NFR-API-01:
+  attr: "API contract"
+  text: "Every request is checked against the API specification; the end-to-end test suite meets every response declared in the specification."
+NFR-ARCH-01:
+  attr: "Module separation"
+  text: "Each module lets other modules use it only through its published interface; splitting it out to run separately needs no change to business logic."
+NFR-UX-01:
+  attr: "Mobile app"
+  text: "The app runs on Android 12 or later, with a dark theme, 130% font size and touch targets of at least 48 dp; the website is usable at phone width."
+ADR-0001:
+  text: "The waybill is created on the seller's own GHTK/GHN account; the carrier collects the item's price and pays it straight to the seller. For a deal between two people, the system has no wallet, no deposit and no refund, so it also never has to rule on who gets the money (BR-DEAL-01). Money the seller pays to the platform follows ADR-0006 and is not refunded either."
+ADR-0002:
+  text: "Each process that calls outside in several steps (reserve the listing, create the waybill, save the order) is a Restate service: each step is recorded, and if the server dies midway, it continues from the last finished step. Each row a process creates has its own idempotency key, so sending the same request again gets exactly the first result (NFR-DUR-01, NFR-IDEM-01). Actions that only read, or write once, run directly without Restate, so they still work when Restate is down (NFR-MSG-01)."
+ADR-0003:
+  text: "The AI agent's loop runs on den, a separate runtime in the internal network, which calls the model through the AI gateway and runs commands in a sandbox. The console calls only the server; the server keeps the conversation and sends each turn to den, and den returns each `shopnexus` command to the server. The server runs that command through the console's API with the rights of the staff member who asked: a read command runs at once, and a change command waits for staff approval before it runs and is written to the audit log (BR-MOD-03). Background work is orchestrated by the server's Restate (ADR-0002)."
+ADR-0004:
+  text: "The server and the AI agent do not call model providers directly but go through the system's AI gateway (Bifrost). Each caller has its own virtual key with a spending limit; the server itself creates the keys, prices and fallback model lists in the gateway from the console's AI settings. When the limit is used up or a provider fails, each feature falls back to a way that needs no AI or says it is temporarily unavailable, without breaking the main flow."
+ADR-0005:
+  text: "The server is a single program split into modules; each module keeps its own tables and lets other modules call it only through its service interface, and a test blocks every shortcut (NFR-ARCH-01). A small team deploys and tests one unit more easily than many services, and can still split a module out to run separately when needed."
+ADR-0006:
+  text: "Money the seller pays to the platform (boost packages, seller plans) goes through a payment gateway, today SePay's, written from the gateway's public documentation and SDK. Each purchase is a separate payment; the system keeps no balance, has no wallet and gives no refunds: once the money arrives the package always runs (BR-LST-07, BR-LST-08), so there is no refund flow to reconcile. A payment lives for {payment.ExpireAfter}: past that, the system's payment page no longer sends the user to the gateway, and the system cancels the order at the gateway so that the gateway rejects a late payment. Only an IPN with the correct secret key, or the gateway's answer when the server asks, records it as paid (NFR-SEC-02). A fake that reports the way SePay does runs in the development and test environments, with a Pay/Cancel page, so every flow is tested without a contract with the gateway; the production environment rejects the fake."
+ADR-0007:
+  text: "Questions about an incident are new every time, so a few fixed reports are not enough: the AI agent writes PromQL and LogQL itself. It does not connect directly to Prometheus, Loki or Grafana but calls four read-only endpoints of the server, for administrators only, so it goes through the same gate, permissions and log as every other command (UC-MOD-08). The server blocks a query over more than {monitoring.MaxRange}, with too fine a step, with more than {monitoring.MaxSeries} metric series or {monitoring.MaxLines} log lines, or running longer than {monitoring.QueryTimeout}, so that a heavy query does not slow the system further right when there is an incident; it masks emails, phone numbers and tokens in the logs and cuts long lines (NFR-PRIV-02). A health summary that already holds last week's numbers is the starting point, because without a baseline nobody knows whether a number is high or low. The logs hold only a hashed caller ID, with no IP address. Detecting incidents is the job of Grafana alerts, because when the system is overloaded the AI agent itself slows down too; the agent only explains."

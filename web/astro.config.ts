@@ -20,7 +20,6 @@ export default defineConfig({
   // Astro does not add base to a redirect's destination.
   redirects: {
     "/en/architecture/staff": `${base.replace(/\/$/, "")}/en/architecture/console`,
-    "/vi/architecture/staff": `${base.replace(/\/$/, "")}/vi/architecture/console`,
   },
   env: {
     schema: {
@@ -29,11 +28,6 @@ export default defineConfig({
     },
   },
   build: { format: "directory" },
-  i18n: {
-    locales: ["en", "vi"],
-    defaultLocale: "en",
-    routing: { prefixDefaultLocale: true, redirectToDefaultLocale: false },
-  },
   integrations: [mdx(), icon({ iconDir: "src/icons" })],
   markdown: {
     remarkPlugins: [remarkMermaid],

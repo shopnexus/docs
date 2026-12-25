@@ -77,7 +77,7 @@ Posting a listing, opening a deal, opening a chat, starting an AI listing read, 
 
 ## Quick accounts on dev stacks
 
-On development stacks the server also serves `POST /v1/dev/quick-accounts`, and the website shows a guest a one-tap test account button on Home and Đăng nhập while `GET /v1/dev/quick-accounts` answers. Production mounts neither route.
+On development stacks the server also serves `POST /v1/dev/quick-accounts`, and the website shows a guest a one-tap test account button on Home and the sign-in page while `GET /v1/dev/quick-accounts` answers. Production mounts neither route.
 
 - The account gets a random Vietnamese display name and a phone identity, both derived from the request's `Idempotency-Key`, so it can post, buy and chat, and a retry of the key finds the account it made. No proof signs in to it again: it lives in the session the call starts. A real sign-in with a number a quick account holds is 409 `quick_account_number`.
 - One client address makes 20 in any 24 hours, and the stack 200 a day, counted in Postgres in the SignIn flow (429 `quick_account_limit` with `retry_after`).

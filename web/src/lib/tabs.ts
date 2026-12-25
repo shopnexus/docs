@@ -1,5 +1,4 @@
 import { DOCS_INTERNAL } from "astro:env/server";
-import type { Lang } from "./i18n";
 
 export type TabId =
   | "get-started"
@@ -18,8 +17,8 @@ export interface Tab {
   /** Remix icon used where an illustration is too large (search scopes). */
   icon: string;
   internal: boolean;
-  label: Record<Lang, string>;
-  blurb: Record<Lang, string>;
+  label: string;
+  blurb: string;
 }
 
 /** Internal tabs and internal pages exist only in a `DOCS_INTERNAL=true` build. */
@@ -31,88 +30,64 @@ const ALL_TABS: Tab[] = [
     img: "/img/sec-start.webp",
     icon: "ri:flag-line",
     internal: false,
-    label: { en: "Get started", vi: "Bắt đầu" },
-    blurb: {
-      en: "What ShopNexus is, how to run it and the words the docs use.",
-      vi: "ShopNexus là gì, cách chạy nó và các từ tài liệu hay dùng.",
-    },
+    label: "Get started",
+    blurb: "What ShopNexus is, how to run it and the words the docs use.",
   },
   {
     id: "marketplace",
     img: "/img/sec-guides.webp",
     icon: "ri:store-2-line",
     internal: false,
-    label: { en: "Marketplace", vi: "Mô hình sàn" },
-    blurb: {
-      en: "How buying and selling work: listings, COD with inspection, trust.",
-      vi: "Mua bán diễn ra thế nào: tin đăng, COD đồng kiểm, uy tín.",
-    },
+    label: "Marketplace",
+    blurb: "How buying and selling work: listings, COD with inspection, trust.",
   },
   {
     id: "requirements",
     img: "/img/sec-guides.webp",
     icon: "ri:list-check-3",
     internal: false,
-    label: { en: "Requirements", vi: "Yêu cầu" },
-    blurb: {
-      en: "Use cases, rules and quality requirements, with the code and tests behind each.",
-      vi: "Ca sử dụng, quy tắc và yêu cầu chất lượng, kèm code và test của từng mục.",
-    },
+    label: "Requirements",
+    blurb: "Use cases, rules and quality requirements, with the code and tests behind each.",
   },
   {
     id: "architecture",
     img: "/img/sec-reference.webp",
     icon: "ri:node-tree",
     internal: false,
-    label: { en: "Architecture", vi: "Kiến trúc" },
-    blurb: {
-      en: "The backend's modules, durable flows and the features built on them.",
-      vi: "Các module của backend, luồng bền vững và các tính năng xây trên đó.",
-    },
+    label: "Architecture",
+    blurb: "The backend's modules, durable flows and the features built on them.",
   },
   {
     id: "agent",
     img: "/img/sec-agent.webp",
     icon: "ri:robot-2-line",
     internal: false,
-    label: { en: "AI agent", vi: "AI agent" },
-    blurb: {
-      en: "The console's assistant: what it reads, how a run goes and where it stops.",
-      vi: "Trợ lý của console: đọc gì, một lượt chạy diễn ra sao và dừng ở đâu.",
-    },
+    label: "AI agent",
+    blurb: "The console's assistant: what it reads, how a run goes and where it stops.",
   },
   {
     id: "api",
     img: "/img/sec-developers.webp",
     icon: "ri:braces-line",
     internal: false,
-    label: { en: "API", vi: "API" },
-    blurb: {
-      en: "How clients talk to the server: sign-in, errors, paging, live updates.",
-      vi: "Client nói chuyện với server thế nào: đăng nhập, lỗi, phân trang, cập nhật trực tiếp.",
-    },
+    label: "API",
+    blurb: "How clients talk to the server: sign-in, errors, paging, live updates.",
   },
   {
     id: "operations",
     img: "/img/docs-troubleshoot.webp",
     icon: "ri:rocket-2-line",
     internal: false,
-    label: { en: "Operations", vi: "Vận hành" },
-    blurb: {
-      en: "Running, deploying and watching the system.",
-      vi: "Chạy, triển khai và theo dõi hệ thống.",
-    },
+    label: "Operations",
+    blurb: "Running, deploying and watching the system.",
   },
   {
     id: "developers",
     img: "/img/sec-developers.webp",
     icon: "ri:code-s-slash-line",
     internal: true,
-    label: { en: "Developers", vi: "Nhà phát triển" },
-    blurb: {
-      en: "Write and publish pages on this site.",
-      vi: "Viết và xuất bản trang trên site này.",
-    },
+    label: "Developers",
+    blurb: "Write and publish pages on this site.",
   },
 ];
 

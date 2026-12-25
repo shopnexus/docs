@@ -2,28 +2,25 @@
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
 import type { NavGroup } from "../../lib/content";
-import { type Lang, STRINGS } from "../../lib/i18n";
+import { STRINGS } from "../../lib/site";
 import { TABS } from "../../lib/tabs";
 import Brand from "./brand.astro";
-import LangSwitch from "./lang-switch.astro";
 import LeftNav from "./left-nav.astro";
 import ThemeToggle from "./theme-toggle.astro";
 
 interface Props {
-  lang: Lang;
   tabId?: string;
   groups: NavGroup[];
   currentUrl: string;
-  altUrl: string;
 }
 
-const { lang, tabId, groups, currentUrl, altUrl } = Astro.props;
-const t = STRINGS[lang];
+const { tabId, groups, currentUrl } = Astro.props;
+const t = STRINGS;
 ---
 
 <dialog class="drawer" data-drawer aria-label={t.menu}>
   <div class="h-14 shrink-0 px-3 flex items-center gap-2 border-b border-line">
-    <Brand href={`/${lang}`} size="sm" />
+    <Brand href="/en" size="sm" />
     <span class="flex-1"></span>
     <button type="button" class="w-10 h-10 rounded-[10px] flex items-center justify-center text-body hover:bg-hover" aria-label={t.close} data-drawer-close>
       <Icon name="ri:close-line" width="20" height="20" aria-hidden="true" />
@@ -40,14 +37,14 @@ const t = STRINGS[lang];
       TABS.map((tab) => (
         <div>
           <a
-            href={withBase(`/${lang}/${tab.id}`)}
+            href={withBase(`/en/${tab.id}`)}
             class:list={[
               "h-11 px-2.5 rounded-xl flex items-center gap-2.5 text-[15px] hover:bg-hover",
               tab.id === tabId ? "text-strong font-medium bg-selected" : "text-body",
             ]}
           >
             <img src={withBase(tab.img)} alt="" class="illus w-7 h-7 object-contain" loading="lazy" />
-            {tab.label[lang]}
+            {tab.label}
             <span class="flex-1" />
             <Icon
               name={tab.id === tabId ? "ri:arrow-down-s-line" : "ri:arrow-right-s-line"}
@@ -67,9 +64,8 @@ const t = STRINGS[lang];
     }
   </nav>
   <div class="shrink-0 px-3 py-3 border-t border-line flex items-center gap-2">
-    <LangSwitch lang={lang} altUrl={altUrl} size="lg" />
     <span class="flex-1"></span>
-    <ThemeToggle lang={lang} variant="segmented" />
+    <ThemeToggle variant="segmented" />
   </div>
 </dialog>
 

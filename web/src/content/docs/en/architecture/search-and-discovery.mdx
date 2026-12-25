@@ -7,11 +7,11 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-19
-related: ["/en/architecture/feeds", "/en/architecture/catalog", "/en/architecture/ai", "/en/architecture/notifications"]
+updated: 2026-12-25
+related: ["/en/architecture/search-performance", "/en/architecture/feeds", "/en/architecture/catalog", "/en/architecture/ai", "/en/architecture/notifications"]
 ---
 
-Search is split between two modules. Catalog owns the listings and their ParadeDB index and runs a structured query: filters that must hold, phrases of which one must match, fixed boosts, and a sort. Discovery turns what the person typed, a photo or a listing into that query, and owns saved listings, hides, search history and watches. The feeds on Home are on [Feeds and listing views](/en/architecture/feeds).
+Search is split between two modules. Catalog owns the listings and their ParadeDB index and runs a structured query: filters that must hold, phrases of which one must match, fixed boosts, and a sort. Discovery turns what the person typed, a photo or a listing into that query, and owns saved listings, hides, search history and watches. The feeds on Home are on [Feeds and listing views](/en/architecture/feeds), and what each search costs is on [Search performance](/en/architecture/search-performance).
 
 The index is transactional, so a listing is searchable once its write commits. Only active listings show.
 
@@ -78,7 +78,7 @@ BM25 scores the phrases. A matching short title scores about 1 to 7 points, and 
 | Fresh | 1.0 within 3 days, 0.5 within 7 |
 | Distance | 1.25 within 2 km, 0.75 within 5, 0.4 within 15 |
 
-A signal's second and third values count 0.5 and 0.33 of its weight. A phrase matches the title at twice its weight, the description and specs at its weight, and title words of 5 letters or more with one typo at half. A similar-listings search matches the source's title without typos: they matched most of the catalog and tripled its time.
+A signal's second and third values count 0.5 and 0.33 of its weight. A phrase matches the title at twice its weight, the description and specs at its weight, and title words of 5 letters or more with one typo at half. A similar-listings search matches the source's title without typos: they matched most of the catalog and tripled its time ([Search performance](/en/architecture/search-performance#costs-we-accept).)
 
 The index holds the title, description and specs twice: as written, and with Vietnamese marks folded away. The raw words match the folded fields, so "xe dap" finds "Xe đạp". The model's rewrite has the marks, so it matches the fields as written.
 

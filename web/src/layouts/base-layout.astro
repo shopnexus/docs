@@ -6,27 +6,24 @@ import { ClientRouter } from "astro:transitions";
 import TopBar from "../components/layout/top-bar.astro";
 import SearchModal from "../components/search/search-modal.astro";
 import { withBase } from "../lib/base";
-import { type Lang, SITE_TITLE, STRINGS } from "../lib/i18n";
 import type { PageLink } from "../lib/related";
+import { SITE_TITLE, STRINGS } from "../lib/site";
 
 interface Props {
   title: string;
   description?: string;
-  lang: Lang;
   tabId?: string;
-  /** Same page in the other language. */
-  altUrl: string;
   /** Pages suggested in the empty search state. */
   suggestions?: PageLink[];
 }
 
-const { title, description, lang, tabId, altUrl, suggestions = [] } = Astro.props;
-const t = STRINGS[lang];
+const { title, description, tabId, suggestions = [] } = Astro.props;
+const t = STRINGS;
 const fullTitle = title === SITE_TITLE ? title : `${title} · ${SITE_TITLE}`;
 ---
 
 <!doctype html>
-<html lang={lang} data-theme="light" transition:animate="none">
+<html lang="en" data-theme="light" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -35,7 +32,6 @@ const fullTitle = title === SITE_TITLE ? title : `${title} · ${SITE_TITLE}`;
     <meta name="theme-color" content="#FBFBFA" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
-    <link rel="alternate" hreflang={lang === "en" ? "vi" : "en"} href={withBase(altUrl)} />
     <link rel="apple-touch-icon" href={withBase("/brand/app-icon.png")} />
     <meta property="og:image" content={withBase("/brand/app-icon.png")} />
     <meta property="og:title" content={fullTitle} />
@@ -61,10 +57,10 @@ const fullTitle = title === SITE_TITLE ? title : `${title} · ${SITE_TITLE}`;
   </head>
   <body class="bg-page text-strong">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-raised focus:shadow-popover">{t.skip}</a>
-    <TopBar lang={lang} tabId={tabId} altUrl={altUrl} />
+    <TopBar tabId={tabId} />
     <slot />
-    <SearchModal lang={lang} suggestions={suggestions} />
-    <div hidden data-page-meta data-lang={lang} data-tab={tabId ?? ""} data-alt-url={withBase(altUrl)}></div>
+    <SearchModal suggestions={suggestions} />
+    <div hidden data-page-meta data-tab={tabId ?? ""}></div>
     <script>
       import "../scripts/main";
     </script>

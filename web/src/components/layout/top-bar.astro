@@ -1,26 +1,23 @@
 ---
 import { Icon } from "astro-icon/components";
 import { withBase } from "../../lib/base";
-import { type Lang, STRINGS } from "../../lib/i18n";
+import { STRINGS } from "../../lib/site";
 import { INTERNAL_BUILD, TABS } from "../../lib/tabs";
 import Brand from "./brand.astro";
-import LangSwitch from "./lang-switch.astro";
 import ThemeToggle from "./theme-toggle.astro";
 
 interface Props {
-  lang: Lang;
   tabId?: string;
-  altUrl: string;
 }
 
-const { lang, tabId, altUrl } = Astro.props;
-const t = STRINGS[lang];
+const { tabId } = Astro.props;
+const t = STRINGS;
 ---
 
 <header
   class="sticky top-0 z-40 h-14 lg:h-16 flex items-center gap-1 lg:gap-6 px-2 lg:px-6 border-b border-line bg-nav/90 backdrop-blur-md"
   data-topbar
-  transition:persist={`topbar-${lang}`}
+  transition:persist="topbar"
 >
   <button
     type="button"
@@ -30,7 +27,7 @@ const t = STRINGS[lang];
   >
     <Icon name="ri:menu-2-line" width="20" height="20" aria-hidden="true" />
   </button>
-  <Brand href={`/${lang}`} />
+  <Brand href="/en" />
   {
     INTERNAL_BUILD && (
       <span class="hidden xl:inline-flex chip chip-outline text-warning! border-warning-line!">
@@ -43,12 +40,12 @@ const t = STRINGS[lang];
     {
       TABS.map((tab) => (
         <a
-          href={withBase(`/${lang}/${tab.id}`)}
+          href={withBase(`/en/${tab.id}`)}
           class="tab-link relative h-9 px-3 rounded-[10px] flex items-center whitespace-nowrap text-sub hover:text-strong hover:bg-hover"
           data-tab-link={tab.id}
           aria-current={tab.id === tabId ? "page" : undefined}
         >
-          {tab.label[lang]}
+          {tab.label}
           <span class="tab-underline" aria-hidden="true" />
         </a>
       ))
@@ -65,10 +62,7 @@ const t = STRINGS[lang];
     <span class="hidden xl:block flex-1 text-left truncate">{t.search}</span>
     <span class="hidden xl:flex kbd" data-mod-key>⌘K</span>
   </button>
-  <div class="hidden lg:flex">
-    <LangSwitch lang={lang} altUrl={altUrl} />
-  </div>
-  <ThemeToggle lang={lang} />
+  <ThemeToggle />
 </header>
 
 <style is:global>
