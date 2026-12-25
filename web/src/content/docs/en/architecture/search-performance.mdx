@@ -179,6 +179,8 @@ Similar listings go further. The source title is matched without typos, and the 
 | Six text fields: title, description and specs, as written and without marks | Each word is looked up in three of them | Words typed with and without marks both match, and the title weighs more. |
 | Price and nearest read every match | They are the slowest word searches | Ties and distances give the index nothing it can cut by. |
 
+A word or hybrid search also runs without Postgres's parallel workers. With them a relevance or newest search started two more processes, for a third less time alone and almost twice the CPU. Many searches run at once, so the CPU matters more.
+
 Two ideas were measured and dropped. Turning the filters into constant scores changed nothing. Using the array condition for every sort made the price and nearest sorts slower.
 
 ## When you change search

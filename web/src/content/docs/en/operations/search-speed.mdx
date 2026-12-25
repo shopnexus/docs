@@ -92,11 +92,12 @@ A relevance search on `NormalScanExecState` has lost its top-K scan. Remove its 
 
 Check the lookup of suspended sellers too. It should be an index-only scan of `accounts_suspended` with about three blocks. A sequential scan of the accounts table there means the index is missing or not valid.
 
-To see the plan as the server runs it, set the generic plan first:
+To see the plan as the server runs it, set the generic plan and turn parallel workers off first:
 
 ```sql
 BEGIN;
 SET LOCAL plan_cache_mode = force_generic_plan;
+SET LOCAL max_parallel_workers_per_gather = 0;
 PREPARE s (text) AS SELECT …;
 EXPLAIN (ANALYZE, BUFFERS) EXECUTE s ('tủ lạnh mini 90 lít');
 ROLLBACK;
@@ -180,6 +181,17 @@ From the access lines of `GET /v1/search`, with a crawler sending about 26 reque
 |---|---|---|---|---|
 | Before | 13,943 | 67.8 | 124.9 | 171.2 |
 | After | 8,970 | 39.4 | 82.4 | 140.7 |
+
+### Parallel workers off
+
+Since 2026-12-26 searches run without parallel workers. On the development stack, at about 43 searches a second:
+
+| | Postgres CPU | p50 | p95 | p99 |
+|---|---|---|---|---|
+| Two workers | 1.98 cores | 25.0 | 41.1 | 57.0 |
+| None | 0.95 cores | 22.0 | 39.5 | 57.6 |
+
+`pg_stat_statements` shows only the time of the main process, so the workers' CPU was missing from it. `parallel_workers_launched` in `pg_stat_database` counts them.
 
 ## Known limits
 
