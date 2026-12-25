@@ -64,7 +64,7 @@ k3d chạy mỗi node thành một container Docker trên cùng một host, nên
 | Hãng vận chuyển | GHTK và GHN giả | tắt cho tới khi có hợp đồng đối tác |
 
 <Callout type="note" title="Trước bản phát hành prod đầu tiên">
-Khi prod chưa có bản phát hành nào, `values-dev.yaml` cho dev tên miền `shopnexus.id.vn`, được index, và phục vụ các host `dev.shopnexus.id.vn` như alias kèm `noindex`. Một alias phục vụ cùng website, API, media và tài liệu, còn host trang điều hành và host dashboard của nó chuyển hướng về tên miền chính.
+Khi prod chưa có bản phát hành nào, `values-dev.yaml` cho dev tên miền `shopnexus.id.vn`, được index, và phục vụ các host `dev.shopnexus.id.vn` như alias kèm `noindex`. Một alias phục vụ cùng API, media và tài liệu, còn host website, trang điều hành và dashboard của nó chuyển hướng về tên miền chính.
 </Callout>
 
 `RestateCluster` của một stack tên là `restate-<stack>`, và restate-operator đặt nó vào namespace cùng tên. Chart tạo namespace đó ở sync wave -1 để `restate-secrets` đã seal có mặt trước khi cluster khởi động. NetworkPolicy chặn mọi ingress trong namespace của stack và chỉ mở những đường stack cần ([Biên và mạng](/vi/operations/cluster/networking) liệt kê chúng). Không policy nào mở đường giữa `shopnexus-dev` và `shopnexus-prod`.
