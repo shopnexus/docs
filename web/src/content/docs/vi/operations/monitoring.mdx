@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-12-02
+updated: 2026-12-25
 related: ["/vi/operations/local-stack", "/vi/operations/cluster/llm-gateway", "/vi/architecture/console", "/vi/api/errors"]
 ---
 
@@ -115,8 +115,8 @@ Các dashboard và luật cảnh báo là một bộ file trong `infra/stack/gra
 | Dashboard | Trả lời câu hỏi gì |
 |---|---|
 | Server | Server có gần giới hạn CPU, bộ nhớ hay pool không? Route, host gọi ra, handler Restate và câu SQL nào chậm hoặc lỗi? Đăng nhập, mã OTP và event đang thế nào, và các cảnh báo mới nhất là gì? |
-| Marketplace | Có bao nhiêu tin đang bán, đã bán và được đăng trong khoảng thời gian, bao nhiêu đơn đang giao, và bao nhiêu người đi từ tìm kiếm tới mua? Nó đọc các gauge tồn kho. |
-| Users | Ai đang online lúc này, đã đăng nhập hay chưa, từ ứng dụng và quốc gia nào, và bao nhiêu traffic là bot? Nó đếm từ các dòng truy cập trong Loki. |
+| Marketplace | Có bao nhiêu tin đang bán, đã bán và được đăng trong khoảng thời gian, bao nhiêu đơn đang giao, và bao nhiêu người đi từ tìm kiếm tới mua? Có bao nhiêu khoản thanh toán cho đẩy tin và gói người bán thành công? Nó đọc các gauge tồn kho, các event giao cho Restate, cùng các lần tìm kiếm và lần bấm kết quả. |
+| Users | Ai đang online lúc này, đã đăng nhập hay chưa, từ ứng dụng và quốc gia nào, và bao nhiêu traffic là bot? Nó đếm từ các dòng truy cập trong Loki. Khách chỉ tìm kiếm không được tính, vì bot giả làm trình duyệt hay làm vậy. |
 | Clients | Trang website tải nhanh cỡ nào (LCP, INP, CLS), lỗi script nào xảy ra, lần gọi từ ứng dụng mất bao lâu theo mạng, và vị trí kết quả nào được bấm? |
 | Platform | Các host public có chạy và chứng chỉ còn hợp lệ không? Traefik, Postgres, Restate và Bifrost thế nào, và các agent tiêu bao nhiêu cho mô hình? |
 | Pods | Pod nào chạy, khởi động lại hoặc dùng nhiều CPU, bộ nhớ và ổ đĩa nhất, và các node đầy tới đâu? |

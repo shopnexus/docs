@@ -7,7 +7,7 @@ groupOrder: 1
 audience: [developers, admins]
 type: concept
 readingTime: 8
-updated: 2026-12-15
+updated: 2026-12-25
 related: ["/en/operations/local-stack", "/en/operations/cluster/llm-gateway", "/en/architecture/console", "/en/api/errors"]
 ---
 
@@ -126,8 +126,8 @@ The dashboards and alert rules are one set of files in `infra/stack/grafana`. Th
 | Dashboard | What it answers |
 |---|---|
 | Server | Is the server near its CPU, memory or pool limits, and how many requests does the rate limit turn away? After a deploy, has the old version drained from Restate, and has its contract run? Which routes, outgoing hosts, Restate handlers and SQL statements are slow or failing? How are sign-ins, codes and events going, and what are the latest warnings? |
-| Marketplace | How much is on sale, sold and published in the range, how many orders are shipping, how much waits for staff, and how many people go from search to sale? It reads the inventory gauges, the events handed to Restate and the search requests and clicks. |
-| Users | Who is online now, signed in or not, from which app and country, and how much traffic is bots? It counts from the access lines in Loki. |
+| Marketplace | How much is on sale, sold and published in the range, how many orders are shipping, how much waits for staff, and how many people go from search to sale? How many payments for boosts and seller plans went through? It reads the inventory gauges, the events handed to Restate and the search requests and clicks. |
+| Users | Who is online now, signed in or not, from which app and country, and how much traffic is bots? It counts from the access lines in Loki. Guests who only search are left out, because crawlers posing as browsers do that. |
 | Clients | How fast do website pages load (LCP, INP, CLS), which script errors happen, how long app calls take by network, and which result positions get clicked? |
 | Platform | Are the public hosts up and their certificates valid? How are Traefik, Postgres, Restate and Bifrost doing, and what do the agents spend on models? |
 | Pods | Which pods run, restart or use the most CPU, memory and disk, and how full are the nodes? |
