@@ -195,6 +195,19 @@ Since 2026-12-26 searches run without parallel workers. On the development stack
 
 `pg_stat_statements` shows only the time of the main process, so the workers' CPU was missing from it. `parallel_workers_launched` in `pg_stat_database` counts them.
 
+### No buffer for new rows
+
+ParadeDB keeps newly written rows in a buffer, 1,000 by default (`mutable_segment_rows`), and every search indexes them again in memory. The cost grows with each listing posted or edited until the buffer is flushed. On a copy of the development listings, a search that matches nothing took:
+
+| Rows in the buffer | Time (ms) |
+|---|---|
+| 0 | 0.5 |
+| 138 | 8.3 |
+| 538 | 26.8 |
+| 938 | 47.2 |
+
+Since 2026-12-27 the listings index has no buffer. After 1,200 edits the same search takes 1.8 ms instead of 11.1, and one edit takes 1.6 ms instead of 0.4. A row in `paradedb.index_info('catalog.listings_bm25')` with no `byte_size` is a buffer. The index on chat messages keeps its own, since messages are written far more than they are searched.
+
 ## Known limits
 
 - **Typos on long queries.** Since 2026-12-26 a phrase of more than 3 words matches without typos. On a copy of the development listings, 60 crawler searches went from 24.9 to 8.2 ms at the median by relevance and from 27.6 to 10.5 ms by price. On average 90% of a relevance page stayed the same. A misspelled word in a longer query is no longer corrected.
