@@ -281,7 +281,7 @@ Restate is copied stopped, as Restate's own docs ask for a copy of its data dire
 
 <AccordionGroup>
 <Accordion title='Server pods crash-loop with "migrations pending"'>
-The `migrate` job did not complete. Look at its logs with `kubectl -n shopnexus-<stack> logs job/migrate`. A failed connection usually means the `postgres` `Cluster` is not healthy yet; check `kubectl -n shopnexus-<stack> get cluster postgres`.
+The `migrate` job did not complete. Look at its logs with `kubectl -n shopnexus-<stack> logs job/migrate`; the end of a run that failed before a restart is in `kubectl -n shopnexus-<stack> describe pod -l app.kubernetes.io/name=migrate`, under Last State. The job waits up to 30 seconds for Postgres to answer and logs why each try failed. A failed connection after that usually means the `postgres` `Cluster` is not healthy yet; check `kubectl -n shopnexus-<stack> get cluster postgres`.
 </Accordion>
 <Accordion title="The postgres pod does not start after an image change">
 CNPG needs the major version from the `ImageCatalog`, and the ParadeDB image needs `postgresUID`/`postgresGID` 999. A new ParadeDB tag on another Postgres major needs a new `major` in both the catalog and `imageCatalogRef`.
