@@ -93,6 +93,12 @@ flowchart TD
 
 Embedding a listing runs one run per listing at a time, and a new request queues behind the run in progress. A burst of edits therefore embeds the newest content once, and the later runs find nothing left to do. When the gateway reports a spent budget, the run ends without the vector and tries again 6 hours later.
 
+## Timers
+
+A wait of hours or days, such as a seller's time to answer an order or a hidden review's 7 days, is a delayed send and not a sleep inside the flow. A sleeping run stays on the server version it started on and keeps that version running, which also holds back its [contracts](/en/architecture/data). A delayed send belongs to no version while it waits. When it is due it runs on the newest one, reads the current state, and does nothing if there is nothing left to do.
+
+The sender and the handler may therefore be different builds, so the handler's name and its input's JSON are a contract between them. The server lists them in `internal/app/testdata/timers.txt`, and CI fails when a listed handler is gone, when its input changed, or when a new timer is not listed. To replace a timer, add the new handler, move the sends to it, and delete the old one once its longest delay has passed.
+
 ## Periodic jobs
 
 A job that runs on a schedule and touches the database, such as closing the agent's lost turns or reconciling Bifrost, has no timer of its own in a replica. Every replica sends it to Restate keyed by its period, such as `turns-every-<minute>`, so Restate runs it once per period, on the newest server version. After a deploy the old version only finishes the invocations it started, and never starts a job on a schema its code does not know.
