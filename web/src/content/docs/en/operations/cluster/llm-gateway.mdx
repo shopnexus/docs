@@ -11,7 +11,7 @@ updated: 2026-12-26
 related: ["/en/architecture/ai", "/en/operations/cluster/secrets", "/en/operations/cluster/data", "/en/operations/cluster/runbook", "/en/agent/setup", "/en/architecture/search-and-discovery"]
 ---
 
-Search turns a query into a vector, a listing read turns a seller's video or photo into a draft, a scam check reads a chat, and the console agent answers moderators. None of them calls a model provider itself. Each stack runs Bifrost (`maximhq/bifrost:v2.6.0`), a gateway with an OpenAI-compatible API, as the Service `bifrost` on port 8080.
+Search turns a query into a vector, a listing read turns a seller's video or photo into a draft, and the console agent answers moderators. None of them calls a model provider itself. Each stack runs Bifrost (`maximhq/bifrost:v2.6.0`), a gateway with an OpenAI-compatible API, as the Service `bifrost` on port 8080.
 
 Bifrost is one Go binary: it uses about 260 to 440 MiB and starts in 1 to 2 s, or about 20 s on an empty database while it runs its migrations.
 
@@ -24,7 +24,6 @@ An agent is one purpose that calls a model. The server's `ai_agents` table holds
 | Agent | Model | Callers | Used for |
 |---|---|---|---|
 | `console-agent` | `upstream/claude-sonnet-5-5` | `console-agent` | the console agent |
-| `scam-check` | `upstream/claude-haiku-5-5` | `server-trust` | checking a chat window for scams |
 | `listing-read` | `upstream/claude-haiku-5-5` | `server-assist` | reading a seller's video or photo into a draft, and filling Chợ Tốt imports |
 | `embed-text` | `openrouter/baai/bge-m3`, DeepInfra only | `server-embed-index`, `server-embed-search` | text vectors of listings and queries |
 
@@ -228,7 +227,7 @@ The server reconciles Bifrost at once. No restart and no new image is needed.
 </Step>
 </Steps>
 
-The server asks for a strict `json_schema` response format. A model that ignores it returns text the server cannot decode, and every listing read or scam check fails. A new `embed-text` model also needs a new `EMBED_TEXT_VERSION` and a reindex.
+The server asks for a strict `json_schema` response format. A model that ignores it returns text the server cannot decode, and every listing read fails. A new `embed-text` model also needs a new `EMBED_TEXT_VERSION` and a reindex.
 
 ## Add a provider or a provider key
 

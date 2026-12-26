@@ -88,7 +88,7 @@ The end-to-end suite runs the real server with only the outside world replaced:
 - phone sign-in tokens and Google tokens are signed by test issuers;
 - emails land in an inbox the test reads, and pushes are captured by a fake sender;
 - the phone number verification keys stay unreachable, so that path answers 503;
-- Bifrost is a stub, and the models behind it (text vectors, listing reads, scam checks) answer from stubs;
+- Bifrost is a stub, and the models behind it (text vectors, listing reads) answer from stubs;
 - module ai's speech, frames and photo vectors are fakes, so no model files load;
 - Chợ Tốt, the agent runtime, and the Prometheus and Loki the console's monitoring queries are stubs;
 - the carriers and SePay run in fake mode.

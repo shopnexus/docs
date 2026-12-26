@@ -152,7 +152,7 @@ Both are audited. Staff take on only banned and fake goods, organised scams and 
 
 ## Scam warnings
 
-Trust watches chats and warns a member when the other side shows a sign of a scam (<Req id="FR-TRS-04" />, <Req id="BR-TRS-06" />). The rules and a small model on the server read each message as it is sent. When either finds it suspicious, an AI model reads the conversation for what only the meaning of a sentence shows.
+Trust watches chats and warns a member when the other side shows a sign of a scam (<Req id="FR-TRS-04" />, <Req id="BR-TRS-06" />). The rules and a small model read each message as it is sent. Both run inside the server, so a check costs no AI call and no text leaves it.
 
 A warning is a list of signals with server-written text that says what was done, never that the person is a scammer. A deal here is paid on delivery, which decides what counts:
 
@@ -180,15 +180,13 @@ flowchart TD
   H --> W{"A sign that raises<br/>a warning?"}
   W -- yes --> S["Save the warning,<br/>tell the warned member"]
   W -- no --> N["Nothing is shown"]
-  R --> G{"Suspicious to the rules<br/>or the small model?"}
-  G -- yes --> L["AI model reads the last 20 messages,<br/>numbers and links hidden"]
-  G -- no --> N
-  L --> W
+  M --> G["The small model reads the text,<br/>numbers and links hidden"]
+  G --> W
 ```
 
 ### The rules
 
-The rules run in the step that hears `message.sent`, apart from the model's check, so a slow or failing model holds up no warning they can give. They are in `internal/trust/domain/scam_rules.go`:
+The rules look for what has a fixed form. They are in `internal/trust/domain/scam_rules.go`:
 
 - **Account numbers.** A run of 8 to 19 digits near a bank's name or a word such as "stk", in the message or in what its sender wrote right before. Many banks use a phone number as the account, so a phone counts only when a bank or a wallet is named with it, and "không cần ck, 0912…" does not.
 - **QR codes.** A chat photo with a VietQR transfer code names its account. A QR code that holds a link is read as that link.
@@ -197,7 +195,7 @@ The rules run in the step that hears `message.sent`, apart from the model's chec
 
 A member who repeats a number or link that the other one sent first, to ask about it, shows no sign.
 
-Two cases are ordinary most of the time, so the rules leave them to the AI model instead of warning:
+Two cases are ordinary most of the time, so the rules show no sign for them:
 
 - **A number the other one asked for.** "Gửi stk đi mình ck lại", then the number. It is still saved as a mark, so a number of a scammer warns even then.
 - **What someone else sent.** "Hồi sáng có đứa gửi mình cái link…" tells of a scam. Its links and numbers are not the sender's, so they are not saved.
@@ -210,41 +208,20 @@ A scammer can reword a message, but needs somewhere to be paid. Each account num
 
 ### The small model
 
-Most messages in a chat are ordinary, so asking a paid model about each one costs money and adds false warnings. A 3 MB model inside the server (`internal/trust/scamgate`) scores each message in about a millisecond, with the 4 messages before it and with numbers and links hidden. The AI model is asked only about a message that scores at least 0.005 or shows a sign to the rules: about one ordinary message in twenty.
-
-The small model never raises a warning. It lets through too many ordinary messages to be a verdict, but a message it passes over costs nothing. A scam it misses is still read when a later message in that chat looks suspicious.
-
-It learned from generated chats, since no real scam chats exist here. How it was trained and measured is in `internal/trust/scamgate/tools/README.md`.
-
-### The AI model
-
-```mermaid title="One check by the AI model"
-sequenceDiagram
-  participant C as Chat
-  participant S as Scam check (per conversation)
-  participant M as Model
-  participant U as Warned member's client
-  C->>S: message.sent (a suspicious message)
-  S->>S: Plan: take the last 20 messages with text
-  Note over S: Stop if the window equals the last check's,<br/>or the conversation had 50 checks in 24 hours
-  S->>M: Each side's messages, redacted
-  M-->>S: Message signals per side
-  S->>S: Add data signals, save the warning
-  S->>U: Stream update scam_warning
-```
-
-Checks run one at a time per conversation, and a restart resumes without asking the model again. If the model refuses, or the classify step still fails after 3 attempts or 10 minutes, that check is skipped. The stack can turn the model's checks off (`TRUST_SCAM_CHECKS`); the rules still run.
+What only the meaning of a sentence shows, such as a request for a deposit or a story about a wrong transfer, is the small model's to find. It is 3 MB, lives in `internal/trust/scammodel` and reads a message in about a millisecond, together with the 4 messages before it. It scores each message signal and shows those above a floor of their own.
 
 Before the model reads a message, redaction replaces email addresses, links (keeping only the domain), phone numbers and runs of 8 to 19 digits, such as bank or card numbers, with placeholders. It keeps amounts: digits followed by a currency unit (đ, vnd, k, tr) stay.
 
-Each signal names the message it sits under: the one the rules read, or the suspect's newest message in the model's check. The client shows the warning beside it.
+It learned from generated chats, since no real scam chats exist here. On generated chats it had not seen, the rules and the model together warn in about 69 of 100 scams and in 45 of 1,000 ordinary chats, which talk about deposits and transfers far more than real ones do. A language model that read the suspicious messages until December 2026 found 94 of 100, but each read was paid for. How the small model was trained and measured is in `internal/trust/scammodel/tools/README.md`.
+
+A warning's signal names the message it was found in, and the client shows the warning beside it.
 
 ### Dismiss and privacy
 
-The warned member dismisses with `POST /v1/conversations/{id}/scam-warning/dismiss`, even after blocking the other. A dismissed warning returns only when a signal that raises one, and that it did not hold yet, appears after the dismissal; each signal is held once, so the same signal again does not bring it back. A signal the model found while the dismissal landed counts as after it.
+The warned member dismisses with `POST /v1/conversations/{id}/scam-warning/dismiss`, even after blocking the other. A dismissed warning returns only when a signal that raises one, and that it did not hold yet, appears after the dismissal; each signal is held once, so the same signal again does not bring it back. A signal found while the dismissal landed counts as after it.
 
 The suspect never sees a warning about themselves. The inbox, inbox search and chat views carry the caller's warnings.
 
 ### What is kept
 
-Each check by the model is stored with the message IDs it read, the classifier and the signals, never the text. With dismissals and scam reports this is a training set for a future model. Checks older than 365 days are pruned, and so are the hashes of numbers and links not sent again for 365 days. Deleting an account deletes the warnings shown to it and its helpful marks, and withdraws its unresolved reports with their notes blanked. Warnings about it stay with the people it talked to. The hashes of what it sent stay until they are pruned: a scammer could otherwise clear a number by deleting the account. Both privacy pages say so.
+A warning keeps its signals and the messages they were found in; a message that raises nothing leaves no record of its check. The hashes of numbers and links not sent again for 365 days are pruned. Deleting an account deletes the warnings shown to it and its helpful marks, and withdraws its unresolved reports with their notes blanked. Warnings about it stay with the people it talked to. The hashes of what it sent stay until they are pruned: a scammer could otherwise clear a number by deleting the account. Both privacy pages say so.
