@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-25
+updated: 2026-12-26
 related: ["/en/marketplace/trust-and-sanctions", "/en/marketplace/moderation", "/en/architecture/deal", "/en/architecture/chat", "/en/architecture/console", "/en/architecture/screens"]
 ---
 
@@ -152,16 +152,58 @@ Both are audited. Staff take on only banned and fake goods, organised scams and 
 
 ## Scam warnings
 
-Trust watches chats and warns a member when the other side's messages look like a scam (<Req id="FR-TRS-04" />, <Req id="BR-TRS-06" />). A warning is a list of fixed signals, each with server-written text:
+Trust watches chats and warns a member when the other side shows a sign of a scam (<Req id="FR-TRS-04" />, <Req id="BR-TRS-06" />). Two checks read messages: the rules read each one as it is sent, and a model reads the conversation for what only the meaning of a sentence shows.
 
-- Read from messages: `prepayment_request`, `off_app_contact`, `suspicious_link`, `sensitive_info_request`, `impersonation`, `fake_payment_proof`, `pressure`.
-- Computed from data: `new_account` (under 7 days old) and `price_far_below` (at least 30% under the median of 5 or more similar listings).
+A warning is a list of signals with server-written text that says what was done, never that the person is a scammer. A deal here is paid on delivery, which decides what counts:
 
-A warning needs at least one message signal. Data signals only join one; a new account alone warns nobody. The price signal reads the suspect's listing that the chat named most recently.
+| Signal | Raises a warning | Found by |
+|---|---|---|
+| `prepayment_request` | Yes | Model |
+| `bank_details`: an account number or a transfer QR code | Yes | Rules |
+| `suspicious_link` | Yes | Rules, model |
+| `sensitive_info_request` | Yes | Rules, model |
+| `impersonation`, `fake_payment_proof` | Yes | Model |
+| `reported_contact`: a number or link of an account that staff acted on for a scam report | Yes | Marks |
+| `off_app_contact` | Only joins one | Rules, model |
+| `pressure` | Only joins one | Model |
+| `shared_contact`: at least 2 other accounts sent the same number or link | Only joins one | Marks |
+| `new_account` (under 7 days old), `price_far_below` (at least 30% under the median of 5 or more similar listings) | Only joins one | Data |
 
-Only pair chats are checked, after each message with text. Support chats are with ShopNexus and are never checked. The stack can turn scam checks off, and then no message reaches the model.
+The second kind is ordinary on its own: many honest sellers say "many people are asking". The price signal reads the suspect's listing that the chat named most recently.
 
-```mermaid title="One scam check"
+Only pair chats are checked. Support chats are with ShopNexus and are never checked.
+
+```mermaid title="From a message to a warning"
+flowchart TD
+  M["message.sent"] --> R["Rules read the text<br/>and QR codes in its photos"]
+  R --> H["Account numbers, phones and links:<br/>save hashes, find who else sent them"]
+  H --> W{"A sign that raises<br/>a warning?"}
+  W -- yes --> S["Save the warning,<br/>tell the warned member"]
+  W -- no --> N["Nothing is shown"]
+  M --> L["Model reads the last 20 messages,<br/>numbers and links hidden"]
+  L --> W
+```
+
+### The rules
+
+The rules run in the step that hears `message.sent`, apart from the model's check, so a slow or failing model holds up no warning they can give. They are in `internal/trust/domain/scam_rules.go`:
+
+- **Account numbers.** A run of 8 to 19 digits near a bank's name or a word such as "stk", in the message or in what its sender wrote right before. Many banks use a phone number as the account, so a phone counts only when a bank or a wallet is named with it, and "không cần ck, 0912…" does not.
+- **QR codes.** A chat photo with a VietQR transfer code names its account. A QR code that holds a link is read as that link.
+- **Links.** A shortener, a form or page anyone can make, an IP address, a cheap top-level domain, or a host that borrows the name of the marketplace, a carrier or a bank. An unknown shop's own site is not a sign.
+- **Codes and passwords.** An OTP, CVV, password, card number, or a photo of a card or an ID, together with a word that asks for it. "Đừng gửi mã OTP cho ai" is not a sign, nor is "ai xin OTP là lừa đó".
+
+A member who repeats a number or link that the other one sent first, to ask about it, shows no sign.
+
+### Numbers used before
+
+A scammer can reword a message, but needs somewhere to be paid. Each account number, phone and suspicious link a message holds is saved as an HMAC-SHA256 under a key derived from `CARRIER_TOKEN_KEY`, with the account, the conversation and the time. When another account sends the same one, the server knows it.
+
+`reported_contact` needs a case that staff resolved as actioned with a `scam` report in it. Reopening the case takes the sign away. An account's own case never flags its own number.
+
+### The model
+
+```mermaid title="One check by the model"
 sequenceDiagram
   participant C as Chat
   participant S as Scam check (per conversation)
@@ -176,16 +218,18 @@ sequenceDiagram
   S->>U: Stream update scam_warning
 ```
 
-Checks run one at a time per conversation, and a restart resumes without asking the model again. If the model refuses, or the classify step still fails after 3 attempts or 10 minutes, that check is skipped.
+Checks run one at a time per conversation, and a restart resumes without asking the model again. If the model refuses, or the classify step still fails after 3 attempts or 10 minutes, that check is skipped. The stack can turn the model's checks off (`TRUST_SCAM_CHECKS`); the rules still run.
 
 Before the model reads a message, redaction replaces email addresses, links (keeping only the domain), phone numbers and runs of 8 to 19 digits, such as bank or card numbers, with placeholders. It keeps amounts: digits followed by a currency unit (đ, vnd, k, tr) stay.
 
-Each signal names the message it sits under, the suspect's newest message in that check, so the client shows the warning beside it.
+Each signal names the message it sits under: the one the rules read, or the suspect's newest message in the model's check. The client shows the warning beside it.
 
 ### Dismiss and privacy
 
-The warned member dismisses with `POST /v1/conversations/{id}/scam-warning/dismiss`, even after blocking the other. A dismissed warning returns only when a message signal it did not hold yet appears after the dismissal; each signal is held once, so the same signal again does not bring it back. A signal the model found while the dismissal landed counts as after it.
+The warned member dismisses with `POST /v1/conversations/{id}/scam-warning/dismiss`, even after blocking the other. A dismissed warning returns only when a signal that raises one, and that it did not hold yet, appears after the dismissal; each signal is held once, so the same signal again does not bring it back. A signal the model found while the dismissal landed counts as after it.
 
 The suspect never sees a warning about themselves. The inbox, inbox search and chat views carry the caller's warnings.
 
-Each check is stored with the message IDs it read, the classifier and the signals, never the text. With dismissals and scam reports this is a training set for a future model. Checks older than 365 days are pruned. Deleting an account deletes the warnings shown to it and its helpful marks, and withdraws its unresolved reports with their notes blanked. Warnings about it stay with the people it talked to.
+### What is kept
+
+Each check by the model is stored with the message IDs it read, the classifier and the signals, never the text. With dismissals and scam reports this is a training set for a future model. Checks older than 365 days are pruned, and so are the hashes of numbers and links not sent again for 365 days. Deleting an account deletes the warnings shown to it and its helpful marks, and withdraws its unresolved reports with their notes blanked. Warnings about it stay with the people it talked to. The hashes of what it sent stay until they are pruned: a scammer could otherwise clear a number by deleting the account. Both privacy pages say so.

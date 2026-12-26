@@ -13523,6 +13523,106 @@
           ]
         },
         {
+          "name": "scam_marks",
+          "comment": null,
+          "partitioned": false,
+          "columns": [
+            {
+              "name": "mark_hash",
+              "type": "bytea",
+              "nullable": false,
+              "default": null,
+              "pk": true,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "account_id",
+              "type": "uuid",
+              "nullable": false,
+              "default": null,
+              "pk": true,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "conversation_id",
+              "type": "uuid",
+              "nullable": false,
+              "default": null,
+              "pk": true,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "kind",
+              "type": "text",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "seen_at",
+              "type": "timestamp with time zone",
+              "nullable": false,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            }
+          ],
+          "foreignKeys": [
+            {
+              "name": "scam_marks_account_id_fkey",
+              "columns": [
+                "account_id"
+              ],
+              "ref": "account.accounts",
+              "refColumns": [
+                "id"
+              ],
+              "onDelete": "no action"
+            },
+            {
+              "name": "scam_marks_conversation_id_fkey",
+              "columns": [
+                "conversation_id"
+              ],
+              "ref": "chat.conversations",
+              "refColumns": [
+                "id"
+              ],
+              "onDelete": "no action"
+            }
+          ],
+          "constraints": [
+            {
+              "name": "scam_marks_kind_check",
+              "def": "CHECK ((kind = ANY (ARRAY['bank'::text, 'phone'::text, 'link'::text])))"
+            },
+            {
+              "name": "scam_marks_mark_hash_check",
+              "def": "CHECK ((octet_length(mark_hash) = 32))"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "scam_marks_account",
+              "def": "CREATE INDEX scam_marks_account ON trust.scam_marks USING btree (account_id)"
+            },
+            {
+              "name": "scam_marks_conversation",
+              "def": "CREATE INDEX scam_marks_conversation ON trust.scam_marks USING btree (conversation_id)"
+            },
+            {
+              "name": "scam_marks_seen",
+              "def": "CREATE INDEX scam_marks_seen ON trust.scam_marks USING btree (seen_at)"
+            }
+          ]
+        },
+        {
           "name": "scam_warnings",
           "comment": null,
           "partitioned": false,

@@ -50,7 +50,7 @@ An event is thin: a kind in the form `aggregate.past_tense`, the ID of what chan
 | deal | `deal.moved` | Posts the move into the pair's conversation |
 | catalog | listing deleted; listing changes | Releases the deleted listing's photos; queues the change for IndexNow |
 | discovery | listing published, updated | Records first publications for search watches, and checks saved listings for a price drop |
-| trust | `message.sent` | Runs the scam check on the conversation, when scam checks are on |
+| trust | `message.sent` | Runs the scam rules on the message, then the model's check of the conversation when scam checks are on |
 | support | `message.sent` | Moves the ticket of a support chat: a person's message reopens it, a staff answer marks it answered |
 | chotot | listing sold, updated, deleted | Reminds the seller to hide the listing on Chợ Tốt, or updates or forgets the import |
 | boost | `payment.*` | Starts the boost of a paid payment, closes it on a failed or expired one |

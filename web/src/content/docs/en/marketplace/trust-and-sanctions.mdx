@@ -70,16 +70,28 @@ When a buyer refuses a parcel, the seller pays shipping both ways. The limit of 
 <Flow
   steps={[
     { icon: "ri:message-3-line", title: "A message arrives", detail: "In a chat between two people" },
-    { icon: "ri:eye-off-line", title: "Details hidden", detail: "Phone and bank numbers, emails, links" },
-    { icon: "ri:search-eye-line", title: "Checked for signs", detail: "Pay first, leave the app, OTP…" },
+    { icon: "ri:eye-off-line", title: "Details hidden", detail: "Numbers, emails and links, before AI reads" },
+    { icon: "ri:search-eye-line", title: "Checked for signs", detail: "Pay first, bank accounts, OTP…" },
     { icon: "ri:alert-line", title: "Only you are warned", detail: "Under the other person's message", tone: "warning" },
   ]}
   caption="From a message to a warning"
 />
 
-ShopNexus reads chats for common scam signs: a request to pay first, to move off the app, a strange link, a request for an OTP or card number, pretending to be ShopNexus, a bank or a carrier, a fake payment proof, or pressure to hurry. When the other person shows one, the app warns you under their message. It may add that their account is less than 7 days old, or that the price is at least 30% below similar listings. Phone numbers, bank numbers, emails and links are hidden before the check reads the chat.
+ShopNexus reads chats for signs that a deal paid on delivery never needs. When the other person shows one, the app warns you under their message:
 
-You can dismiss a warning. It comes back only if a new sign appears. The person the warning is about never sees it.
+- a request to pay or leave a deposit first;
+- a bank account number, or a QR code to transfer money, also inside a photo;
+- a link that hides where it goes, or borrows the name of ShopNexus, a carrier or a bank;
+- a request for an OTP, a password or a card number;
+- someone claiming to be ShopNexus, a bank or a carrier;
+- a transfer they say they made, to get the item or money back from you;
+- a number or link used before by an account staff acted on for a scam.
+
+Other signs are ordinary on their own, so they only join one of these: a wish to move to another app, pressure to hurry, an account less than 7 days old, a price at least 30% below similar listings, or a number that at least 2 other accounts also sent.
+
+A warning says what the person did. It does not say that they are a scammer. Phone numbers, bank numbers, emails and links are hidden before AI reads the chat. To recognize a number used in a scam, ShopNexus keeps a code of it that cannot be read back, for 365 days.
+
+You can dismiss a warning. It comes back only if another sign from the first list appears. The person the warning is about never sees it.
 
 ## Sanctions
 
