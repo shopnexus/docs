@@ -164,10 +164,13 @@ This helps when people search the same words. It does nothing for a crawler that
 
 ## Hybrid search
 
-A hybrid search is slower by nature, since it runs up to four lists. Two rules bound it:
+A hybrid search is slower by nature, since it runs up to four lists. Three rules bound it:
 
 - **Short lists.** For relevance, each list reads three times the listings the page needs, at least 60 and at most 500. A listing deep in every list rarely reaches the page. The BM25 list took 172 ms at 500 and 44 ms at 100. Other sorts order everything found, so they read 500.
 - **A top-K for BM25.** The BM25 list uses the same top-K scan, margin and array condition as a word search.
+- **Vector lists through their index.** Left alone, Postgres compared the query with every photo vector, about 110,000, and sorted them. Three things keep it on the index. The statement sets `random_page_cost` to 1.1, as the default prices a spinning disk. The similarity floor is applied after the list, not inside it. The photo list reads at most 800 rows. Under a narrow category Postgres still compares only that category's vectors, which is faster there.
+
+On 14 listings of the development stack, ranking similar listings went from 1,146 to 84 ms on average. The first 6 results stayed the same, and 99% of the first 24.
 
 Similar listings go further. The source title is matched without typos, and the ranking is kept per source listing for up to 6 hours.
 
