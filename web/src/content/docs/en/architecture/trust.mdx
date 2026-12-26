@@ -195,7 +195,7 @@ The rules look for what has a fixed form. They are in `internal/trust/domain/sca
 
 A member who repeats a number or link that the other one sent first, to ask about it, shows no sign.
 
-Two cases are ordinary most of the time, so the rules show no sign for them:
+Two cases are ordinary most of the time, so they are no sign:
 
 - **A number the other one asked for.** "Gửi stk đi mình ck lại", then the number. It is still saved as a mark, so a number of a scammer warns even then.
 - **What someone else sent.** "Hồi sáng có đứa gửi mình cái link…" tells of a scam. Its links and numbers are not the sender's, so they are not saved.
@@ -212,7 +212,7 @@ What only the meaning of a sentence shows, such as a request for a deposit or a 
 
 Before the model reads a message, redaction replaces email addresses, links (keeping only the domain), phone numbers and runs of 8 to 19 digits, such as bank or card numbers, with placeholders. It keeps amounts: digits followed by a currency unit (đ, vnd, k, tr) stay.
 
-It learned from generated chats, since no real scam chats exist here. On generated chats it had not seen, the rules and the model together warn in about 69 of 100 scams and in 45 of 1,000 ordinary chats, which talk about deposits and transfers far more than real ones do. A language model that read the suspicious messages until December 2026 found 94 of 100, but each read was paid for. How the small model was trained and measured is in `internal/trust/scammodel/tools/README.md`.
+It learned from generated chats, since no real scam chats exist here. On generated chats it had not seen, the rules and the model together warn in about 68 of 100 scams and in 43 of 1,000 ordinary chats, which talk about deposits and transfers far more than real ones do. A language model that read the suspicious messages until December 2026 found 94 of 100, but each read was paid for. How the small model was trained and measured is in `internal/trust/scammodel/tools/README.md`.
 
 A warning's signal names the message it was found in, and the client shows the warning beside it.
 
