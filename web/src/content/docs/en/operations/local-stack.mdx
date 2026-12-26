@@ -106,7 +106,7 @@ Prod builds each repo's Dockerfile and runs the result, so it shows what the clu
 
 Compose reads the same shared files the cluster's chart reads: `infra/stack/env/server.env`, `agent.env`, `bifrost.env`, `imgproxy.env` and `lgtm.env`, plus the package proxy's, SearXNG's, nginx's and Garage's config files under `infra/stack`. Only what differs locally sits in the Compose file: each stack's addresses, `APP_ENV=dev` in both stacks, PNV test numbers on, pushes and mail written to the log, no dashboard hosts, the fake GHTK and GHN, whose dev endpoint moves a shipment by hand, and the fake SePay page for boosts. The [Configuration](/en/operations/configuration) page lists the server's variables.
 
-Bifrost needs the upstream model keys, `LLM_UPSTREAM_API_KEY` and `OPENROUTER_API_KEY`. Put them in `infra/stack/secrets/compose.env`, which is not committed. Without them every model call fails: search falls back to the raw words, and listing reads and console agent runs fail.
+Bifrost needs the upstream model keys, `LLM_UPSTREAM_API_KEY` and `OPENROUTER_API_KEY`. Put them in `infra/stack/secrets/compose.env`, which is not committed. Without them every model call fails: search works without text vectors, and listing reads and console agent runs fail.
 
 ### Tests
 

@@ -7,7 +7,7 @@ order: 1
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-25
+updated: 2026-12-26
 related: ["/en/architecture/assist", "/en/architecture/search-and-discovery", "/en/architecture/trust", "/en/operations/cluster/llm-gateway", "/en/agent/setup", "/en/agent/limits"]
 ---
 
@@ -28,8 +28,7 @@ An **agent** is one purpose that calls a model. A **caller** is one part of the 
 
 | Agent | Callers | Used for |
 |---|---|---|
-| `search` | `server-search` | Reading a search query into filters and boosts ([Search and discovery](/en/architecture/search-and-discovery)). |
-| `embed-text` | `server-embed-index`, `server-embed-search` | Text vectors: listings as they are indexed; queries and the price guide's draft. |
+| `embed-text` | `server-embed-index`, `server-embed-search` | Text vectors: listings as they are indexed; signed-in people's queries ([Search and discovery](/en/architecture/search-and-discovery)) and the price guide's draft. |
 | `listing-read` | `server-assist` | Reading a video or photo into a draft, and filling Chợ Tốt imports ([Listing reads](/en/architecture/assist)). |
 | `scam-check` | `server-trust` | Classifying a chat window for scam signals ([Trust](/en/architecture/trust)). |
 | `console-agent` | `console-agent` | The console assistant, which runs apart and gets its key per run ([Agent setup](/en/agent/setup)). |
@@ -40,7 +39,7 @@ Module ai serves the rest:
 |---|---|
 | Speech to text (Vietnamese, with voice activity detection) | The video read, when the phone sent no transcript. |
 | Video frames (ffmpeg, picks sharp frames) | The video read. |
-| Photo vectors (SigLIP 2) | Listing photo vectors, photo search, the look a text query describes, the price guide. |
+| Photo vectors (SigLIP 2) | Listing photo vectors, photo search, the price guide. |
 
 ## Module ai
 
@@ -149,7 +148,7 @@ A spent budget, or a spent provider credit, is Bifrost's 402. For the server's c
 
 | Caller | On failure |
 |---|---|
-| Search query reading | The model gets 4 seconds. On any error, search uses the raw words alone, with no chips or boosts. A query read in the last 7 days comes from the cache. |
+| Search query vector | The model gets 4 seconds. On any error, search goes on with words and boosts, and keeps its chips. |
 | Listing text vectors | Refused input is logged and skipped. A spent budget leaves the listing without a text vector and tries again 6 hours later. Other errors are retried. |
 | Photo search | The photo model failing, or photo vectors off, is 503 `search_unavailable`. |
 | Price guide | A failed vector model leaves its side out of the comparison. |

@@ -28,7 +28,7 @@ flowchart TD
   F --> G
   G --> H{Time in SQL?}
   H -- yes --> I[Statement stats, then the plan]
-  H -- no --> J[Model, embedding or pool wait]
+  H -- no --> J[Embedding or pool wait]
 ```
 
 ### 1. Read p95 from the access lines
@@ -62,7 +62,7 @@ Queries like these are the most expensive kind, so they raise p95 even when noth
 
 ### 3. Open a trace
 
-Take the `trace_id` of a slow access line and open it in Tempo. Each SQL statement is a span. For a word search nearly all of the time should be in the one search statement. If it is not, look at the model call, the embedding call, or the wait for a database connection.
+Take the `trace_id` of a slow access line and open it in Tempo. Each SQL statement is a span. For a word search nearly all of the time should be in the one search statement. If it is not, look at the embedding call, or the wait for a database connection.
 
 ### 4. Read the statement's statistics
 

@@ -7,7 +7,7 @@ groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-25
+updated: 2026-12-26
 related: ["/en/architecture/search-and-discovery", "/en/operations/search-speed", "/en/architecture/feeds", "/en/architecture/data"]
 ---
 
@@ -17,7 +17,7 @@ The target is <Req id="NFR-PERF-01" />.
 
 ## Where the time goes
 
-About 95% of a word search is one SQL statement. Reading the cached model answer takes under 1 ms, and loading the cards of the page about 3 ms. So a faster search means a cheaper statement, or no statement.
+About 95% of a word search is one SQL statement. Reading the query takes about 0.2 ms, and loading the cards of the page about 3 ms. So a faster search means a cheaper statement, or no statement.
 
 That statement has three costs:
 

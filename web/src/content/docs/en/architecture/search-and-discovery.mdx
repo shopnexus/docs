@@ -1,13 +1,13 @@
 ---
 title: Search and discovery
-description: How a search runs, from reading the query with a language model to fusing text, vector and photo lists, plus saved listings, price alerts and search watches.
+description: How a search runs, from reading the query without a language model to fusing word and vector lists, plus saved listings, price alerts and search watches.
 group: Marketplace modules
 order: 4
 groupOrder: 4
 audience: [developers]
 type: concept
 readingTime: 8
-updated: 2026-12-25
+updated: 2026-12-26
 related: ["/en/architecture/search-performance", "/en/architecture/feeds", "/en/architecture/catalog", "/en/architecture/ai", "/en/architecture/notifications"]
 ---
 
@@ -21,8 +21,8 @@ Everything goes through `GET /v1/search`. The parameters pick the mode, and the 
 
 | Mode | Parameters | Who | Lists fused |
 |---|---|---|---|
-| Text, signed in | `q` | signed in | BM25, text vectors, photo vectors, boosts |
-| Text, guest | `q` | guest | BM25 on the raw words, device accessories sunk |
+| Text, signed in | `q` | signed in | BM25, text vectors, boosts |
+| Text, guest | `q` | guest | BM25 with boosts |
 | Similar listings | `like` (with optional `q`) | anyone | BM25, text vectors, photo vectors, boosts |
 | Photo | `photo` alone | signed in | photo vectors alone |
 | Watch | `watch` | the watch's owner | as text, signed in |
@@ -34,62 +34,59 @@ Every response carries a fresh `search_id`, which the clients send back with imp
 
 ## Reading the query
 
-A signed-in person's `q` goes to a language model through the [AI gateway](/en/architecture/ai) with a strict JSON schema. The model answers with signals, not weights: phrase, category, price, condition, place, near me, fresh and offers, each with up to three values in priority order. Boosts say what the search should prefer and demotes what it should push down, such as accessories when the person wants the device; a demote counts against a listing and shows no chip. It also gives a rewrite of the query in correct Vietnamese, for the text vectors, and a short English description of what the item looks like, for the photo vectors. Every value is resolved against real rows (the category tree, provinces and communes by name) or dropped. Each resolved signal becomes a chip the person can turn off. The model only reads the query; it never acts for the person. <Req id="BR-DSC-01" /> <Req id="FR-DSC-01" />
+The server reads every `q` itself, a guest's too, in about 0.2 ms and without calling a model. The reader (`internal/discovery/reader`) gives the same answer for the same words, so nothing is cached and turning a chip off (`off=<id>`) reads the query again. It works in three steps:
 
-```mermaid title="A signed-in text search"
+```mermaid title="Reading a query"
 flowchart TD
-  Q[q arrives] --> C{Answer cached<br/>for this query?}
-  C -- yes --> R[Resolve signals to boosts and chips]
-  C -- no --> D{Under 200 model<br/>calls today?}
-  D -- no --> RAW[Raw words alone]
-  D -- yes --> M[Ask the model, wait up to 4 s]
-  M -- answer --> S[Cache 7 days] --> R
-  M -- error or timeout --> RAW
-  R --> F[Fuse lists, return page and chips]
-  RAW --> F2[BM25 on raw words, accessories sunk, no chips]
+  Q["q, as typed"] --> R["Rules take out price, condition,<br/>province, near me, new and offers"]
+  R --> W["Words are corrected: typos, missing<br/>marks, English item names"]
+  W --> C["A small classifier guesses<br/>up to 4 categories"]
+  C --> B["Phrases and boosts"]
+  R --> B
+  B --> P["Page of listings and chips"]
 ```
 
-- **Cache.** The answer is cached by the lowercased query and the prompt version for 7 days. The cache stores no account. Turning a chip off (`off=<id>`) reuses the cached answer.
-- **Shared calls.** Searches of one query share one model call. The call runs apart from the request, so its answer is cached even when the person left.
-- **Failure.** The raw query is always a phrase at weight 0.5 unless the model named it. A model that errs or takes longer than 4 seconds leaves the raw words to search, with no chips. A page that searched the raw words marks its cursor, and the pages after it search the raw words too, so the results do not shift under the person.
-- **Daily cap.** One person's queries reach the model at most 200 times a UTC day. A cached answer does not count. Past the cap the raw words search.
+- **Rules** find what people write in a few fixed ways, in Vietnamese and English: "dưới 5 triệu", "under 5m", "như mới", "ở Đà Nẵng", "gần tôi".
+- **Words** come from the marketplace's own titles. Marks and typos are fixed only when the titles make the answer clear, and brand names stay as they are. English names of items people sell become their Vietnamese names. The words as typed still search, at half the weight.
+- **The classifier** is a 5 MB file inside the server binary. It answers with how sure it is of each category, and that is the weight of the category's boost: a vague query gives several weak guesses, a clear one gives a single strong one.
+
+The reading only moves listings up or down and never filters them, so a wrong guess costs places on the page and hides nothing. A category shows as a chip from 30 % sure. Corrected words show as a chip as well, and turning it off searches the words as typed. The reader never acts for the person. <Req id="BR-DSC-01" /> <Req id="FR-DSC-01" />
+
+A phone case's title names every model it fits, so "iphone 12" would list cases first. When the guesses name a device or a vehicle and not its accessories, the accessory subcategories (`phones.accessories`, `laptop.parts`, `camera.accessories`, `vehicles.parts`) are pushed down.
+
+How the dictionary and the classifier are made, and how the weights were chosen, is in `internal/discovery/reader/tools/README.md` of the server.
 
 ### Guests
 
-A guest's `q` skips the model and the embeddings: the raw words search through BM25 alone, with no chips. Their vectors, often typed without diacritics, brought in listings that shared no word. The model's cost then follows accounts, and the full search is a reason to sign in.
+A guest gets the same reading and the same chips. Only the text vectors are left out, since each new query's vector is a paid call and nothing limits a guest per person.
 
-Raw words have no model to demote accessories, and a phone case's title names every model it fits, so "iphone 12" would list cases first. Any search on raw words, a guest's or one the model did not answer, sinks the device-accessory subcategories (`phones.accessories`, `camera.accessories`) unless the query names an accessory ("ốp lưng", "cáp sạc", "tripod") or a category filter already picks one. The rule reads only the query and the filters, so every page of the search orders alike.
+A guest's address may run 2 searches with `q` a second, in bursts of 30, then gets 429 `rate_limited`. Browsing, `like` and category pages are not limited.
 
-A guest's first page carries `preview_chips`: the chips of a cached answer for the same query, when a signed-in person searched it in the last 7 days. The search does not apply them, and the clients show them locked beside the sign-in button. The preview calls no model.
-
-A guest's address may run 2 searches with `q` a second, in bursts of 30, then gets 429 `rate_limited`. Browsing, `like` and category pages are not limited, since they reach no paid model.
-
-A search with words that is the same for everyone (no hides or blocks of the viewer, no query vectors, no radius or `nearest` sort) is kept for a minute by each server process, up to 10,000 searches: the guests' searches and the raw words of signed-in people without hides or blocks. A listing put on sale shows in them within that minute. A listing that leaves sale drops out at once, since the cards keep active listings only.
+A search with words that is the same for everyone (no hides or blocks of the viewer, no query vectors, no radius or `nearest` sort) is kept for a minute by each server process, up to 10,000 searches: the guests' searches, and those of signed-in people without hides or blocks when no vector could be made. A listing put on sale shows in them within that minute. A listing that leaves sale drops out at once, since the cards keep active listings only.
 
 | A search with `q` | Signed in | Guest |
 |---|---|---|
-| Model reads the query | Yes, up to 200 calls a UTC day, then raw words | Never |
-| Lists | BM25, text vectors, photo vectors, boosts | BM25 on the raw words |
-| Chips | Applied, each can be turned off | Shown locked when a cached answer exists |
-| Device accessories | The model demotes them; sunk on raw words | Sunk |
+| Reading and chips | Yes | Yes |
+| Lists | BM25, text vectors, boosts | BM25 with boosts |
 | Kept in search history | Yes | No |
 | Limit of 2 searches a second, in bursts of 30 | Does not apply | Applies, per address |
 
 ## Ranking
 
-BM25 scores the phrases. A matching short title scores about 1 to 7 points, and the boosts are in the same points:
+BM25 scores the phrases, and on words alone the boosts add to its points. Beside text vectors the boosts are a list of their own, where only their order counts.
 
 | Signal | Weight |
 |---|---|
-| Category | 1.5 |
-| Price | 3 |
+| Category | up to 24 on words alone, up to 5 beside text vectors, times how sure the reader is |
+| Accessories of the device asked for | down to -8 on words alone, -1.5 beside text vectors |
+| Price | 8 |
 | Condition, offers | 0.75 |
 | Fresh | 1.0 within 3 days, 0.5 within 7 |
 | Distance | 1.25 within 2 km, 0.75 within 5, 0.4 within 15 |
 
-A signal's second and third values count 0.5 and 0.33 of its weight. A phrase matches the title at twice its weight, the description and specs at its weight, and title words of 5 letters or more with one typo at half. Only a phrase of up to 3 words matches with typos: a longer one has other words to match by. A similar-listings search matches the source's title without typos: they matched most of the catalog and tripled its time ([Search performance](/en/architecture/search-performance#costs-we-accept).)
+A second and third condition count 0.5 and 0.33 of the weight. A phrase matches the title at twice its weight, the description and specs at its weight, and title words of 5 letters or more with one typo at half. Only a phrase of up to 3 words matches with typos: a longer one has other words to match by. A similar-listings search matches the source's title without typos: they matched most of the catalog and tripled its time ([Search performance](/en/architecture/search-performance#costs-we-accept).)
 
-The index holds the title, description and specs twice: as written, and with Vietnamese marks folded away. The raw words match the folded fields, so "xe dap" finds "Xe đạp". The model's rewrite has the marks, so it matches the fields as written.
+The index holds the title, description and specs twice: as written, and with Vietnamese marks folded away. A query matches the folded fields, so "xe dap" finds "Xe đạp".
 
 Distance and freshness score inside the index as range boxes on the listing's point and publish time. The `nearby` sort is the same query with no phrase: listings within the radius, scored by the distance rings and freshness alone.
 
@@ -98,32 +95,30 @@ Distance and freshness score inside the index as range boxes on the listing's po
 With vectors, the search runs up to four lists in one SQL statement and fuses them by weighted reciprocal rank fusion with k = 60:
 
 - **BM25** on the phrases.
-- **Text vectors**: the rewrite (or the raw query when the model failed) against each listing's text vector.
-- **Photo vectors**: the model's visual description, or the searched photo, against each listing's photos; a listing counts at its closest photo.
+- **Text vectors**: the corrected query against each listing's text vector.
+- **Photo vectors**: the searched photo, or the source listing's, against each listing's photos; a listing counts at its closest photo.
 - **Boosts**: the other lists' listings ranked by boost points alone.
 
-Each list takes at most 500 listings under the person's filters. A listing joins a vector list only above a cosine floor, which is lower when a text is compared with photos. The vector scan keeps going past filtered-out rows, so a narrow filter still fills a vector list.
+Each list takes at most 500 listings under the person's filters. A listing joins a vector list only above a cosine floor. The vector scan keeps going past filtered-out rows, so a narrow filter still fills a vector list.
 
 | Mode | BM25 | Text | Photo | Boost |
 |---|---|---|---|---|
-| `q` | 1.0 | 1.0 | 0.5 | 2.5 |
+| `q` | 1.0 | 1.0 | | 0.3 to 1.0, and 1.2 more with a price |
 | `like` | 0.5 | 1.0 | 1.0 | 0.5 |
 | `photo` | | | 1.0 | |
 
-RRF fuses ranks, not scores, and the vector lists ignore price. A text search therefore weighs the boosts list most: lighter, a price chip barely moved a page.
+In a query of one or two words the category says most, so the boosts weigh 1.0. They weigh less with each further word, down to 0.3 from six words on, because the words themselves then name the item. RRF fuses ranks, not scores, and the other lists ignore price, so a price in the query adds 1.2: lighter, a price chip barely moved a page.
 
-```mermaid title="How a text search becomes one page"
+```mermaid title="How a signed-in text search becomes one page"
 flowchart TD
-  Q[Query, read by the model] --> P[Phrases]
-  Q --> W[Rewrite in Vietnamese]
-  Q --> V[What the item looks like]
+  Q[Query, read by the server] --> P[Phrases]
+  Q --> W[Corrected query]
   Q --> S[Boosts]
   P --> L1["BM25<br/>weight 1.0"]
   W --> L2["Text vectors<br/>weight 1.0"]
-  V --> L3["Photo vectors<br/>weight 0.5"]
-  S --> L4["Boosts list<br/>weight 2.5"]
-  L1 & L2 & L3 -. listings found .-> L4
-  L1 & L2 & L3 & L4 --> R[Fuse by rank, k = 60]
+  S --> L4["Boosts list<br/>weight 0.3 to 2.2"]
+  L1 & L2 -. listings found .-> L4
+  L1 & L2 & L4 --> R[Fuse by rank, k = 60]
   R --> G[Page of listings]
 ```
 
@@ -133,7 +128,7 @@ The ranking, the 200 most similar listings, is the same for everyone, so catalog
 
 `photo` takes one of the caller's waiting uploads. It goes alone, needs a signed-in caller, and answers 503 `search_unavailable` when the photo cannot be embedded or the image model is off.
 
-An embedding model that fails leaves its list out, so a text search falls back to BM25.
+An embedding model that fails or takes longer than 4 seconds leaves its list out, so a text search falls back to BM25 with the boosts, and keeps its chips.
 
 Query text vectors are cached by the embedding model and the normalized text, and leave by disuse (30 days unread, 180 days after the last read, the least used first past 2,000,000 rows). The cache may be lost in a crash; searches then embed again. A search photo's vector is kept until its upload expires. No search photo or vector reaches a log or the journal.
 
@@ -174,7 +169,7 @@ A save tells at each new low below its level, and only then. Discovery hears `li
 
 ## Search watches
 
-A watch follows a `q` with its filters (category, price range, conditions, offers only) and a place with its radius. `GET /v1/search/watches` lists them with their new counts. `POST /v1/search/watches` creates one (201), or, for the same folded words, updates the filters, keeps the ID, resets the count and answers 200. An account has at most 20 watches (`watch_limit_reached`). A watch keeps a commune, never a point: a GPS point is turned into the nearest commune. It stores the phrases the model read when it was made, so a sweep calls no model. <Req id="UC-DSC-06" />
+A watch follows a `q` with its filters (category, price range, conditions, offers only) and a place with its radius. `GET /v1/search/watches` lists them with their new counts. `POST /v1/search/watches` creates one (201), or, for the same folded words, updates the filters, keeps the ID, resets the count and answers 200. An account has at most 20 watches (`watch_limit_reached`). A watch keeps a commune, never a point: a GPS point is turned into the nearest commune. It stores the phrases read when it was made: the corrected words, and the words as typed when they differ. <Req id="UC-DSC-06" />
 
 Discovery logs each listing's first publication in an arrivals table, numbered in order, and deletes arrivals older than 2 days. It does not sweep by publish time, because that time is set before the photos are processed and a late listing would be missed. A durable sweep per watch reads the arrivals:
 

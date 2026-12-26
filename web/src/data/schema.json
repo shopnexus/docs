@@ -168,7 +168,12 @@
               "def": "CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text, 'deleted'::text])))"
             }
           ],
-          "indexes": []
+          "indexes": [
+            {
+              "name": "accounts_suspended",
+              "def": "CREATE INDEX accounts_suspended ON account.accounts USING btree (id, suspended_until) WHERE (status = 'suspended'::text)"
+            }
+          ]
         },
         {
           "name": "addresses",
@@ -1054,6 +1059,24 @@
             {
               "name": "display_name",
               "type": "text",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            }
+          ],
+          "reads": [
+            "account.accounts"
+          ]
+        },
+        {
+          "name": "suspended_accounts",
+          "comment": null,
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
               "nullable": true,
               "default": null,
               "pk": false,
@@ -6596,6 +6619,24 @@
               "pk": false,
               "unique": false,
               "comment": null
+            },
+            {
+              "name": "held_reason",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
+            },
+            {
+              "name": "held_note",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "pk": false,
+              "unique": false,
+              "comment": null
             }
           ],
           "foreignKeys": [
@@ -6649,6 +6690,10 @@
             {
               "name": "listings_description_check",
               "def": "CHECK ((char_length(description) <= 1500))"
+            },
+            {
+              "name": "listings_held_reason_check",
+              "def": "CHECK ((held_reason = ANY (ARRAY['banned'::text, 'fake'::text, 'scam'::text, 'spam'::text, 'other'::text])))"
             },
             {
               "name": "listings_photos_check",
@@ -10010,55 +10055,6 @@
           ]
         },
         {
-          "name": "search_model_uses",
-          "comment": null,
-          "partitioned": false,
-          "columns": [
-            {
-              "name": "account_id",
-              "type": "uuid",
-              "nullable": false,
-              "default": null,
-              "pk": true,
-              "unique": false,
-              "comment": null
-            },
-            {
-              "name": "day",
-              "type": "date",
-              "nullable": false,
-              "default": null,
-              "pk": false,
-              "unique": false,
-              "comment": null
-            },
-            {
-              "name": "calls",
-              "type": "integer",
-              "nullable": false,
-              "default": null,
-              "pk": false,
-              "unique": false,
-              "comment": null
-            }
-          ],
-          "foreignKeys": [
-            {
-              "name": "search_model_uses_account_id_fkey",
-              "columns": [
-                "account_id"
-              ],
-              "ref": "account.accounts",
-              "refColumns": [
-                "id"
-              ],
-              "onDelete": "no action"
-            }
-          ],
-          "constraints": [],
-          "indexes": []
-        },
-        {
           "name": "search_photo_vectors",
           "comment": null,
           "partitioned": false,
@@ -10163,57 +10159,6 @@
           "foreignKeys": [],
           "constraints": [],
           "indexes": []
-        },
-        {
-          "name": "search_understandings",
-          "comment": null,
-          "partitioned": false,
-          "columns": [
-            {
-              "name": "query_key",
-              "type": "text",
-              "nullable": false,
-              "default": null,
-              "pk": true,
-              "unique": false,
-              "comment": null
-            },
-            {
-              "name": "prompt_version",
-              "type": "integer",
-              "nullable": false,
-              "default": null,
-              "pk": true,
-              "unique": false,
-              "comment": null
-            },
-            {
-              "name": "answer",
-              "type": "jsonb",
-              "nullable": false,
-              "default": null,
-              "pk": false,
-              "unique": false,
-              "comment": null
-            },
-            {
-              "name": "created_at",
-              "type": "timestamp with time zone",
-              "nullable": false,
-              "default": null,
-              "pk": false,
-              "unique": false,
-              "comment": null
-            }
-          ],
-          "foreignKeys": [],
-          "constraints": [],
-          "indexes": [
-            {
-              "name": "search_understandings_created",
-              "def": "CREATE INDEX search_understandings_created ON discovery.search_understandings USING btree (created_at)"
-            }
-          ]
         },
         {
           "name": "search_watches",

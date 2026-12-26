@@ -38,7 +38,7 @@ cd shopnexus
 </Step>
 
 <Step title="Add the model keys">
-Every model call goes through the stack's Bifrost, which needs the upstream keys. Create `infra/stack/secrets/compose.env` with `LLM_UPSTREAM_API_KEY` and `OPENROUTER_API_KEY`. The file is not committed. Without the keys every model call fails: search reads only the raw words, and listing reads and the console agent fail.
+Every model call goes through the stack's Bifrost, which needs the upstream keys. Create `infra/stack/secrets/compose.env` with `LLM_UPSTREAM_API_KEY` and `OPENROUTER_API_KEY`. The file is not committed. Without the keys every model call fails: search works without text vectors, and listing reads and the console agent fail.
 </Step>
 
 <Step title="Start the dev stack">

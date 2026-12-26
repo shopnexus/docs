@@ -8893,7 +8893,7 @@
           "UC-DSC-06"
         ],
         "summary": "Search active listings; without q, browse them.",
-        "description": "Three ways to search, all under the person's filters and sorts. With q\nfrom a signed-in caller a model reads the query; BM25 on its words, its\nVietnamese rewrite against listing text vectors and its English\ndescription against listing photos are fused by weighted RRF. A guest's\nq searches its raw words through BM25 alone, on the listing text with\ndiacritics folded away and one edit allowed in long words; a caller's\nq past 200 model reads that UTC day adds their text vector. Neither\nhas chips. A guest's\naddress makes 2 searches with q a second, in bursts of 30; past them\n429. With photo, the photo against listing photos\nalone. With like, the listing's title, text vector and photos. Without\nany, the call browses, newest first by default, and category alone is the\ncategory page. sort=nearby is the \"Gần bạn\" feed, which Home's first page\ncomes from. A model that fails leaves the lists it feeds out; q then\nsearches its raw words, with no chips. A signed-in caller's first page\nwith q is kept in the search history, and a signed-in caller never sees\nthe listings they hid nor those of an account on either side of their\nblocks. With watch, a watch of the caller's runs its query and filters.\nphoto and watch need a signed-in caller. province keeps the listings of\none province and goes with every other\nfilter. seller keeps one seller's listings, the search of a seller's\npage; it goes with every filter but watch, and its pages enter no\nsearch history and carry no watch_id, since neither holds a seller.\n",
+        "description": "Three ways to search, all under the person's filters and sorts. The\nserver reads q, signed in or not: its price, place, condition and likely\ncategory move listings up or down, never out, and show as chips; typos,\nmissing diacritics and English item names are corrected. BM25 searches\nthe words, with diacritics folded away and one edit allowed in long\nwords. For a signed-in caller the corrected words' text vector joins\nthem by weighted RRF. A guest's\naddress makes 2 searches with q a second, in bursts of 30; past them\n429. With photo, the photo against listing photos\nalone. With like, the listing's title, text vector and photos. Without\nany, the call browses, newest first by default, and category alone is the\ncategory page. sort=nearby is the \"Gần bạn\" feed, which Home's first page\ncomes from. An embedding that fails leaves its list out. A signed-in caller's first page\nwith q is kept in the search history, and a signed-in caller never sees\nthe listings they hid nor those of an account on either side of their\nblocks. With watch, a watch of the caller's runs its query and filters.\nphoto and watch need a signed-in caller. province keeps the listings of\none province and goes with every other\nfilter. seller keeps one seller's listings, the search of a seller's\npage; it goes with every filter but watch, and its pages enter no\nsearch history and carry no watch_id, since neither holds a seller.\n",
         "tags": [
           "discovery"
         ],
@@ -8997,7 +8997,7 @@
           {
             "name": "off",
             "in": "query",
-            "description": "Chip IDs to leave out; the cached understanding is reused.",
+            "description": "Chip IDs to leave out.",
             "style": "form",
             "explode": true,
             "schema": {
@@ -9243,7 +9243,7 @@
           "UC-DSC-06"
         ],
         "summary": "Follow a text search with its filters; the same words again replace the filters.",
-        "description": "One watch per query, folded as the search history folds it. A GPS\npoint is turned into its nearest commune and not kept. A sweep every 30\nminutes counts the new listings holding every word of the query or of a\nphrase the model read from it, under the filters, and tells the caller\nwhile the watch is not muted.\n",
+        "description": "One watch per query, folded as the search history folds it. A GPS\npoint is turned into its nearest commune and not kept. A sweep every 30\nminutes counts the new listings holding every word of the query as typed or of\nits corrected words, under the filters, and tells the caller\nwhile the watch is not muted.\n",
         "tags": [
           "discovery"
         ],
@@ -22454,7 +22454,7 @@
           "kind",
           "label"
         ],
-        "description": "A signal the model read from the query; off=<id> leaves it out.",
+        "description": "Something the server read in the query; off=<id> leaves it out.",
         "properties": {
           "id": {
             "type": "string"
@@ -22474,7 +22474,7 @@
           },
           "label": {
             "type": "string",
-            "description": "In the request's language, as \"Dưới 3 triệu\" or \"Under 3M ₫\". A\nphrase or a place reads as the model wrote it, in Vietnamese.\n"
+            "description": "In the request's language, as \"Dưới 3 triệu\" or \"Under 3M ₫\". A\nphrase (the corrected words) and a place are in Vietnamese.\n"
           }
         }
       },
@@ -30423,13 +30423,6 @@
           },
           "chips": {
             "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Chip"
-            }
-          },
-          "preview_chips": {
-            "type": "array",
-            "description": "Signed out, on a first page with q: the chips the model read for the same query when a signed-in person searched it, from the cache. The search did not apply them; signing in does. Absent when nobody signed in searched the query.",
             "items": {
               "$ref": "#/components/schemas/Chip"
             }

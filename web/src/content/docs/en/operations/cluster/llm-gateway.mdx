@@ -7,11 +7,11 @@ groupOrder: 2
 audience: [admins, developers]
 type: concept
 readingTime: 9
-updated: 2026-12-25
+updated: 2026-12-26
 related: ["/en/architecture/ai", "/en/operations/cluster/secrets", "/en/operations/cluster/data", "/en/operations/cluster/runbook", "/en/agent/setup", "/en/architecture/search-and-discovery"]
 ---
 
-Search asks a language model what a query means, a listing read turns a seller's video or photo into a draft, a scam check reads a chat, and the console agent answers moderators. None of them calls a model provider itself. Each stack runs Bifrost (`maximhq/bifrost:v2.6.0`), a gateway with an OpenAI-compatible API, as the Service `bifrost` on port 8080.
+Search turns a query into a vector, a listing read turns a seller's video or photo into a draft, a scam check reads a chat, and the console agent answers moderators. None of them calls a model provider itself. Each stack runs Bifrost (`maximhq/bifrost:v2.6.0`), a gateway with an OpenAI-compatible API, as the Service `bifrost` on port 8080.
 
 Bifrost is one Go binary: it uses about 260 to 440 MiB and starts in 1 to 2 s, or about 20 s on an empty database while it runs its migrations.
 
@@ -26,7 +26,6 @@ An agent is one purpose that calls a model. The server's `ai_agents` table holds
 | `console-agent` | `upstream/claude-sonnet-5-5` | `console-agent` | the console agent |
 | `scam-check` | `upstream/claude-haiku-5-5` | `server-trust` | checking a chat window for scams |
 | `listing-read` | `upstream/claude-haiku-5-5` | `server-assist` | reading a seller's video or photo into a draft, and filling Chợ Tốt imports |
-| `search` | `openrouter/google/gemini-3.6-flash` | `server-search` | reading a search query |
 | `embed-text` | `openrouter/baai/bge-m3`, DeepInfra only | `server-embed-index`, `server-embed-search` | text vectors of listings and queries |
 
 A model is always `provider/model`. A bare model name is ambiguous once two providers list it, so callers never send one, and Bifrost's aliases are not used. Each agent also has fallbacks (more `provider/model` entries, none seeded), a monthly budget in USD (100 for `console-agent`, 30 for the others) and a rate limit per caller.
@@ -52,7 +51,7 @@ flowchart LR
   agent["console agent"] -->|"the run's virtual key"| bf
   rec["server's reconciler"] -->|"admin API, Basic auth"| bf
   bf --> up["upstream<br/>claude-*"]
-  bf --> or["OpenRouter<br/>gemini, bge-m3"]
+  bf --> or["OpenRouter<br/>bge-m3"]
   bf --> db[("Postgres<br/>database bifrost")]
 ```
 
@@ -152,21 +151,11 @@ The console reads spend by agent and by day from Bifrost's logs and shows it on 
 - A caller over its rate limit: Bifrost answers 429 with `policy_rate_limited` and sends no Retry-After. The console agent's runtime tries the call twice more, one and two seconds apart, then fails the turn.
 - A spent OpenRouter credit: the upstream's 402 comes through.
 
-The server's search does not fail when the model does. `Search` in `server/internal/discovery/service/search.go` gives the model 4 seconds. On any error it logs `the model did not read the query` at warn level with the error and searches the raw words alone. The page then has no chips and no boosts for category, price, place or freshness. A query the model read in the last 7 days comes from the server's cache and keeps its understanding.
-
-```mermaid title="Search when the model does not answer"
-flowchart TD
-  Q["A query for the model to read"] --> C{"Read in the<br/>last 7 days?"}
-  C -- yes --> U["Search with its understanding:<br/>chips and boosts"]
-  C -- no --> M{"Model answers<br/>within 4 seconds?"}
-  M -- yes --> U
-  M -- no --> W["Log a warning"]
-  W --> R["Search the raw words alone:<br/>no chips, no boosts"]
-```
+The server's search does not fail when the embedding model does. It gives the model 4 seconds, then searches by words and boosts, with the same chips.
 
 ## OpenRouter and the text vectors
 
-`search` and `embed-text` go to OpenRouter with the stack's `OPENROUTER_API_KEY`, one key per stack. Give that key a daily credit limit on OpenRouter; it is the last stop behind the agents' budgets.
+`embed-text` goes to OpenRouter with the stack's `OPENROUTER_API_KEY`, one key per stack. Give that key a daily credit limit on OpenRouter; it is the last stop behind the agent's budget.
 
 OpenRouter serves `baai/bge-m3` from two providers. DeepInfra (fp32) gave the vectors of the TEI the stacks ran before at a cosine of 0.999999 on every reference text under 2048 tokens; Parasail gave 0.996. `embed-text` pins DeepInfra and allows no fallbacks, so stored vectors and new ones stay in one space.
 
@@ -239,7 +228,7 @@ The server reconciles Bifrost at once. No restart and no new image is needed.
 </Step>
 </Steps>
 
-The server asks for a strict `json_schema` response format. A model that ignores it returns text the server cannot decode, and search falls back to the raw words on every query. A new `embed-text` model also needs a new `EMBED_TEXT_VERSION` and a reindex.
+The server asks for a strict `json_schema` response format. A model that ignores it returns text the server cannot decode, and every listing read or scam check fails. A new `embed-text` model also needs a new `EMBED_TEXT_VERSION` and a reindex.
 
 ## Add a provider or a provider key
 

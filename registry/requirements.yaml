@@ -437,24 +437,22 @@ uc:
     status: done
     title: { vi: "Tìm kiếm bằng câu tự nhiên hoặc bằng ảnh", en: "Search in plain words or by photo" }
     actors: [buyer, guest]
-    secondary: [llm]
     fr: [FR-DSC-01]
     br: [BR-DSC-01, BR-DSC-02, BR-DSC-03]
     nfr: [NFR-PERF-01]
-    adr: [ADR-0004]
     pre: Không cần đăng nhập để tìm bằng câu; tìm bằng ảnh và lịch sử tìm cần đăng nhập.
     post: Người dùng nhận một trang tin đang bán và các chip điều kiện tắt được. Người đã đăng nhập có câu tìm trong lịch sử. Không dữ liệu nghiệp vụ nào bị thay đổi.
     main:
-      1: Người dùng đã đăng nhập gõ một câu nhu cầu.
-      2: "Hệ thống dùng cách đọc câu đã lưu trong {discovery.CacheTTL}, hoặc hỏi mô hình ngôn ngữ một lần; mô hình đổi câu thành các điều kiện ưu tiên: cụm từ, danh mục, giá, tình trạng, nơi bán, gần tôi, tin mới, nhận trả giá. Điều kiện không khớp dữ liệu thật (danh mục, tỉnh, phường/xã) bị bỏ."
-      3: "Hệ thống tìm trên các tin đang bán theo nhiều cách (khớp từ, theo nghĩa của câu, theo hình dáng món hàng mô hình tả) rồi hợp nhất thứ hạng; câu gốc luôn là một cụm từ tìm."
+      1: Người dùng gõ một câu nhu cầu.
+      2: "Hệ thống tự đọc câu, không gọi mô hình ngôn ngữ: tách giá, tình trạng, tỉnh, gần tôi, tin mới, nhận trả giá; sửa lỗi gõ, thêm dấu, đổi tên món hàng tiếng Anh sang tiếng Việt; đoán danh mục kèm độ chắc chắn. Điều kiện không khớp dữ liệu thật (danh mục, tỉnh) bị bỏ."
+      3: "Hệ thống tìm trên các tin đang bán theo nhiều cách (khớp từ, theo nghĩa của câu, theo các điều kiện) rồi hợp nhất thứ hạng; điều kiện chỉ đẩy tin lên hoặc xuống, không loại tin; câu gốc luôn là một cụm từ tìm."
       4: "Hệ thống trả một trang tin và các chip, rồi ghi câu tìm vào lịch sử của người dùng (giữ {discovery.MaxHistory} câu gần nhất)."
-      5: "Người dùng tắt một chip; hệ thống tìm lại bằng cách đọc đã lưu, không hỏi lại mô hình."
+      5: "Người dùng tắt một chip; hệ thống tìm lại, không dùng điều kiện đó."
     alt:
-      A1: { at: 2, text: "Mô hình lỗi, quá {discovery.ModelTimeout}, hoặc người dùng đã dùng hết {discovery.ModelCallsPerDay} lượt đọc câu trong ngày: hệ thống tìm bằng từ của câu gốc, không có chip; các trang sau cũng tìm bằng câu gốc." }
+      A1: { at: 3, text: "Không tạo được vector của câu, hoặc quá {discovery.ModelTimeout}: hệ thống tìm bằng khớp từ và các điều kiện, chip vẫn giữ." }
       A2: { at: 4, text: "Không có tin phù hợp: trả trang rỗng kèm chip để người dùng nới điều kiện." }
       A3: { at: 4, text: "Người dùng đã theo dõi câu tìm này: kết quả kèm lượt theo dõi đó (UC-DSC-06)." }
-      A4: { at: 1, text: "Khách gõ câu tìm: hệ thống tìm bằng từ của câu gốc, không hỏi mô hình; trang đầu kèm chip xem trước, không áp dụng, khi câu đó đã được đọc trong {discovery.CacheTTL}. Không ghi lịch sử." }
+      A4: { at: 1, text: "Khách gõ câu tìm: hệ thống đọc câu và trả chip như với người đã đăng nhập, tìm bằng khớp từ và các điều kiện, không tìm theo nghĩa của câu. Không ghi lịch sử." }
       A5: { at: 1, text: "Người dùng đã đăng nhập chọn một ảnh vừa tải lên: hệ thống tìm tin có ảnh giống món hàng, không có chip và không ghi lịch sử." }
       A6: { at: 1, text: "Người dùng mở lịch sử tìm: hệ thống hiện {discovery.MaxHistory} câu gần nhất; người dùng xóa một câu hoặc xóa hết." }
     exc:
@@ -585,7 +583,7 @@ uc:
     post: "Câu tìm được theo dõi cùng bộ lọc và một phường/xã; người mua thấy số tin mới khớp và được báo khi có tin mới, trừ khi đã tắt báo."
     main:
       1: "Người mua theo dõi một câu tìm với bộ lọc (danh mục, khoảng giá, tình trạng, chỉ tin nhận trả giá) và một nơi, có thể kèm bán kính."
-      2: "Hệ thống đổi tọa độ thành phường/xã gần nhất và không giữ tọa độ, ghi các cụm từ mô hình đọc được để lần quét không gọi mô hình, rồi lưu lượt theo dõi và hẹn lần quét đầu."
+      2: "Hệ thống đổi tọa độ thành phường/xã gần nhất và không giữ tọa độ, ghi các cụm từ đọc được từ câu tìm, rồi lưu lượt theo dõi và hẹn lần quét đầu."
       3: "Mỗi {discovery.SweepEvery} hệ thống quét các tin mới đăng lần đầu, giữ tin khớp bộ lọc, nơi và mọi từ của một cụm từ, bỏ tin của chính người mua, tin đã ẩn và tin của người có chặn; có tin khớp thì cộng số tin mới và báo người mua."
       4: "Người mua xem các tìm kiếm đã theo dõi, mới nhất trước, mỗi cái kèm số tin mới."
       5: "Người mua mở một tìm kiếm đã theo dõi: hệ thống chạy lại câu tìm với bộ lọc và nơi đã lưu; trang đầu đưa số tin mới về 0."
@@ -1279,7 +1277,7 @@ fr:
   - { id: FR-LST-03, was: [REQ-09], module: "Đẩy tin, Thanh toán", uc: [UC-LST-03], text: { vi: "Mua gói đẩy tin, trả qua SePay; tin lên đầu danh sách tin mới mỗi {boost.Every} trong thời gian của gói; không hoàn tiền" } }
   - { id: FR-LST-04, module: Tin đăng, uc: [UC-LST-04], text: { vi: "Liên kết trang cá nhân Chợ Tốt bằng mã trong phần giới thiệu; mang tin Chợ Tốt sang; đổi giá và ẩn theo Chợ Tốt; nhắc ẩn tin đã bán" } }
   - { id: FR-LST-05, module: "Đẩy tin, Thanh toán", uc: [UC-LST-05], text: { vi: "Mua gói người bán Plus hoặc Cửa hàng theo từng kỳ {boost.Plans[0].Days|days}, trả qua SePay, gia hạn bằng cách mua lại; dùng lượt đẩy của gói để đẩy tin ngay mà không trả thêm; không hoàn tiền" } }
-  - { id: FR-DSC-01, was: [REQ-10], module: Khám phá, uc: [UC-DSC-01], text: { vi: "Tìm kiếm bằng câu tự nhiên: AI đọc câu của người đã đăng nhập thành điều kiện và trả chip tắt được; khách tìm bằng từ của câu; tìm bằng ảnh; lịch sử tìm" } }
+  - { id: FR-DSC-01, was: [REQ-10], module: Khám phá, uc: [UC-DSC-01], text: { vi: "Tìm kiếm bằng câu tự nhiên: hệ thống đọc câu thành điều kiện và trả chip tắt được, cho cả khách; tìm theo nghĩa của câu, tìm bằng ảnh và lịch sử tìm cho người đã đăng nhập" } }
   - { id: FR-DSC-02, was: [REQ-11], module: Khám phá, uc: [UC-DSC-02], text: { vi: "Tìm theo bộ lọc, duyệt danh mục, xem tin tương tự, ẩn tin khỏi kết quả của mình" } }
   - { id: FR-DSC-03, was: [REQ-12], module: Khám phá, uc: [UC-DSC-03, UC-DSC-04], text: { vi: "Lưu tin, báo giảm giá dưới mức đặt, theo dõi người bán" } }
   - { id: FR-DSC-04, module: Khám phá, uc: [UC-DSC-04], text: { vi: "Xem hồ sơ người bán: đánh giá khi bán và khi mua, số liệu, tin đang bán" } }
@@ -1317,9 +1315,9 @@ br:
   - { id: BR-LST-07, text: { vi: "Không hoàn tiền gói đẩy tin trong mọi trường hợp. Tiền đã về thì gói luôn bắt đầu, số ngày tính từ lúc thanh toán, kể cả khi tin lúc đó không đang bán." } }
   - { id: BR-LST-08, text: { vi: "Gói người bán: Cơ bản miễn phí và có sẵn; Plus {boost.Plans[0].Price} đ được {boost.Plans[0].Boosts} lượt đẩy, Cửa hàng {boost.Plans[1].Price} đ được {boost.Plans[1].Boosts} lượt đẩy, mỗi kỳ {boost.Plans[0].Days|days}. Chỉ người bán không bị tạm khóa và có số điện thoại mua được. Mỗi lần mua là một kỳ trả trước, không tự gia hạn; mua cùng gói khi kỳ đã trả còn hạn là gia hạn, kỳ mới bắt đầu khi kỳ đó hết. Không mua được gói khác khi một gói đã trả còn hạn hoặc đang chờ thanh toán. Tiền đã về thì kỳ luôn bắt đầu; không hoàn tiền, lượt đẩy còn lại khi kỳ hết thì mất." } }
   - { id: BR-LST-09, text: { vi: "Một lượt đẩy của gói người bán mua gói đẩy tin ngắn nhất với giá 0 đồng; gói chạy ngay, theo đúng quy tắc của gói đẩy tin (BR-LST-05, BR-LST-06). Lượt được trừ ở kỳ đang chạy hết sớm nhất còn lượt, cùng lúc với lúc ghi gói đẩy tin; không kỳ nào còn lượt thì không đẩy được." } }
-  - { id: BR-DSC-01, was: [BR-18], text: { vi: "AI tìm kiếm chỉ đọc câu tìm: không đặt hàng, không trả giá, không nhắn tin thay người dùng; mọi điều kiện AI đặt ra hiện thành chip người dùng tắt được." } }
+  - { id: BR-DSC-01, was: [BR-18], text: { vi: "Tìm kiếm chỉ đọc câu tìm: không đặt hàng, không trả giá, không nhắn tin thay người dùng; điều kiện đọc được chỉ xếp lại thứ tự tin, và mọi điều kiện đủ chắc chắn hiện thành chip người dùng tắt được." } }
   - { id: BR-DSC-02, text: { vi: "Tìm kiếm, Trang chủ và lần quét tìm kiếm theo dõi chỉ có tin đang bán; với người đã đăng nhập, chúng bỏ các tin người đó đã ẩn khỏi kết quả và tin của mọi người có chặn với người đó, theo cả hai chiều." } }
-  - { id: BR-DSC-03, text: { vi: "Mỗi tài khoản lưu tối đa {discovery.MaxSaved} tin, theo dõi tối đa {discovery.MaxWatches} câu tìm, giữ {discovery.MaxHidden} tin ẩn khỏi kết quả và {discovery.MaxHistory} câu tìm gần nhất; câu tìm của một người được mô hình đọc tối đa {discovery.ModelCallsPerDay} lần mỗi ngày (giờ UTC)." } }
+  - { id: BR-DSC-03, text: { vi: "Mỗi tài khoản lưu tối đa {discovery.MaxSaved} tin, theo dõi tối đa {discovery.MaxWatches} câu tìm, giữ {discovery.MaxHidden} tin ẩn khỏi kết quả và {discovery.MaxHistory} câu tìm gần nhất." } }
   - { id: BR-DEAL-01, was: [BR-01], text: { vi: "Hệ thống không giữ tiền của giao dịch giữa người mua và người bán: không ví, không cọc, không thu hộ, không hoàn tiền hàng qua hệ thống. Tiền gói đẩy tin và gói người bán là khoản riêng người bán trả cho nền tảng và cũng không được hoàn (ADR-0006, BR-LST-07, BR-LST-08)." } }
   - { id: BR-DEAL-02, was: [BR-03], text: { vi: "Người mua tự xem hàng khi đồng kiểm tại cửa rồi nhận hoặc từ chối; ứng dụng không gợi ý cần kiểm gì." } }
   - { id: BR-DEAL-03, was: [BR-06], text: { vi: "Mọi mức giá trong phiên trả giá là bội số {deal.Step} đ; người mua chỉ đưa giá đề nghị khi tin cho phép trả giá; giá đề nghị ≥ nửa giá niêm yết (làm tròn lên {deal.Step}) và thấp hơn giá niêm yết hoặc phản giá; phản giá cao hơn giá đề nghị và thấp hơn giá niêm yết; mỗi thời điểm chỉ một giá đang mở, giá mở không hết hạn; chấp nhận phải đúng giá mà người chấp nhận đang thấy, nếu giá vừa bị đổi thì lượt chấp nhận bị từ chối và ứng dụng báo giá đã thay đổi." } }
@@ -1352,7 +1350,7 @@ nfr:
   - { id: NFR-IDEM-02, attr: Idempotent, text: { vi: "Cổng thanh toán báo một kết quả nhiều lần thì lần thanh toán chỉ đổi trạng thái một lần; một lần mua chỉ mở một lần thanh toán và bắt đầu gói một lần." } }
   - { id: NFR-CONC-01, was: [NFR-03], attr: Nhất quán khi đồng thời, text: { vi: "Hai người cùng sửa một dữ liệu thì người sửa sau được báo dữ liệu đã thay đổi thay vì ghi đè; các hạn mức (số đơn COD đang mở, số tin đang bán) vẫn đúng khi nhiều yêu cầu đến cùng lúc." } }
   - { id: NFR-MSG-01, was: [NFR-04], attr: Không mất thông báo giữa các module, text: { vi: "Thông báo cho các module khác được ghi cùng lúc với thay đổi dữ liệu; khi phần điều phối quy trình tạm ngừng, thông báo được giữ lại và gửi sau, người dùng vẫn xem được dữ liệu và giữ được phiên đăng nhập." } }
-  - { id: NFR-PERF-01, was: [NFR-05], attr: Hiệu năng, text: { vi: "95% lượt xem dữ liệu trả về dưới 300 ms; 95% lượt tìm kiếm có câu đã đọc trả về dưới 800 ms; mô hình đọc câu quá {discovery.ModelTimeout} thì hệ thống tìm bằng câu gốc." } }
+  - { id: NFR-PERF-01, was: [NFR-05], attr: Hiệu năng, text: { vi: "95% lượt xem dữ liệu trả về dưới 300 ms; 95% lượt tìm kiếm có vector của câu đã lưu trả về dưới 800 ms; tạo vector của câu quá {discovery.ModelTimeout} thì hệ thống tìm không có vector." } }
   - { id: NFR-SEC-01, was: [NFR-06], attr: An toàn xác thực, text: { vi: "Phiên đăng nhập ngắn hạn sống {account.AccessTTL} và được làm mới tự động; mã làm mới bị dùng lại thì phiên bị thu hồi; có hạn mức gửi OTP; không lộ việc một số điện thoại hay email đã có tài khoản." } }
   - { id: NFR-SEC-02, attr: An toàn thanh toán, text: { vi: "Chỉ một IPN mang đúng khóa bí mật hoặc câu trả lời của cổng khi máy chủ hỏi mới ghi một lần thanh toán là đã trả; trang kết quả trên trình duyệt không bao giờ tự ghi; khóa bí mật của cổng không ra nhật ký." } }
   - { id: NFR-PRIV-01, was: [NFR-07], attr: Quyền riêng tư, text: { vi: "Xóa thông tin vị trí chụp khỏi ảnh; vị trí tin theo phường/xã; che số điện thoại, email trong nhật ký; mã hóa khóa kết nối tài khoản hãng vận chuyển của người bán." } }

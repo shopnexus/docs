@@ -297,16 +297,16 @@ UC-DSC-01:
   post: "The user gets a page of listings on sale and condition chips they can turn off. A signed-in user has the query in their history. No business data changes."
   notes: "Filters, position and their errors are as in UC-DSC-02. Search only reads the query and does nothing on the user's behalf (BR-DSC-01)."
   main:
-    1: "A signed-in user types what they need in a sentence."
-    2: "The system uses the reading of the query saved within {discovery.CacheTTL}, or asks the language model once; the model turns the query into preferred conditions: phrases, category, price, condition, place of sale, near me, new listings, open to offers. A condition that matches no real data (category, province, commune) is dropped."
-    3: "The system searches the listings on sale in several ways (matching words, by the meaning of the query, by the look of the item as the model describes it), then merges the rankings; the original query is always one of the search phrases."
+    1: "The user types what they need in a sentence."
+    2: "The system reads the query itself, without a language model: it takes out the price, condition, province, near me, new listings and open to offers; fixes typos, adds missing Vietnamese marks and turns English item names into Vietnamese; and guesses categories with how sure it is of each. A condition that matches no real data (category, province) is dropped."
+    3: "The system searches the listings on sale in several ways (matching words, by the meaning of the query, by the conditions), then merges the rankings; a condition only moves listings up or down and removes none; the original query is always one of the search phrases."
     4: "The system returns a page of listings and the chips, then records the query in the user's history (it keeps the latest {discovery.MaxHistory} queries)."
-    5: "The user turns off a chip; the system searches again with the saved reading and does not ask the model again."
+    5: "The user turns off a chip; the system searches again without that condition."
   alt:
-    A1: "The model fails, takes longer than {discovery.ModelTimeout}, or the user has used all {discovery.ModelCallsPerDay} query readings of the day: the system searches with the words of the original query, with no chips; the following pages also search with the original query."
+    A1: "The query's vector cannot be made, or takes longer than {discovery.ModelTimeout}: the system searches by matching words and the conditions, and keeps the chips."
     A2: "No listing matches: the system returns an empty page with the chips, so the user can loosen the conditions."
     A3: "The user already watches this query: the results carry that watch (UC-DSC-06)."
-    A4: "A guest types a query: the system searches with the words of the original query and does not ask the model; the first page carries preview chips, which are not applied, when that query was read within {discovery.CacheTTL}. No history is recorded."
+    A4: "A guest types a query: the system reads it and returns chips as for a signed-in user, and searches by matching words and the conditions, not by the meaning of the query. No history is recorded."
     A5: "A signed-in user picks a photo they just uploaded: the system finds listings whose photos look like the item, with no chips and no history."
     A6: "The user opens the search history: the system shows the latest {discovery.MaxHistory} queries; the user deletes one query or all of them."
   exc:
@@ -404,7 +404,7 @@ UC-DSC-06:
   notes: "A watch keeps only the commune, not the coordinates (NFR-PRIV-01). The sweep survives failures (NFR-DUR-01) and considers only listings on sale (BR-DSC-02). Notifications of new matches go through the Notifications module and follow the alert switch of each watch."
   main:
     1: "The buyer watches a query with filters (category, price range, condition, only listings open to offers) and a place, with an optional radius."
-    2: "The system turns the coordinates into the nearest commune and does not keep them, records the phrases the model read so that the sweep does not call the model, then saves the watch and schedules the first sweep."
+    2: "The system turns the coordinates into the nearest commune and does not keep them, records the phrases read from the query, then saves the watch and schedules the first sweep."
     3: "Every {discovery.SweepEvery} the system sweeps the listings published for the first time, keeps those that match the filters, the place and every word of one phrase, and drops the buyer's own listings, hidden listings and listings of people with a block either way; when any match, it adds to the number of new listings and tells the buyer."
     4: "The buyer views their watched searches, newest first, each with its number of new listings."
     5: "The buyer opens a watched search: the system runs the query again with the saved filters and place; the first page resets the number of new listings to 0."
@@ -909,7 +909,7 @@ FR-LST-04:
 FR-LST-05:
   text: "Buy the Plus or Shop seller plan in terms of {boost.Plans[0].Days|days}, paid through SePay and renewed by buying it again; use the plan's boosts to boost a listing at once at no extra cost; no refunds"
 FR-DSC-01:
-  text: "Search in natural language: AI reads a signed-in user's query into conditions and returns chips that can be turned off; guests search by the words of the query; search by photo; search history"
+  text: "Search in natural language: the system reads the query into conditions and returns chips that can be turned off, for guests too; search by the meaning of the query, search by photo and search history for signed-in users"
 FR-DSC-02:
   text: "Search with filters, browse categories, see similar listings, hide a listing from one's own results"
 FR-DSC-03:
@@ -981,11 +981,11 @@ BR-LST-08:
 BR-LST-09:
   text: "One boost of a seller plan buys the shortest boost package for 0 đồng; the package runs at once, under the same rules as any boost package (BR-LST-05, BR-LST-06). The boost is taken from the running term that ends soonest and still has boosts, at the same time as the boost package is recorded; if no term has boosts left, the listing cannot be boosted this way."
 BR-DSC-01:
-  text: "Search AI only reads the query: it does not place orders, make offers or send messages for the user; every condition AI sets is shown as a chip the user can turn off."
+  text: "Search only reads the query: it does not place orders, make offers or send messages for the user; the conditions it reads only reorder listings, and each one it is sure enough of is shown as a chip the user can turn off."
 BR-DSC-02:
   text: "Search, Home and the scans of watched searches hold only listings on sale; for a signed-in user, they leave out the listings that user hid from results and the listings of everyone with a block between them, in either direction."
 BR-DSC-03:
-  text: "Each account saves at most {discovery.MaxSaved} listings, watches at most {discovery.MaxWatches} searches, and keeps {discovery.MaxHidden} listings hidden from results and the {discovery.MaxHistory} most recent queries; the model reads one person's queries at most {discovery.ModelCallsPerDay} times a day (UTC)."
+  text: "Each account saves at most {discovery.MaxSaved} listings, watches at most {discovery.MaxWatches} searches, and keeps {discovery.MaxHidden} listings hidden from results and the {discovery.MaxHistory} most recent queries."
 BR-DEAL-01:
   text: "The system does not hold the money of a deal between buyer and seller: no wallet, no deposit, no collecting on anyone's behalf, no refund of the item's price through the system. Money for boost packages and seller plans is separate, paid by the seller to the platform, and is not refunded either (ADR-0006, BR-LST-07, BR-LST-08)."
 BR-DEAL-02:
@@ -1053,7 +1053,7 @@ NFR-MSG-01:
   text: "Messages to other modules are written at the same time as the data change; when the process orchestrator is down, the messages are kept and sent later, and users can still view data and stay signed in."
 NFR-PERF-01:
   attr: "Performance"
-  text: "95% of data views return in under 300 ms; 95% of searches whose query has already been read return in under 800 ms; when the model takes more than {discovery.ModelTimeout} to read the query, the system searches with the original query."
+  text: "95% of data views return in under 300 ms; 95% of searches whose query vector is already saved return in under 800 ms; when making the vector takes more than {discovery.ModelTimeout}, the system searches without it."
 NFR-SEC-01:
   attr: "Sign-in security"
   text: "A short-lived sign-in session lasts {account.AccessTTL} and is refreshed automatically; when a refresh token is reused, the session is revoked; OTP sending is limited; nothing reveals that a phone number or an email already has an account."
