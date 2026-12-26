@@ -77,7 +77,7 @@ In a support chat, a staff reply pushes only to the ticket owner, titled ShopNex
 
 ### Reviews
 
-A review may stay hidden for a while after it is posted (see [Trust](/en/architecture/trust)). The handler of a hidden review waits until the review shows, then reads it again. When the second side's review reveals the first, its handler tells both people, and the first review's handler tells no one.
+A review may stay hidden for a while after it is posted (see [Trust](/en/architecture/trust)). The handler of a hidden review sends a second one, `ReviewShown`, delayed until the review shows, which reads the review again. When the second side's review reveals the first, its handler tells both people, and the first review's `ReviewShown` tells no one.
 
 ### A followed seller lists something
 
