@@ -56,7 +56,9 @@ Signs of such traffic:
 - each address sends one or two requests;
 - there are searches but almost no impressions or clicks.
 
-It found the addresses by following links. Each listing page links to a search for its own title, and each search page links to its categories and sorts, so the site offers far more search pages than it has listings. `robots.txt` asks crawlers to stay out, and this one ignored it.
+It found the addresses by following links. Each listing page linked to a search for its own title, and each search page linked to every category, sort and next page, so one title gave hundreds of addresses. `robots.txt` asks crawlers to stay out, and this one ignored it.
+
+Since 2026-12-26 the website offers no such links. "See all" beside similar listings opens the listing's category, and on the search page the sorts, chips and "More listings" are buttons of GET forms (`ResultsLink.astro`), which work without scripts and which crawlers do not follow. Category pages keep their links, since search engines reach older listings through them. A crawler that already holds a list of addresses goes on opening them, so its traffic falls slowly.
 
 Queries like these are the most expensive kind, so they raise p95 even when nothing in the code changed.
 
@@ -197,5 +199,4 @@ Since 2026-12-26 searches run without parallel workers. On the development stack
 
 - **Typos on long queries.** Since 2026-12-26 a phrase of more than 3 words matches without typos. On a copy of the development listings, 60 crawler searches went from 24.9 to 8.2 ms at the median by relevance and from 27.6 to 10.5 ms by price. On average 90% of a relevance page stayed the same. A misspelled word in a longer query is no longer corrected.
 - **Histogram buckets.** Edges at 125, 150 and 200 ms would let the graph show p95 where search now sits.
-- **Links to searches.** Fewer links from listing pages to title searches would give crawlers less to follow.
 - **Hybrid search.** Signed-in searches take several times as long as word searches, and none of the numbers above cover them.
