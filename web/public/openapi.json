@@ -30107,12 +30107,12 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "prepayment_request, off_app_contact, suspicious_link,\nsensitive_info_request, impersonation, fake_payment_proof, pressure,\nnew_account or price_far_below. More may come; the app shows an\nunknown code with the Info icon.\n"
+            "description": "A sign that raises a warning by itself: prepayment_request,\nbank_details, suspicious_link, sensitive_info_request,\nimpersonation, fake_payment_proof or reported_contact. A sign that\nonly joins one: off_app_contact, pressure, shared_contact,\nnew_account or price_far_below. More may come; the app shows an\nunknown code with the Info icon.\n"
           },
           "params": {
             "type": "object",
             "additionalProperties": false,
-            "description": "The numbers the code's sentence uses, so a client writes it from\ncode and params: days on new_account, percent on price_far_below.\nAbsent on a code whose sentence has none.\n",
+            "description": "The numbers the code's sentence uses, so a client writes it from\ncode and params: days on new_account, percent on\nprice_far_below, accounts on shared_contact.\nAbsent on a code whose sentence has none.\n",
             "properties": {
               "days": {
                 "type": "integer",
@@ -30123,6 +30123,11 @@
                 "type": "integer",
                 "minimum": 1,
                 "description": "How far the price is under similar listings, in percent, rounded down."
+              },
+              "accounts": {
+                "type": "integer",
+                "minimum": 2,
+                "description": "How many other accounts sent the same account number, phone number or link."
               }
             }
           },
@@ -30148,14 +30153,14 @@
         "properties": {
           "signals": {
             "type": "array",
-            "description": "Oldest first; at least one is a message code.",
+            "description": "Oldest first; at least one raises a warning by itself.",
             "items": {
               "$ref": "#/components/schemas/ScamSignal"
             }
           },
           "dismissed": {
             "type": "boolean",
-            "description": "True while no message code has appeared since the caller last\ndismissed the warning. The inbox shows the warning either way; Chat\nshows its banner only when this is false.\n"
+            "description": "True while no sign that raises a warning has appeared since the caller last\ndismissed the warning. The inbox shows the warning either way; Chat\nshows its banner only when this is false.\n"
           }
         }
       },
