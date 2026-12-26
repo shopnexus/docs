@@ -152,14 +152,14 @@ Both are audited. Staff take on only banned and fake goods, organised scams and 
 
 ## Scam warnings
 
-Trust watches chats and warns a member when the other side shows a sign of a scam (<Req id="FR-TRS-04" />, <Req id="BR-TRS-06" />). Two checks read messages: the rules read each one as it is sent, and a model reads the conversation for what only the meaning of a sentence shows.
+Trust watches chats and warns a member when the other side shows a sign of a scam (<Req id="FR-TRS-04" />, <Req id="BR-TRS-06" />). The rules and a small model on the server read each message as it is sent. When either finds it suspicious, an AI model reads the conversation for what only the meaning of a sentence shows.
 
 A warning is a list of signals with server-written text that says what was done, never that the person is a scammer. A deal here is paid on delivery, which decides what counts:
 
 | Signal | Raises a warning | Found by |
 |---|---|---|
 | `prepayment_request` | Yes | Model |
-| `bank_details`: an account number or a transfer QR code | Yes | Rules |
+| `bank_details`: an account number the other did not ask for, or a transfer QR code | Yes | Rules |
 | `suspicious_link` | Yes | Rules, model |
 | `sensitive_info_request` | Yes | Rules, model |
 | `impersonation`, `fake_payment_proof` | Yes | Model |
@@ -180,7 +180,9 @@ flowchart TD
   H --> W{"A sign that raises<br/>a warning?"}
   W -- yes --> S["Save the warning,<br/>tell the warned member"]
   W -- no --> N["Nothing is shown"]
-  M --> L["Model reads the last 20 messages,<br/>numbers and links hidden"]
+  R --> G{"Suspicious to the rules<br/>or the small model?"}
+  G -- yes --> L["AI model reads the last 20 messages,<br/>numbers and links hidden"]
+  G -- no --> N
   L --> W
 ```
 
@@ -195,21 +197,34 @@ The rules run in the step that hears `message.sent`, apart from the model's chec
 
 A member who repeats a number or link that the other one sent first, to ask about it, shows no sign.
 
+Two cases are ordinary most of the time, so the rules leave them to the AI model instead of warning:
+
+- **A number the other one asked for.** "Gửi stk đi mình ck lại", then the number. It is still saved as a mark, so a number of a scammer warns even then.
+- **What someone else sent.** "Hồi sáng có đứa gửi mình cái link…" tells of a scam. Its links and numbers are not the sender's, so they are not saved.
+
 ### Numbers used before
 
 A scammer can reword a message, but needs somewhere to be paid. Each account number, phone and suspicious link a message holds is saved as an HMAC-SHA256 under a key derived from `CARRIER_TOKEN_KEY`, with the account, the conversation and the time. When another account sends the same one, the server knows it.
 
 `reported_contact` needs a case that staff resolved as actioned with a `scam` report in it. Reopening the case takes the sign away. An account's own case never flags its own number.
 
-### The model
+### The small model
 
-```mermaid title="One check by the model"
+Most messages in a chat are ordinary, so asking a paid model about each one costs money and adds false warnings. A 3 MB model inside the server (`internal/trust/scamgate`) scores each message in about a millisecond, with the 4 messages before it and with numbers and links hidden. The AI model is asked only about a message that scores at least 0.005 or shows a sign to the rules: about one ordinary message in twenty.
+
+The small model never raises a warning. It lets through too many ordinary messages to be a verdict, but a message it passes over costs nothing. A scam it misses is still read when a later message in that chat looks suspicious.
+
+It learned from generated chats, since no real scam chats exist here. How it was trained and measured is in `internal/trust/scamgate/tools/README.md`.
+
+### The AI model
+
+```mermaid title="One check by the AI model"
 sequenceDiagram
   participant C as Chat
   participant S as Scam check (per conversation)
   participant M as Model
   participant U as Warned member's client
-  C->>S: message.sent (a message with text)
+  C->>S: message.sent (a suspicious message)
   S->>S: Plan: take the last 20 messages with text
   Note over S: Stop if the window equals the last check's,<br/>or the conversation had 50 checks in 24 hours
   S->>M: Each side's messages, redacted
