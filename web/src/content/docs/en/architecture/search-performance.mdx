@@ -52,16 +52,16 @@ flowchart TD
   W -- yes --> C{Same for everyone<br/>and kept?}
   C -- yes --> K[Kept page, no SQL]
   C -- no --> O{Sort}
-  O -- relevance, newest --> T[Top-K scan]
-  O -- price, nearest --> F[Full scan, then sort]
+  O -- words, any order --> T[Top-K scan]
+  O -- no words, price or nearest --> F[Full scan, then sort]
 ```
 
 | Path | Used for | Cost |
 |---|---|---|
 | Kept result | The same word search within a minute | no SQL |
 | Listings table | Category pages by newest, the For you mix, a known list of listings | about 0.1 ms |
-| Top-K scan | Words sorted by relevance or newest, and the BM25 list of a hybrid search | stops at the best few |
-| Full scan | Words sorted by price or distance, and browsing by price or distance | reads every match |
+| Top-K scan | A search with words, and the BM25 list of a hybrid search | stops at the best few |
+| Full scan | Browsing by price or distance | reads every match |
 | Hybrid | A signed-in search or similar listings | several short lists |
 | Photo vectors alone | A search by photo | one vector scan |
 
@@ -101,7 +101,13 @@ The search therefore sorts twice. The inner query keeps the best `offset + limit
   caption="Two sorts keep pages stable and the scan short"
 />
 
-Prices tie far more often, because sellers round them. A margin would not hold, so the price sorts read every match.
+Prices tie far more often, because sellers round them. A margin would not hold, so browsing by price reads every match.
+
+## Sorting a word search
+
+A listing matches when it holds any one of the words. By relevance that is harmless, since the best matches come first. Sorted by price it is not: "tủ lạnh" matched thousands of listings, and the cheapest were pens and notebooks.
+
+So for newest, price and nearest, the search first takes the 500 best matches by score, keeps those with at least 60% of the best score, and sorts these. On 75 searches of real people, the share of the typed words found in the first page's titles went from 5% to 50% by price for queries of four words or more, against 46% by relevance. Such a page can be short: a precise query may keep only a few listings.
 
 ## Suspended sellers
 
@@ -109,8 +115,8 @@ A suspended seller's listings are left out of every search. Few accounts are sus
 
 | Form | Scan it allows | Used for |
 |---|---|---|
-| `seller_id <> ALL(ARRAY(SELECT …))` | top-K | relevance, newest, the BM25 list of a hybrid search |
-| `seller_id NOT IN (SELECT …)` | full only | price, nearest |
+| `seller_id <> ALL(ARRAY(SELECT …))` | top-K | searches with words, the BM25 list of a hybrid search |
+| `seller_id NOT IN (SELECT …)` | full only | browsing by price or nearest |
 
 Both mean the same. With the array, Postgres reads the suspended accounts once, before the scan, and the scan compares each row with a constant. With `NOT IN` the condition is a subplan, which ParadeDB cannot take into a top-K scan.
 
@@ -180,7 +186,7 @@ Similar listings go further. The source title is matched without typos, and the 
 |---|---|---|
 | Typo tolerance on title words of 5 letters or more, in phrases of up to 3 words | Up to two thirds of the statement's time, which longer phrases no longer pay | It finds misspelled products, and in a short query the misspelled word is most of what there is to match. |
 | Six text fields: title, description and specs, as written and without marks | Each word is looked up in three of them | Words typed with and without marks both match, and the title weighs more. |
-| Price and nearest read every match | They are the slowest word searches | Ties and distances give the index nothing it can cut by. |
+| Sorted word searches leave out weak matches | A page by price can hold few listings | Without it the cheapest listings with one of the words fill the page. |
 
 A word or hybrid search also runs without Postgres's parallel workers. With them a relevance or newest search started two more processes, for a third less time alone and almost twice the CPU. Many searches run at once, so the CPU matters more.
 

@@ -28,7 +28,7 @@ Everything goes through `GET /v1/search`. The parameters pick the mode, and the 
 | Watch | `watch` | the watch's owner | as text, signed in |
 | Browse | none of the above | anyone | none: filters and a sort |
 
-`sort` is `relevance` (the default with `q`, `photo` or `like`), `newest` (the default without), `nearest`, `nearby`, `price_asc` or `price_desc`. Sorts other than relevance order the listings the search found. `nearby` is the Home feed and takes no `q`, `photo` or `like`. Results page by an offset cursor and stop at 500 listings.
+`sort` is `relevance` (the default with `q`, `photo` or `like`), `newest` (the default without), `nearest`, `nearby`, `price_asc` or `price_desc`. Sorts other than relevance order the listings the search found; with words, only those that score at least 60% of the best match, at most 500. `nearby` is the Home feed and takes no `q`, `photo` or `like`. Results page by an offset cursor and stop at 500 listings.
 
 Every response carries a fresh `search_id`, which the clients send back with impressions and clicks.
 
